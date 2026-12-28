@@ -11,6 +11,7 @@ import { FIGMA_ICONS } from "../../models/MediaModel";
 import { useAppSelector } from "../../store/hooks";
 import type { useCreationController } from "../../controllers/useCreationController";
 import { connectToLiveKitRoom, createLiveKitRoom } from "../../services/livekitService";
+import { notifyComingSoon } from "../../lib/comingSoon";
 import { createMediaStreamRecorder } from "../../services/mediaService";
 import { getRealtimeSocket } from "../../services/realtimeChatService";
 import { FigmaIcon } from "../components/FigmaIcon";
@@ -231,6 +232,10 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
     void connectToLiveKitRoom(room, {
       audio: !creation.isMuted,
       video: cameraEnabled,
+    }).then((connected) => {
+      if (!connected) {
+        notifyComingSoon("Multi-viewer live streaming");
+      }
     });
     let active = true;
     let stream: MediaStream | null = null;
@@ -406,6 +411,9 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
             </div>
           )}
           <div className="absolute top-4 right-4 flex items-center gap-2">
+            <span className="rounded-full bg-[#5f03ff]/90 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+              Preview · Coming Soon
+            </span>
             <span className="rounded-[10px] bg-black/65 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur-xs">
               {liveTimer}
             </span>

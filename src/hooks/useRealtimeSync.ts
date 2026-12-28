@@ -7,6 +7,7 @@ import { ENV } from '../config/env';
 import { notifyUser } from '../services/notificationsService';
 import {
   getRealtimeSocket,
+  isRealtimeEnabled,
   subscribeToRealtimeEvents,
 } from '../services/realtimeChatService';
 import { useAppDispatch } from '../store/hooks';
@@ -24,7 +25,7 @@ export function useRealtimeSync(isAuthenticated: boolean, accessToken: string | 
     if (!isAuthenticated || !accessToken) return;
 
     const socket = getRealtimeSocket(accessToken);
-    if (!ENV.useMockApi && !socket.connected) {
+    if (!ENV.useMockApi && isRealtimeEnabled() && !socket.connected) {
       socket.connect();
     }
 

@@ -13,7 +13,13 @@ export const registerSchema = z
   .object({
     mobile: z.string().trim().min(7, 'Enter a valid mobile number.'),
     otp: z.string().trim().min(4, 'Enter the 4–6 digit OTP code.'),
-    username: z.string().trim().min(2, 'Username must be at least 2 characters.'),
+    username: z
+      .string()
+      .trim()
+      .regex(
+        /^[a-zA-Z0-9._]{2,30}$/,
+        'Username must be 2–30 characters (letters, numbers, dots, underscores).'
+      ),
     password: z.string().min(6, 'Password must be at least 6 characters.'),
     confirmPassword: z.string().min(6, 'Confirm your password.'),
   })
@@ -34,12 +40,46 @@ export const resetPasswordSchema = z
   });
 
 export const personalProfileSchema = z.object({
-  name: z.string().trim().min(2, 'Name is required.'),
-  username: z.string().trim().min(2, 'Username is required.'),
+  name: z.string().trim().min(2, 'Name is required.').max(60, 'Name must be 60 characters or less.'),
+  username: z
+    .string()
+    .trim()
+    .regex(
+      /^[a-zA-Z0-9._]{2,30}$/,
+      'Username must be 2–30 characters (letters, numbers, dots, underscores).'
+    ),
   email: z.string().trim().email('Enter a valid email address.'),
-  phone: z.string().trim().min(6, 'Enter a valid phone number.'),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[+]?[\d\s()-]{6,20}$/, 'Enter a valid phone number.'),
   location: z.string().trim().min(2, 'Location is required.'),
   bio: z.string().max(120, 'Bio must be 120 characters or less.'),
+});
+
+export const editCaptionSchema = z.object({
+  caption: z
+    .string()
+    .trim()
+    .min(1, 'Caption cannot be empty.')
+    .max(3000, 'Caption must be 3000 characters or less.'),
+});
+
+export const problemReportSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(5, 'Please describe the issue (at least 5 characters).')
+    .max(1000, 'Description must be 1000 characters or less.'),
+});
+
+export const verificationRequestSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, 'Enter your full legal name (at least 2 characters).')
+    .max(80, 'Name must be 80 characters or less.'),
+  documentUrl: z.string().trim().min(1, 'Please upload an ID or proof document first.'),
 });
 
 export const chatMessageSchema = z.object({

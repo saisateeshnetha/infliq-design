@@ -31,7 +31,7 @@ export function PageHeader({
             type="button"
             onClick={onBack}
             aria-label={backLabel}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e5e5ea] bg-white text-black shadow-xs transition hover:bg-neutral-50 dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e5e5ea] bg-white text-black shadow-xs transition hover:bg-neutral-50 dark:border-white/15 dark:bg-[#1e1d30] dark:text-white dark:hover:bg-[#2a2845] cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>

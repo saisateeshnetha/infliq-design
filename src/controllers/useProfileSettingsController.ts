@@ -249,7 +249,19 @@ export function useProfileSettingsController() {
         void updateSecurity({
           twoFactorEnabled: key === 'twoFactor' ? nextVal : state.toggles.twoFactor,
           loginAlertsEnabled: key === 'loginAlerts' ? nextVal : state.toggles.loginAlerts,
-        });
+        })
+          .unwrap()
+          .then(() => {
+            toast.success(
+              key === 'twoFactor'
+                ? `Two-factor authentication ${nextVal ? 'enabled' : 'disabled'}`
+                : `Login alerts ${nextVal ? 'enabled' : 'disabled'}`
+            );
+          })
+          .catch(() => {
+            dispatch(toggleSetting(key));
+            toast.error('Could not update security setting');
+          });
       } else if (
         key === 'pushAll' ||
         key === 'pauseAllNotifs' ||
@@ -330,7 +342,9 @@ export function useProfileSettingsController() {
     (lang: string) => {
       dispatch(setSelectedLanguage(lang));
       void i18n.changeLanguage(lang);
-      void updateLanguage({ appLanguage: lang });
+      void updateLanguage({ appLanguage: lang })
+        .unwrap()
+        .catch(() => undefined);
     },
     [dispatch, updateLanguage]
   );
@@ -457,8 +471,8 @@ export function useProfileSettingsController() {
     toggleFollowAccount: handleToggleFollowAccount,
     sessions: sessionsData?.sessions ?? secData?.sessions ?? [],
     verificationStatus: verificationData,
-    changePassword: (currentPassword: string, newPassword: string) =>
-      changePassword({ currentPassword, newPassword }),
+    changePassword: (currentPassword: string, newPassword: string, confirmPassword: string) =>
+      changePassword({ currentPassword, newPassword, confirmPassword }),
     revokeSession: (sessionId: string) => revokeSession(sessionId),
     revokeAllOtherSessions: () => revokeAllOtherSessions(),
     submitVerification: (body: Record<string, unknown>) => submitVerification(body),

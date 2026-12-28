@@ -40,6 +40,8 @@ export const SETTINGS_GROUPS: SettingGroup[] = [
       { id: 'tools', label: 'Tools', icon: 'settings' },
       { id: 'language', label: 'Language', icon: 'languages' },
       { id: 'accessibility', label: 'Accessibility', icon: 'accessibility' },
+      { id: 'terms', label: 'Terms & Conditions', icon: 'help-circle' },
+      { id: 'privacy', label: 'Privacy Policy', icon: 'key' },
     ],
   },
 ];

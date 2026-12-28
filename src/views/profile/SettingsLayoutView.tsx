@@ -2,6 +2,8 @@
  * @module views/profile/SettingsLayoutView.tsx
  * User profile and settings view component (SettingsLayoutView).
  */
+import { useState } from 'react';
+import toast from 'react-hot-toast';
 import {
   ArrowLeft,
   User,
@@ -17,11 +19,14 @@ import {
   Languages,
   Accessibility,
   ChevronRight,
+  LogOut,
+  Trash2,
 } from 'lucide-react';
 import { useAppTranslation } from '../../lib/i18n';
 import { FIGMA_ICONS } from '../../models/MediaModel';
 import type { useProfileSettingsController } from '../../controllers/useProfileSettingsController';
 import { BrandMark } from '../components/BrandMark';
+import { ConfirmDialog } from '../components/common';
 import { FigmaIcon } from '../components/FigmaIcon';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { SettingsPanels } from './SettingsPanels';
@@ -61,6 +66,7 @@ interface SettingsLayoutViewProps {
   isDark: boolean;
   onToggleTheme: () => void;
   onBackToApp: () => void;
+  onLogout?: () => void;
 }
 
 export function SettingsLayoutView({
@@ -68,8 +74,10 @@ export function SettingsLayoutView({
   isDark,
   onToggleTheme,
   onBackToApp,
+  onLogout,
 }: SettingsLayoutViewProps) {
   const { t } = useAppTranslation();
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   return (
     <div className="min-h-screen bg-white text-black transition-colors dark:bg-[#0c0a1d] dark:text-slate-100">
       {/* Top Bar matching Settings Figma screens */}
@@ -181,8 +189,46 @@ export function SettingsLayoutView({
               </div>
             ))}
           </div>
-          <p className="mt-8 px-5 text-[11px] text-slate-400 md:hidden">Version V.01</p>
+          <div className="mt-6 space-y-2 border-t border-dashed border-[#d9d9d9] px-5 pt-4 dark:border-white/15">
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold text-black transition hover:bg-black/5 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Log Out</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setDeleteDialogOpen(true)}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold text-[#e11d48] transition hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
+            >
+              <Trash2 className="h-4 w-4" />
+              <span>Delete Account</span>
+            </button>
+          </div>
+          <p className="mt-6 px-5 text-[11px] text-slate-400">Version V.01</p>
         </aside>
+
+        <ConfirmDialog
+          open={deleteDialogOpen}
+          title="Delete Account"
+          description="Your account will be scheduled for permanent deletion after a 30-day grace period. You can cancel anytime before then by signing back in."
+          confirmLabel="Schedule Deletion"
+          onCancel={() => setDeleteDialogOpen(false)}
+          onConfirm={async () => {
+            setDeleteDialogOpen(false);
+            try {
+              await ctrl.deleteAccount('User requested deletion').unwrap();
+              toast.success('Account deletion scheduled (30-day grace period)');
+              onLogout?.();
+            } catch {
+              toast.error('Unable to schedule account deletion');
+            }
+          }}
+        />
 
         {/* Right Detail Panel */}
         <main

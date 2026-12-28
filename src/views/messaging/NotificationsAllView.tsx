@@ -4,22 +4,30 @@
  */
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, Trash2, X } from 'lucide-react';
 import type { NotificationItem } from '../../types';
 import { EmptyState } from '../components/common';
 
 interface NotificationsAllViewProps {
   notifications: NotificationItem[];
+  unreadCount?: number;
   onAccept: (id: string) => void;
   onDecline?: (id: string) => void;
+  onMarkRead?: (id: string) => void;
+  onMarkAllRead?: () => void;
+  onDeleteNotification?: (id: string) => void;
   onOpenProfile?: (userId: string, name?: string) => void;
   onBack: () => void;
 }
 
 export function NotificationsAllView({
   notifications,
+  unreadCount,
   onAccept,
   onDecline,
+  onMarkRead,
+  onMarkAllRead,
+  onDeleteNotification,
   onOpenProfile,
   onBack,
 }: NotificationsAllViewProps) {
@@ -52,11 +60,22 @@ export function NotificationsAllView({
           </button>
           <h1 className="text-xl font-bold text-black dark:text-white">Notifications</h1>
           <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#ff0379] px-2 text-xs font-bold text-white">
-            {String(activeList.length).padStart(2, '0')}
+            {String(unreadCount ?? activeList.length).padStart(2, '0')}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-full border border-black/10 bg-white p-1 dark:border-white/15 dark:bg-[#1e1d30]">
+        <div className="flex flex-wrap items-center gap-2">
+          {onMarkAllRead && (unreadCount ?? activeList.filter((n) => !n.isRead).length) > 0 && (
+            <button
+              type="button"
+              onClick={onMarkAllRead}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#5f03ff]/30 bg-[#f2eefd] px-3 py-1.5 text-xs font-semibold text-[#5f03ff] transition hover:bg-[#e5dcff] dark:bg-[#5f03ff]/20 dark:text-[#b794ff] dark:hover:bg-[#5f03ff]/30 cursor-pointer"
+            >
+              <CheckCheck className="h-3.5 w-3.5" />
+              Mark all as read
+            </button>
+          )}
+          <div className="flex items-center gap-1.5 rounded-full border border-black/10 bg-white p-1 dark:border-white/15 dark:bg-[#1e1d30]">
           {(['all', 'requests', 'activity'] as const).map((tab) => (
             <button
               key={tab}
@@ -71,6 +90,7 @@ export function NotificationsAllView({
               {tab}
             </button>
           ))}
+        </div>
         </div>
       </div>
 
@@ -90,7 +110,13 @@ export function NotificationsAllView({
           </div>
           <div className="divide-y divide-black/5 dark:divide-white/10">
             {today.map((n) => (
-              <div key={n.id} className="flex items-center justify-between gap-3 py-3.5">
+              <div
+                key={n.id}
+                onClick={() => {
+                  if (!n.isRead) onMarkRead?.(n.id);
+                }}
+                className="flex items-center justify-between gap-3 py-3.5"
+              >
                 <button
                   type="button"
                   onClick={() => onOpenProfile?.(n.id, n.name)}
@@ -104,11 +130,14 @@ export function NotificationsAllView({
                     <p className="text-xs text-slate-500 dark:text-slate-400">{n.text}</p>
                   </div>
                 </button>
-                {n.type === 'request' && (
+                {n.type === 'request' ? (
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => onAccept(n.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onAccept(n.id);
+                      }}
                       aria-label="Accept request"
                       className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition cursor-pointer ${
                         n.accepted
@@ -121,7 +150,8 @@ export function NotificationsAllView({
                     {!n.accepted && (
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setDismissedIds((d) => ({ ...d, [n.id]: true }));
                           onDecline?.(n.id);
                         }}
@@ -129,6 +159,24 @@ export function NotificationsAllView({
                         className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 text-slate-500 transition hover:border-rose-500 hover:text-rose-500 dark:border-slate-600 cursor-pointer"
                       >
                         <X className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    {!n.isRead && <span className="h-2 w-2 rounded-full bg-[#5f03ff]" />}
+                    {onDeleteNotification && !n.id.startsWith('like-') && !n.id.startsWith('comment-') && !n.id.startsWith('login-alert-') && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDismissedIds((d) => ({ ...d, [n.id]: true }));
+                          onDeleteNotification(n.id);
+                        }}
+                        aria-label="Delete notification"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/10 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     )}
                   </div>

@@ -364,7 +364,10 @@ export default function App() {
       onToggleUserMenu={nav.toggleUserMenu}
       onCloseMenus={nav.closeMenus}
       notifications={messaging.notifications}
+      unreadNotificationsCount={messaging.unreadNotificationsCount}
       onAcceptNotification={messaging.acceptNotification}
+      onMarkNotificationRead={messaging.markNotificationRead}
+      onMarkAllNotificationsRead={messaging.markAllNotificationsRead}
       onOpenSettings={openSettings}
       onSignOut={auth.handleLogout}
     >
@@ -455,6 +458,7 @@ export default function App() {
                 isDark={isDark}
                 onToggleTheme={toggleTheme}
                 onBackToApp={() => nav.navigate(auth.isAuthenticated ? ROUTES.PROFILE : ROUTES.LOGIN)}
+                onLogout={() => void auth.handleLogout()}
               />
             }
           />
@@ -593,8 +597,12 @@ export default function App() {
                         )
                       : messaging.notifications
                   }
+                  unreadCount={messaging.unreadNotificationsCount}
                   onAccept={messaging.acceptNotification}
                   onDecline={feed.declineRequest}
+                  onMarkRead={messaging.markNotificationRead}
+                  onMarkAllRead={messaging.markAllNotificationsRead}
+                  onDeleteNotification={messaging.deleteNotification}
                   onOpenProfile={openUserProfile}
                   onBack={() => nav.navigate(ROUTES.FEED)}
                 />
@@ -610,7 +618,6 @@ export default function App() {
                     profile.setMobileSettingsDetailOpen(false);
                     nav.navigate(ROUTES.SETTINGS);
                   }}
-                  onOpenNotifications={() => nav.navigate(ROUTES.NOTIFICATIONS)}
                   onOpenUserProfile={openUserProfile}
                   onOpenPost={(post) => feed.setActivePostModal(post)}
                 />
@@ -683,6 +690,19 @@ export default function App() {
         onOpenCreateStory={() => {
           feed.setActiveStoryIndex(null);
           handleSelectPostType('story');
+        }}
+        onOpenProfile={(uid, uname) => {
+          feed.setActiveStoryIndex(null);
+          openUserProfile(uid, uname);
+        }}
+        onMessageUser={(uid, prof) => {
+          feed.setActiveStoryIndex(null);
+          messaging.openChatWithUser({
+            id: uid,
+            name: prof?.name || 'Creator',
+            avatar: prof?.avatar,
+          });
+          nav.navigate(ROUTES.MESSAGES);
         }}
       />
 

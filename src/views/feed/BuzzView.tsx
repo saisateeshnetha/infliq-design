@@ -2,12 +2,16 @@
  * @module views/feed/BuzzView.tsx
  * Feed, stories, and buzz view component (BuzzView).
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Bookmark, Heart } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Lightbox from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';
 import logoSpark from '../../assets/logo-black.svg';
+import {
+  useSyncFeedLikeMutation,
+  useSyncToggleSaveVideoMutation,
+} from '../../services/infliqApi';
 import type { BuzzItem } from '../../types';
 import { EmptyState } from '../components/common';
 
@@ -20,17 +24,28 @@ export function BuzzView({ buzzItems }: BuzzViewProps) {
   const [activeCategory, setActiveCategory] = useState('All');
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
+  const [syncFeedLike] = useSyncFeedLikeMutation();
+  const [syncToggleSave] = useSyncToggleSaveVideoMutation();
 
-  const categories = ['All', 'Trending', 'Creators', 'Design', 'Tech'];
-  const filteredItems =
-    activeCategory === 'All'
-      ? buzzItems
-      : buzzItems.filter((_, idx) => {
-          if (activeCategory === 'Trending') return idx % 2 === 0;
-          if (activeCategory === 'Creators') return idx % 3 === 0;
-          if (activeCategory === 'Design') return idx % 2 === 1;
-          return idx % 3 === 1;
-        });
+  const categories = useMemo(() => {
+    const dynamic = Array.from(
+      new Set(
+        buzzItems
+          .map((item) => item.category?.trim())
+          .filter((c): c is string => Boolean(c))
+      )
+    );
+    return dynamic.length > 0 ? ['All', ...dynamic] : ['All'];
+  }, [buzzItems]);
+
+  const effectiveCategory = categories.includes(activeCategory) ? activeCategory : 'All';
+
+  const filteredItems = useMemo(() => {
+    if (effectiveCategory === 'All') return buzzItems;
+    return buzzItems.filter(
+      (item) => (item.category || '').trim().toLowerCase() === effectiveCategory.toLowerCase()
+    );
+  }, [buzzItems, effectiveCategory]);
 
   if (buzzItems.length === 0) {
     return (
@@ -52,9 +67,9 @@ export function BuzzView({ buzzItems }: BuzzViewProps) {
             type="button"
             onClick={() => setActiveCategory(cat)}
             className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              activeCategory === cat
+              activeCategory === cat || (effectiveCategory === 'All' && cat === 'All')
                 ? 'bg-[#5f03ff] text-white'
-                : 'bg-[#f2f2f4] text-slate-700 hover:bg-black/10 dark:bg-[#1e1d30] dark:text-slate-300'
+                : 'bg-[#f2f2f4] text-slate-700 hover:bg-black/10 dark:bg-[#1e1d30] dark:text-slate-300 dark:hover:bg-[#2a2845]'
             }`}
           >
             {cat}
@@ -64,8 +79,8 @@ export function BuzzView({ buzzItems }: BuzzViewProps) {
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         {filteredItems.map((item, idx) => {
-          const liked = Boolean(likedIds[item.id]);
-          const saved = Boolean(savedIds[item.id]);
+          const liked = likedIds[item.id] ?? Boolean(item.liked);
+          const saved = savedIds[item.id] ?? Boolean(item.saved);
           return (
             <div
               key={item.id}
@@ -84,7 +99,9 @@ export function BuzzView({ buzzItems }: BuzzViewProps) {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setLikedIds((prev) => ({ ...prev, [item.id]: !liked }));
+                    const next = !liked;
+                    setLikedIds((prev) => ({ ...prev, [item.id]: next }));
+                    void syncFeedLike({ postId: item.id, unlike: !next });
                   }}
                   aria-label="Like buzz"
                   className={`inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs transition cursor-pointer ${
@@ -99,6 +116,7 @@ export function BuzzView({ buzzItems }: BuzzViewProps) {
                     e.stopPropagation();
                     const next = !saved;
                     setSavedIds((prev) => ({ ...prev, [item.id]: next }));
+                    void syncToggleSave({ videoId: item.id, unsave: !next });
                     toast.success(next ? 'Saved from Buzz' : 'Removed from saved');
                   }}
                   aria-label="Save buzz"

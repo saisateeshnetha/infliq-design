@@ -3,14 +3,13 @@
  * Real-time messaging, notifications, and video call view component (VideoCallView).
  */
 import { useEffect, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { ChevronLeft, Mic, MicOff, PhoneOff, RefreshCw, Video, VideoOff, Users } from 'lucide-react';
 import logoBlack from '../../assets/logo-black.svg';
+import { notifyComingSoon } from '../../lib/comingSoon';
 import {
   ConnectionState,
   connectToLiveKitRoom,
   createLiveKitRoom,
-  getLiveKitEndpoint,
 } from '../../services/livekitService';
 import type { ChatThread } from '../../types';
 
@@ -96,9 +95,14 @@ export function VideoCallView({
           }`}
         />
         <span>
-          {groupMode ? 'Group Call' : videoEnabled ? 'Video Call' : 'Audio Call'} · LiveKit ({participantCount})
+          {groupMode ? 'Group Call' : videoEnabled ? 'Video Call' : 'Audio Call'}
+          {lkState === ConnectionState.Connected ? ` · LiveKit (${participantCount})` : ' Preview'}
         </span>
-        <span className="hidden sm:inline text-white/60">· {getLiveKitEndpoint()}</span>
+        {lkState !== ConnectionState.Connected && (
+          <span className="rounded-full bg-[#5f03ff] px-2 py-0.5 text-[10px] font-bold text-white">
+            Coming Soon · Phase 2
+          </span>
+        )}
       </div>
 
       <button
@@ -163,7 +167,9 @@ export function VideoCallView({
             type="button"
             onClick={() => {
               setGroupMode((g) => !g);
-              toast.success(groupMode ? '1:1 WebRTC call' : 'Group LiveKit room ready');
+              if (lkState !== ConnectionState.Connected) {
+                notifyComingSoon(groupMode ? '1:1 WebRTC calling' : 'Group LiveKit rooms');
+              }
             }}
             aria-label="Toggle group video call"
             className={`inline-flex h-12 w-12 items-center justify-center rounded-full shadow-lg cursor-pointer ${

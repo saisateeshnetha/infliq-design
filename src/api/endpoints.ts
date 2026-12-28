@@ -66,6 +66,7 @@ export const API_ENDPOINTS = {
     BASE: '/api/posts',
     BY_ID: (postId: string) => `/api/posts/${postId}`,
     VIEW: (postId: string) => `/api/posts/${postId}/view`,
+    VIEWERS: (postId: string) => `/api/posts/${postId}/viewers`,
     STORIES: '/api/posts/stories',
     SHORTS: '/api/posts/shorts',
     VISION: '/api/posts/vision',
@@ -93,6 +94,15 @@ export const API_ENDPOINTS = {
     METRICS: '/api/engagement/posts/metrics',
     ACTIVITY: '/api/engagement/activity',
     REPORTS: '/api/engagement/reports',
+  },
+  NOTIFICATIONS: {
+    BASE: '/api/notifications',
+    UNREAD_COUNT: '/api/notifications/unread-count',
+    READ: (id: string) => `/api/notifications/${id}/read`,
+    READ_ALL: '/api/notifications/read-all',
+    BY_ID: (id: string) => `/api/notifications/${id}`,
+    DEVICES: '/api/notifications/devices',
+    TEST_PUSH: '/api/notifications/test-push',
   },
   PAYMENTS: {
     ORDERS: '/api/payments/orders',

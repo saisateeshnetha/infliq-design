@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { X, MapPin, ArrowLeft, Share2, MessageCircle, Grid3X3, Play } from 'lucide-react';
+import { X, MapPin, ArrowLeft, Share2, MessageCircle, Grid3X3, Play, Search } from 'lucide-react';
 import logoBlack from '../../assets/logo-black.svg';
 import { resolveMediaUrl } from '../../lib/mediaUrl';
 import {
@@ -51,6 +51,8 @@ export function PublicProfileModal({
   const [followingOverride, setFollowingOverride] = useState<Record<string, boolean>>({});
   const [activeTab, setActiveTab] = useState<'posts' | 'shorts'>('posts');
   const [followDrawer, setFollowDrawer] = useState<'followers' | 'following' | null>(null);
+  const [drawerSearch, setDrawerSearch] = useState('');
+  const [drawerSort, setDrawerSort] = useState<'Default' | 'Name'>('Default');
 
   const { data: userData, isLoading } = useGetPublicUserQuery(userId || '', { skip: !userId });
   const { data: statsData } = useGetSocialStatsQuery(userId || '', { skip: !userId });
@@ -118,11 +120,37 @@ export function PublicProfileModal({
 
   const visibleItems = activeTab === 'shorts' ? shorts : posts;
 
+  const pickThumbUrl = (media: Array<Record<string, unknown>>) => {
+    const first = media[0];
+    if (!first) return '';
+    const isVid =
+      String(first.media_type || first.type || '').toLowerCase() === 'video' ||
+      /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(String(first.cdn_url || first.cdnUrl || first.url || ''));
+    const rawUrl = isVid
+      ? String(first.thumbnail_url || first.thumbnailUrl || '')
+      : String(first.cdn_url || first.cdnUrl || first.thumbnail_url || first.url || '');
+    return resolveMediaUrl(rawUrl, false);
+  };
+
   const openItemModal = (raw: Record<string, unknown>) => {
     if (!onOpenPost) return;
-    const media = Array.isArray(raw.media) ? (raw.media as Array<Record<string, unknown>>) : [];
-    const images = media
-      .map((m) => resolveMediaUrl(String(m.cdn_url || m.thumbnail_url || m.url || ''), false))
+    const mediaList = Array.isArray(raw.media) ? (raw.media as Array<Record<string, unknown>>) : [];
+    const isVid = (m: Record<string, unknown>) =>
+      String(m.media_type || m.type || '').toLowerCase() === 'video' ||
+      /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(String(m.hls_url || m.cdn_url || m.cdnUrl || m.url || ''));
+    const videoMedia = mediaList.find(isVid);
+    const videoUrl = videoMedia
+      ? resolveMediaUrl(String(videoMedia.hls_url || videoMedia.cdn_url || videoMedia.cdnUrl || videoMedia.url || ''))
+      : undefined;
+    const images = mediaList
+      .map((m) =>
+        resolveMediaUrl(
+          isVid(m)
+            ? String(m.thumbnail_url || m.thumbnailUrl || '')
+            : String(m.cdn_url || m.cdnUrl || m.url || m.thumbnail_url || m.thumbnailUrl || ''),
+          false
+        )
+      )
       .filter(Boolean);
     onOpenPost({
       id: String(raw.id || ''),
@@ -135,6 +163,13 @@ export function PublicProfileModal({
           ? new Date(String(raw.created_at || raw.createdAt)).toLocaleDateString()
           : 'Recently',
       images: images.length > 0 ? images : [logoBlack],
+      videoUrl,
+      media: mediaList.map((m) => ({
+        kind: (isVid(m) ? 'video' : 'image') as 'image' | 'video',
+        cdn_url: resolveMediaUrl(String(m.cdn_url || m.cdnUrl || m.url || '')),
+        thumbnail_url: resolveMediaUrl(String(m.thumbnail_url || m.thumbnailUrl || '')),
+        hls_url: resolveMediaUrl(String(m.hls_url || '')),
+      })),
       caption: String(raw.caption || ''),
       hashtags: [],
       likes: Number(raw.likesCount ?? 0),
@@ -209,10 +244,10 @@ export function PublicProfileModal({
       ) : (
         <>
           {/* Header Card matching ProfileView */}
-          <section className="rounded-3xl border border-black/5 bg-white p-6 shadow-xs dark:border-white/10 dark:bg-[#1e1d30]">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-6">
+          <section className="rounded-3xl border border-black/5 bg-white p-5 sm:p-6 shadow-xs dark:border-white/10 dark:bg-[#1e1d30]">
+            <div className="flex items-center gap-4 sm:gap-6">
               <div
-                className="mx-auto sm:mx-0 h-24 w-24 shrink-0 rounded-full p-[3px]"
+                className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-full p-[3px]"
                 style={{
                   backgroundImage: 'linear-gradient(135deg, #5f03ff, #3b82f6, #a3e635)',
                 }}
@@ -305,7 +340,7 @@ export function PublicProfileModal({
                   onClick={handleToggleFollow}
                   className={`h-10 rounded-full text-xs font-semibold transition cursor-pointer ${
                     isFollowing
-                      ? 'bg-slate-100 text-black hover:bg-slate-200 dark:bg-[#1e293b] dark:text-white'
+                      ? 'bg-slate-100 text-black hover:bg-slate-200 dark:bg-[#1e293b] dark:text-white dark:hover:bg-[#334155]'
                       : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'
                   }`}
                 >
@@ -345,42 +380,114 @@ export function PublicProfileModal({
                   Back to {activeTab}
                 </button>
               </div>
-              {!drawerUsers || drawerUsers.length === 0 ? (
-                <p className="py-6 text-center text-xs text-slate-500">
-                  No {followDrawer} to show yet.
-                </p>
-              ) : (
-                <div className="divide-y divide-black/5 dark:divide-white/10">
-                  {drawerUsers.map((u) => {
-                    const uid = String(u.id || '');
-                    return (
-                      <button
-                        key={uid}
-                        type="button"
-                        onClick={() => {
-                          setFollowDrawer(null);
-                          if (uid && onSelectUser) onSelectUser(uid, String(u.username || u.name || uid));
-                        }}
-                        className="flex w-full items-center gap-3 py-2.5 text-left hover:opacity-80 cursor-pointer"
-                      >
-                        <img
-                          src={resolveMediaUrl(String(u.avatar || ''), true)}
-                          alt={String(u.name || u.username || 'User')}
-                          className="h-10 w-10 rounded-full object-cover bg-[#f2eefd]"
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-black dark:text-white">
-                            {String(u.name || u.username || 'User')}
-                          </p>
-                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                            @{String(u.username || 'user')}
-                          </p>
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <label className="flex h-9 flex-1 items-center gap-2 rounded-xl border border-black/10 bg-[#f7f7fa] px-3 dark:border-white/15 dark:bg-[#141226]">
+                  <Search className="h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={drawerSearch}
+                    onChange={(e) => setDrawerSearch(e.target.value)}
+                    placeholder={`Search ${followDrawer}...`}
+                    className="w-full bg-transparent text-xs outline-none dark:text-white"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setDrawerSort((s) => (s === 'Default' ? 'Name' : 'Default'))}
+                  className="h-9 rounded-xl border border-black/10 px-3 text-xs font-semibold text-black hover:border-[#5f03ff] dark:border-white/15 dark:text-white cursor-pointer"
+                >
+                  Sort: {drawerSort}
+                </button>
+              </div>
+              {(() => {
+                const rawDrawer = drawerUsers || [];
+                const q = drawerSearch.trim().toLowerCase();
+                const filteredDrawer = q
+                  ? rawDrawer.filter((u) => {
+                      const name = String(u.name || '').toLowerCase();
+                      const uname = String(u.username || '').toLowerCase();
+                      return name.includes(q) || uname.includes(q);
+                    })
+                  : rawDrawer;
+                const sortedDrawer =
+                  drawerSort === 'Name'
+                    ? [...filteredDrawer].sort((a, b) =>
+                        String(a.name || a.username || '').localeCompare(
+                          String(b.name || b.username || '')
+                        )
+                      )
+                    : filteredDrawer;
+                if (sortedDrawer.length === 0) {
+                  return (
+                    <p className="py-6 text-center text-xs text-slate-500">
+                      No {followDrawer} to show yet.
+                    </p>
+                  );
+                }
+                return (
+                  <div className="divide-y divide-black/5 dark:divide-white/10">
+                    {sortedDrawer.map((u) => {
+                      const uid = String(u.id || '');
+                      const rowName = String(u.name || u.username || 'User');
+                      const rowUsername = String(u.username || 'user');
+                      const rowVerified = Boolean(u.isVerified ?? u.verified);
+                      const rowIsSelf = Boolean(authUser?.id && uid === authUser.id);
+                      const rowFollowing =
+                        uid in followingOverride
+                          ? followingOverride[uid]
+                          : myFollowingIds.has(uid);
+                      return (
+                        <div key={uid} className="flex items-center justify-between gap-3 py-2.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFollowDrawer(null);
+                              if (uid && onSelectUser) {
+                                onSelectUser(uid, String(u.username || u.name || uid));
+                              }
+                            }}
+                            className="flex min-w-0 flex-1 items-center gap-3 text-left hover:opacity-80 cursor-pointer"
+                          >
+                            <img
+                              src={resolveMediaUrl(String(u.avatar || ''), true)}
+                              alt={rowName}
+                              className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd]"
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1">
+                                <p className="truncate text-sm font-semibold text-black dark:text-white">
+                                  {rowName}
+                                </p>
+                                {rowVerified && <VerifiedBadge size={14} />}
+                              </div>
+                              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                                @{rowUsername}
+                              </p>
+                            </div>
+                          </button>
+                          {!rowIsSelf && uid && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = !rowFollowing;
+                                setFollowingOverride((prev) => ({ ...prev, [uid]: next }));
+                                void syncFollow({ profileId: uid, unfollow: !next });
+                              }}
+                              className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                                rowFollowing
+                                  ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-white/10 dark:text-white'
+                                  : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'
+                              }`}
+                            >
+                              {rowFollowing ? 'Following' : 'Follow'}
+                            </button>
+                          )}
                         </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </section>
           ) : (
             <>
@@ -401,7 +508,7 @@ export function PublicProfileModal({
                       className={`relative flex-1 inline-flex items-center justify-center gap-1.5 pb-3 transition cursor-pointer ${
                         active
                           ? 'text-[#5f03ff] dark:text-[#a78bfa]'
-                          : 'text-slate-500 hover:text-black dark:text-slate-400'
+                          : 'text-slate-500 hover:text-black dark:text-slate-400 dark:hover:text-white'
                       }`}
                     >
                       <Icon className="h-[18px] w-[18px]" />
@@ -426,10 +533,7 @@ export function PublicProfileModal({
                     const media = Array.isArray(p.media)
                       ? (p.media as Array<Record<string, unknown>>)
                       : [];
-                    const img = resolveMediaUrl(
-                      String(media[0]?.cdn_url || media[0]?.thumbnail_url || media[0]?.url || ''),
-                      false
-                    );
+                    const img = pickThumbUrl(media);
                     return (
                       <button
                         key={String(p.id)}

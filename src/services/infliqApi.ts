@@ -78,7 +78,10 @@ export const infliqApi = baseApi.injectEndpoints({
         body: payload,
       }),
     }),
-    changePassword: builder.mutation<{ success: boolean; message?: string }, { currentPassword: string; newPassword: string }>({
+    changePassword: builder.mutation<
+      { success: boolean; message?: string },
+      { currentPassword: string; newPassword: string; confirmPassword: string }
+    >({
       query: (body) => ({
         url: API_ENDPOINTS.AUTH.CHANGE_PASSWORD,
         method: 'POST',
@@ -165,6 +168,29 @@ export const infliqApi = baseApi.injectEndpoints({
         method: 'POST',
       }),
     }),
+    getPostViewers: builder.query<
+      {
+        success?: boolean;
+        postId?: string;
+        viewsCount?: number;
+        viewersCount?: number;
+        viewers?: Array<{
+          id: string;
+          username?: string;
+          name?: string;
+          avatar?: string;
+          isVerified?: boolean;
+          viewedAt?: string;
+        }>;
+      },
+      { postId: string; limit?: number; offset?: number }
+    >({
+      query: ({ postId, limit = 50, offset = 0 }) => ({
+        url: API_ENDPOINTS.POSTS.VIEWERS(postId),
+        params: { limit, offset },
+      }),
+      providesTags: ['Feed'],
+    }),
     syncFeedLike: builder.mutation<unknown, { postId: string; unlike?: boolean }>({
       query: ({ postId, unlike }) => ({
         url: API_ENDPOINTS.ENGAGEMENT.LIKE(postId),
@@ -180,12 +206,25 @@ export const infliqApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Feed'],
     }),
-    getPostComments: builder.query<{ success?: boolean; comments?: unknown[] }, { postId: string; sort?: 'top' | 'newest' }>({
-      query: ({ postId, sort }) => ({
+    getPostComments: builder.query<
+      { success?: boolean; comments?: unknown[] },
+      { postId: string; sort?: 'top' | 'newest'; parentId?: string }
+    >({
+      query: ({ postId, sort, parentId }) => ({
         url: API_ENDPOINTS.ENGAGEMENT.COMMENTS(postId),
-        params: sort ? { sort } : undefined,
+        params: {
+          ...(sort ? { sort } : {}),
+          ...(parentId ? { parentId } : {}),
+        },
       }),
       providesTags: ['Feed'],
+    }),
+    syncCommentLike: builder.mutation<unknown, { commentId: string; unlike?: boolean }>({
+      query: ({ commentId, unlike }) => ({
+        url: API_ENDPOINTS.ENGAGEMENT.COMMENT_LIKE(commentId),
+        method: unlike ? 'DELETE' : 'POST',
+      }),
+      invalidatesTags: ['Feed'],
     }),
     syncFollowProfile: builder.mutation<unknown, { profileId: string; unfollow?: boolean }>({
       query: ({ profileId, unfollow }) => ({
@@ -216,6 +255,7 @@ export const infliqApi = baseApi.injectEndpoints({
         method: 'POST',
         body: { channel: channel || 'in_app', recipientIds: friendIds, note },
       }),
+      invalidatesTags: ['Feed', 'Explore'],
     }),
 
     // ================= VIDEOS (SHORTS & VISION) =================
@@ -242,7 +282,7 @@ export const infliqApi = baseApi.injectEndpoints({
         url: API_ENDPOINTS.ENGAGEMENT.SAVE(videoId),
         method: unsave ? 'DELETE' : 'POST',
       }),
-      invalidatesTags: ['Videos', 'Profile'],
+      invalidatesTags: ['Feed', 'Videos', 'Profile'],
     }),
 
     // ================= COMMUNITIES =================
@@ -268,6 +308,10 @@ export const infliqApi = baseApi.injectEndpoints({
         method: leave ? 'DELETE' : 'POST',
       }),
       invalidatesTags: ['Community'],
+    }),
+    getCommunityMembers: builder.query<{ success?: boolean; members?: unknown[] }, string>({
+      query: (communityId) => API_ENDPOINTS.COMMUNITY.MEMBERS(communityId),
+      providesTags: ['Community'],
     }),
 
     // ================= CREATION =================
@@ -300,6 +344,67 @@ export const infliqApi = baseApi.injectEndpoints({
     }),
 
     // ================= NOTIFICATIONS & SOCIAL REQUESTS =================
+    getNotifications: builder.query<
+      { success?: boolean; unreadCount?: number; notifications?: unknown[] },
+      { limit?: number; offset?: number; unreadOnly?: boolean } | void
+    >({
+      query: (params) => {
+        const limit = params?.limit ?? 30;
+        const offset = params?.offset ?? 0;
+        const unreadOnly = params?.unreadOnly ?? false;
+        return `${API_ENDPOINTS.NOTIFICATIONS.BASE}?limit=${limit}&offset=${offset}&unreadOnly=${unreadOnly}`;
+      },
+      providesTags: ['Notifications'],
+    }),
+    getNotificationsUnreadCount: builder.query<{ success?: boolean; unreadCount?: number }, void>({
+      query: () => API_ENDPOINTS.NOTIFICATIONS.UNREAD_COUNT,
+      providesTags: ['Notifications'],
+    }),
+    markNotificationRead: builder.mutation<unknown, string>({
+      query: (id) => ({
+        url: API_ENDPOINTS.NOTIFICATIONS.READ(id),
+        method: 'PATCH',
+      }),
+      invalidatesTags: ['Notifications'],
+    }),
+    markAllNotificationsRead: builder.mutation<unknown, void>({
+      query: () => ({
+        url: API_ENDPOINTS.NOTIFICATIONS.READ_ALL,
+        method: 'PATCH',
+      }),
+      invalidatesTags: ['Notifications'],
+    }),
+    deleteNotification: builder.mutation<unknown, string>({
+      query: (id) => ({
+        url: API_ENDPOINTS.NOTIFICATIONS.BY_ID(id),
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Notifications'],
+    }),
+    registerNotificationDevice: builder.mutation<
+      unknown,
+      { token: string; platform: 'web' | 'android' | 'ios'; deviceName?: string }
+    >({
+      query: (body) => ({
+        url: API_ENDPOINTS.NOTIFICATIONS.DEVICES,
+        method: 'POST',
+        body,
+      }),
+    }),
+    unregisterNotificationDevice: builder.mutation<unknown, { token: string }>({
+      query: (body) => ({
+        url: API_ENDPOINTS.NOTIFICATIONS.DEVICES,
+        method: 'DELETE',
+        body,
+      }),
+    }),
+    sendTestPushNotification: builder.mutation<unknown, void>({
+      query: () => ({
+        url: API_ENDPOINTS.NOTIFICATIONS.TEST_PUSH,
+        method: 'POST',
+      }),
+      invalidatesTags: ['Notifications'],
+    }),
     getIncomingRequests: builder.query<{ success?: boolean; count?: number; requests?: unknown[] }, void>({
       query: () => API_ENDPOINTS.SOCIAL.REQUESTS_INCOMING,
       providesTags: ['Notifications'],
@@ -537,9 +642,12 @@ export const {
   useUpdateFeedPostMutation,
   useDeleteFeedPostMutation,
   useIncrementPostViewMutation,
+  useGetPostViewersQuery,
   useSyncFeedLikeMutation,
   useSyncFeedCommentMutation,
   useGetPostCommentsQuery,
+  useLazyGetPostCommentsQuery,
+  useSyncCommentLikeMutation,
   useSyncFollowProfileMutation,
   useGetExploreFeedQuery,
   useBookExploreEventMutation,
@@ -552,7 +660,16 @@ export const {
   useGetMyCommunitiesQuery,
   useCreateCommunityMutation,
   useSyncJoinCommunityMutation,
+  useGetCommunityMembersQuery,
   usePublishStudioPostMutation,
+  useGetNotificationsQuery,
+  useGetNotificationsUnreadCountQuery,
+  useMarkNotificationReadMutation,
+  useMarkAllNotificationsReadMutation,
+  useDeleteNotificationMutation,
+  useRegisterNotificationDeviceMutation,
+  useUnregisterNotificationDeviceMutation,
+  useSendTestPushNotificationMutation,
   useGetIncomingRequestsQuery,
   useGetEngagementActivityQuery,
   useRespondNotificationMutation,

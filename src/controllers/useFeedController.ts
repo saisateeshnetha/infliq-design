@@ -2,13 +2,15 @@
  * @module controllers/useFeedController.ts
  * Controller hook managing Feed state, live API hydration, side effects, and engagement actions.
  */
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { resolveMediaUrl } from '../lib/mediaUrl';
 import {
+  useGetExploreFeedQuery,
   useGetGlobalPulseFeedQuery,
   useGetHomeFeedQuery,
   useGetIncomingRequestsQuery,
   useGetFollowingListQuery,
+  useGetPostMetricsMutation,
   useGetStoriesQuery,
   useRespondNotificationMutation,
   useSyncFeedCommentMutation,
@@ -32,9 +34,28 @@ import type { BuzzItem, FeedPost, FollowRequest, PopularProfile, StoryItem } fro
 function mapApiPost(raw: Record<string, unknown>): FeedPost {
   const authorObj = (raw.author as Record<string, unknown> | undefined) ?? {};
   const mediaList = Array.isArray(raw.media) ? (raw.media as Array<Record<string, unknown>>) : [];
+  const isVideoItem = (m: Record<string, unknown>) => {
+    const t = String(m.media_type || m.type || '').toLowerCase();
+    const u = String(m.hls_url || m.cdn_url || m.cdnUrl || m.url || '').toLowerCase();
+    return t === 'video' || /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(u);
+  };
+  const videoMedia = mediaList.find(isVideoItem);
+  const videoUrl = videoMedia
+    ? resolveMediaUrl(String(videoMedia.hls_url || videoMedia.cdn_url || videoMedia.cdnUrl || videoMedia.url || ''))
+    : undefined;
+  const media = mediaList.map((m) => ({
+    kind: (isVideoItem(m) ? 'video' : 'image') as 'image' | 'video',
+    cdn_url: resolveMediaUrl(String(m.cdn_url || m.cdnUrl || m.url || '')),
+    thumbnail_url: resolveMediaUrl(String(m.thumbnail_url || m.thumbnailUrl || '')),
+    hls_url: resolveMediaUrl(String(m.hls_url || '')),
+  }));
   const images = mediaList
     .map((m) =>
-      resolveMediaUrl(String(m.cdn_url || m.cdnUrl || m.url || m.thumbnail_url || m.thumbnailUrl || ''))
+      resolveMediaUrl(
+        isVideoItem(m)
+          ? String(m.thumbnail_url || m.thumbnailUrl || '')
+          : String(m.cdn_url || m.cdnUrl || m.url || m.thumbnail_url || m.thumbnailUrl || '')
+      )
     )
     .filter(Boolean);
   const caption = String(raw.caption || '');
@@ -63,6 +84,8 @@ function mapApiPost(raw: Record<string, unknown>): FeedPost {
             ? 'three-split'
             : undefined,
     images,
+    videoUrl,
+    media,
     caption,
     hashtags,
     likes: Number(raw.likesCount ?? raw.likes ?? 0),
@@ -101,6 +124,7 @@ export function useFeedController() {
   const { data: storiesData } = useGetStoriesQuery(undefined, { skip: !isAuthenticated });
   const { data: incomingReqData } = useGetIncomingRequestsQuery(undefined, { skip: !isAuthenticated });
   const { data: globalPulseData } = useGetGlobalPulseFeedQuery(undefined, { skip: !isAuthenticated });
+  const { data: exploreFeedData } = useGetExploreFeedQuery(undefined, { skip: !isAuthenticated });
   const { data: followingData } = useGetFollowingListQuery(authUser?.id || '', {
     skip: !isAuthenticated || !authUser?.id,
   });
@@ -109,6 +133,48 @@ export function useFeedController() {
   const [syncFeedComment] = useSyncFeedCommentMutation();
   const [syncFollowProfile] = useSyncFollowProfileMutation();
   const [respondNotification] = useRespondNotificationMutation();
+  const [fetchPostMetrics] = useGetPostMetricsMutation();
+  const [metricsByPostId, setMetricsByPostId] = useState<
+    Record<
+      string,
+      {
+        likesCount?: number;
+        commentsCount?: number;
+        sharesCount?: number;
+        savesCount?: number;
+        isLiked?: boolean;
+        isSaved?: boolean;
+      }
+    >
+  >({});
+
+  const homePostIdsKey = useMemo(() => {
+    const raw = Array.isArray(homeFeedData?.posts)
+      ? (homeFeedData.posts as Array<Record<string, unknown>>)
+      : [];
+    return raw
+      .filter((p) => String(p.type || '').toLowerCase() !== 'story')
+      .map((p) => String(p.id || ''))
+      .filter(Boolean)
+      .join(',');
+  }, [homeFeedData]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !homePostIdsKey) return;
+    const postIds = homePostIdsKey.split(',').filter(Boolean);
+    if (postIds.length === 0) return;
+    void fetchPostMetrics({ postIds })
+      .unwrap()
+      .then((res) => {
+        if (res?.metrics && typeof res.metrics === 'object') {
+          setMetricsByPostId((prev) => ({
+            ...prev,
+            ...(res.metrics as typeof prev),
+          }));
+        }
+      })
+      .catch(() => undefined);
+  }, [fetchPostMetrics, homePostIdsKey, isAuthenticated]);
 
   const mergedPosts = useMemo(() => {
     const apiPosts = Array.isArray(homeFeedData?.posts)
@@ -122,19 +188,28 @@ export function useFeedController() {
     return combined
       .filter((p) => !deletedPostIds[p.id])
       .map((p) => {
+        const m = metricsByPostId[p.id];
+        const baseLikes = m?.likesCount !== undefined ? Number(m.likesCount) : p.likes;
+        const baseLiked = typeof m?.isLiked === 'boolean' ? m.isLiked : p.liked;
+        const baseSaved = typeof m?.isSaved === 'boolean' ? m.isSaved : p.saved;
+        const baseCommentsCount =
+          m?.commentsCount !== undefined ? Number(m.commentsCount) : p.commentsCount;
+        const baseShares = m?.sharesCount !== undefined ? Number(m.sharesCount) : p.shares;
         const hasLikeOverride = p.id in likedOverrides;
-        const nextLiked = hasLikeOverride ? Boolean(likedOverrides[p.id]) : p.liked;
-        const likeDelta = hasLikeOverride && nextLiked !== p.liked ? (nextLiked ? 1 : -1) : 0;
+        const nextLiked = hasLikeOverride ? Boolean(likedOverrides[p.id]) : baseLiked;
+        const likeDelta = hasLikeOverride && nextLiked !== baseLiked ? (nextLiked ? 1 : -1) : 0;
         const extraComments = extraCommentsByPostId[p.id] || [];
         return {
           ...p,
           liked: nextLiked,
-          likes: Math.max(0, p.likes + likeDelta),
-          commentsCount: p.commentsCount + extraComments.length,
+          saved: baseSaved,
+          likes: Math.max(0, baseLikes + likeDelta),
+          commentsCount: baseCommentsCount + extraComments.length,
+          shares: baseShares,
           comments: [...extraComments, ...(p.comments || [])],
         };
       });
-  }, [deletedPostIds, extraCommentsByPostId, homeFeedData, likedOverrides, posts]);
+  }, [deletedPostIds, extraCommentsByPostId, homeFeedData, likedOverrides, metricsByPostId, posts]);
 
   const mergedStories = useMemo(() => {
     const apiStories = Array.isArray(storiesData?.stories)
@@ -143,7 +218,7 @@ export function useFeedController() {
           const media = Array.isArray(s.media) ? (s.media as Array<Record<string, unknown>>) : [];
           return {
             id: String(s.id || ''),
-            authorId: String(authorObj.id || s.authorId || ''),
+            authorId: String(authorObj.id || s.author_id || s.authorId || s.user_id || s.userId || ''),
             name: String(authorObj.name || authorObj.username || 'Story'),
             location: String(s.location || 'Live'),
             count: '1 New',
@@ -168,6 +243,11 @@ export function useFeedController() {
             ),
             avatar: resolveMediaUrl(String(authorObj.avatar || ''), true),
             verified: Boolean(authorObj.isVerified ?? false),
+            viewsCount: Number(s.viewsCount ?? s.views_count ?? 0),
+            viewersCount: Number(s.viewersCount ?? s.viewsCount ?? s.views_count ?? 0),
+            viewers: Array.isArray(s.viewers)
+              ? (s.viewers as StoryItem['viewers'])
+              : undefined,
           };
         })
       : [];
@@ -228,32 +308,52 @@ export function useFeedController() {
     const pulsePosts = Array.isArray(globalPulseData?.posts)
       ? (globalPulseData.posts as Array<Record<string, unknown>>)
       : [];
-    const apiBuzz: BuzzItem[] = pulsePosts
-      .map((p) => {
-        const media = Array.isArray(p.media) ? (p.media as Array<Record<string, unknown>>) : [];
-        const img = resolveMediaUrl(
-          String(
-            media[0]?.cdn_url ||
-              media[0]?.cdnUrl ||
-              media[0]?.url ||
-              media[0]?.thumbnail_url ||
-              media[0]?.thumbnailUrl ||
-              p.mediaUrl ||
-              ''
-          ),
-          true
-        );
-        if (!img) return null;
-        return {
-          id: String(p.id || ''),
-          image: img,
-          alt: String(p.caption || 'Buzz highlight'),
-        };
-      })
-      .filter((x): x is BuzzItem => x !== null);
+    const explorePosts = Array.isArray(exploreFeedData?.posts)
+      ? (exploreFeedData.posts as Array<Record<string, unknown>>)
+      : [];
+
+    const mapBuzzList = (list: Array<Record<string, unknown>>): BuzzItem[] =>
+      list
+        .map((p): BuzzItem | null => {
+          const media = Array.isArray(p.media) ? (p.media as Array<Record<string, unknown>>) : [];
+          const firstMedia = media[0];
+          const isVideo =
+            String(firstMedia?.kind || '') === 'video' ||
+            /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(
+              String(firstMedia?.cdn_url || firstMedia?.url || '')
+            );
+          const rawUrl = isVideo
+            ? String(firstMedia?.thumbnail_url || firstMedia?.thumbnailUrl || '')
+            : String(
+                firstMedia?.thumbnail_url ||
+                  firstMedia?.thumbnailUrl ||
+                  firstMedia?.cdn_url ||
+                  firstMedia?.cdnUrl ||
+                  firstMedia?.url ||
+                  p.mediaUrl ||
+                  ''
+              );
+          if (!rawUrl.trim()) return null;
+          const img = resolveMediaUrl(rawUrl, false);
+          if (!img) return null;
+          const category =
+            typeof p.category === 'string' && p.category.trim() ? p.category.trim() : undefined;
+          return {
+            id: String(p.id || ''),
+            image: img,
+            alt: String(p.caption || 'Buzz highlight'),
+            category,
+            liked: Boolean(p.viewerHasLiked ?? p.liked),
+            saved: Boolean(p.viewerHasSaved ?? p.saved),
+          };
+        })
+        .filter((x): x is BuzzItem => x !== null);
+
+    const primaryBuzz = mapBuzzList(pulsePosts);
+    const apiBuzz = primaryBuzz.length > 0 ? primaryBuzz : mapBuzzList(explorePosts);
     const seen = new Set(apiBuzz.map((b) => b.id));
     return [...apiBuzz, ...buzzItems.filter((b) => !seen.has(b.id))];
-  }, [buzzItems, globalPulseData]);
+  }, [buzzItems, exploreFeedData, globalPulseData]);
 
   const mergedPopularProfiles = useMemo(() => {
     const followingIds = new Set(
@@ -301,7 +401,22 @@ export function useFeedController() {
       const target = mergedPosts.find((p) => p.id === postId);
       const wasLiked = Boolean(target?.liked);
       dispatch(toggleLikePost({ postId, wasLiked }));
-      void syncFeedLike({ postId, unlike: wasLiked });
+      void syncFeedLike({ postId, unlike: wasLiked })
+        .unwrap()
+        .then((res) => {
+          const r = res as { likesCount?: number } | undefined;
+          if (typeof r?.likesCount === 'number') {
+            setMetricsByPostId((prev) => ({
+              ...prev,
+              [postId]: {
+                ...prev[postId],
+                likesCount: r.likesCount,
+                isLiked: !wasLiked,
+              },
+            }));
+          }
+        })
+        .catch(() => undefined);
     },
     [dispatch, mergedPosts, syncFeedLike]
   );

@@ -9,19 +9,26 @@ import { FigmaIcon } from './FigmaIcon';
 
 interface NotificationsPopoverProps {
   notifications: NotificationItem[];
+  unreadCount?: number;
   onAccept: (id: string) => void;
+  onMarkRead?: (id: string) => void;
+  onMarkAllRead?: () => void;
   onViewAll: () => void;
   onClose: () => void;
 }
 
 export function NotificationsPopover({
   notifications,
+  unreadCount,
   onAccept,
+  onMarkRead,
+  onMarkAllRead,
   onViewAll,
   onClose,
 }: NotificationsPopoverProps) {
   const todayItems = notifications.filter((n) => n.group === 'Today');
   const yesterdayItems = notifications.filter((n) => n.group === 'Yesterday');
+  const badgeCount = unreadCount ?? notifications.length;
 
   return (
     <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-[54px] z-50 w-[min(332px,calc(100vw-24px))] overflow-hidden rounded-[20px] bg-white shadow-[0_8px_32px_rgba(0,0,0,0.22)] dark:border dark:border-white/10 dark:bg-[#1E1D30]">
@@ -29,17 +36,28 @@ export function NotificationsPopover({
         <div className="flex items-center gap-2">
           <h3 className="text-[16px] font-bold text-black dark:text-white">Notifications</h3>
           <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[#ff049f] px-1.5 text-[11px] font-bold text-white">
-            {String(notifications.length).padStart(2, '0')}
+            {String(badgeCount).padStart(2, '0')}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close notifications"
-          className="rounded-lg p-1 text-slate-500 transition hover:bg-black/5 dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer"
-        >
-          <FigmaIcon src={FIGMA_ICONS.closeDuotone} mode="mask" className="h-[18px] w-[18px] text-[#344054] dark:text-slate-300" />
-        </button>
+        <div className="flex items-center gap-1.5">
+          {onMarkAllRead && badgeCount > 0 && (
+            <button
+              type="button"
+              onClick={onMarkAllRead}
+              className="rounded-full px-2 py-1 text-[11px] font-semibold text-[#5f03ff] hover:bg-[#f2eefd] dark:text-[#b794ff] dark:hover:bg-[#5f03ff]/20 cursor-pointer"
+            >
+              Mark all read
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close notifications"
+            className="rounded-lg p-1 text-slate-500 transition hover:bg-black/5 dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer"
+          >
+            <FigmaIcon src={FIGMA_ICONS.closeDuotone} mode="mask" className="h-[18px] w-[18px] text-[#344054] dark:text-slate-300" />
+          </button>
+        </div>
       </div>
 
       <div className="max-h-[420px] space-y-4 overflow-y-auto px-5 py-3.5">
@@ -51,7 +69,13 @@ export function NotificationsPopover({
           </div>
           <div className="space-y-3.5">
             {todayItems.map((n) => (
-              <div key={n.id} className="flex items-center justify-between gap-2.5">
+              <div
+                key={n.id}
+                onClick={() => {
+                  if (!n.isRead) onMarkRead?.(n.id);
+                }}
+                className="flex items-center justify-between gap-2.5 cursor-pointer"
+              >
                 <div className="flex min-w-0 items-center gap-3">
                   <img
                     src={n.avatar}

@@ -5,7 +5,7 @@
 export const ENV = {
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL || 'https://16.112.220.169.sslip.io',
   useMockApi: import.meta.env.VITE_USE_MOCK_API === 'true',
-  wsUrl: import.meta.env.VITE_WS_URL || 'wss://realtime.infliq.app',
+  wsUrl: import.meta.env.VITE_WS_URL || '',
   livekitUrl: import.meta.env.VITE_LIVEKIT_URL || 'wss://livekit.infliq.app',
   cdnBaseUrl: import.meta.env.VITE_CDN_BASE_URL || '',
   region: import.meta.env.VITE_APP_REGION || 'global-edge',

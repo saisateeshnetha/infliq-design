@@ -11,9 +11,13 @@ export { StreamChatProvider };
 
 let socketInstance: Socket | null = null;
 
+export function isRealtimeEnabled(): boolean {
+  return Boolean(ENV.wsUrl && !ENV.wsUrl.includes('realtime.infliq.app'));
+}
+
 export function getRealtimeSocket(token?: string | null): Socket {
   if (!socketInstance) {
-    socketInstance = io(ENV.wsUrl, {
+    socketInstance = io(isRealtimeEnabled() ? ENV.wsUrl : 'http://localhost', {
       autoConnect: false,
       transports: ['websocket'],
       auth: token ? { token } : undefined,

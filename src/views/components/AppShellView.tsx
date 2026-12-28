@@ -55,7 +55,10 @@ interface AppShellViewProps {
   onToggleUserMenu: () => void;
   onCloseMenus: () => void;
   notifications: NotificationItem[];
+  unreadNotificationsCount?: number;
   onAcceptNotification: (id: string) => void;
+  onMarkNotificationRead?: (id: string) => void;
+  onMarkAllNotificationsRead?: () => void;
   onOpenSettings: (section?: string) => void;
   onSignOut: () => void;
   children: ReactNode;
@@ -83,7 +86,10 @@ export function AppShellView({
   onToggleUserMenu,
   onCloseMenus,
   notifications,
+  unreadNotificationsCount,
   onAcceptNotification,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
   onOpenSettings,
   onSignOut,
   children,
@@ -150,14 +156,19 @@ export function AppShellView({
               className="w-full bg-transparent text-[14px] font-light text-black outline-none placeholder:text-[#787878] dark:text-slate-100 dark:placeholder:text-slate-400"
             />
             {searchQuery && (
-              <button
-                type="button"
-                onClick={() => onSearchChange('')}
-                aria-label="Clear search"
-                className="text-xs font-semibold text-slate-400 hover:text-black dark:hover:text-white cursor-pointer"
-              >
-                ×
-              </button>
+              <>
+                <span className="hidden md:inline-flex shrink-0 rounded-full bg-[#f2eefd] px-2 py-0.5 text-[10px] font-semibold text-[#5f03ff] dark:bg-[#5f03ff]/20 dark:text-[#b794ff]">
+                  Local filter · Global search coming soon
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSearchChange('')}
+                  aria-label="Clear search"
+                  className="text-xs font-semibold text-slate-400 hover:text-black dark:hover:text-white cursor-pointer"
+                >
+                  ×
+                </button>
+              </>
             )}
             {isVisionMode && (
               <FigmaIcon
@@ -193,7 +204,13 @@ export function AppShellView({
             className="relative inline-flex h-[43px] w-[43px] items-center justify-center rounded-full bg-[#efefef] text-black transition hover:bg-[#e4e4e7] dark:bg-[#1e1d30] dark:text-slate-100 dark:hover:bg-[#292740] cursor-pointer"
           >
             <FigmaIcon src={FIGMA_ICONS.notifBell} mode="mask" className="h-[20px] w-[18px]" />
-            <span className="absolute top-[9px] right-[10px] h-2 w-2 rounded-full bg-[#ff049f]" />
+            {(unreadNotificationsCount ?? notifications.length) > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#ff049f] px-1 text-[10px] font-bold text-white shadow-xs">
+                {(unreadNotificationsCount ?? notifications.length) > 99
+                  ? '99+'
+                  : (unreadNotificationsCount ?? notifications.length)}
+              </span>
+            )}
           </button>
 
           <button
@@ -212,7 +229,10 @@ export function AppShellView({
           {showNotifPopover && (
             <NotificationsPopover
               notifications={notifications}
+              unreadCount={unreadNotificationsCount}
               onAccept={onAcceptNotification}
+              onMarkRead={onMarkNotificationRead}
+              onMarkAllRead={onMarkAllNotificationsRead}
               onViewAll={() => onNavigate(ROUTES.NOTIFICATIONS)}
               onClose={onCloseMenus}
             />

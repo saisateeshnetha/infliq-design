@@ -84,14 +84,16 @@ export function useExploreController() {
         count: Number(p.likesCount ?? 0),
         avatars: [],
         image: resolveMediaUrl(
-          String(
-            media[0]?.cdn_url ||
-              media[0]?.cdnUrl ||
-              media[0]?.url ||
-              media[0]?.thumbnail_url ||
-              media[0]?.thumbnailUrl ||
-              ''
-          ),
+          (() => {
+            const first = media[0];
+            if (!first) return '';
+            const isVid =
+              String(first.media_type || first.type || '').toLowerCase() === 'video' ||
+              /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(String(first.cdn_url || first.cdnUrl || first.url || ''));
+            return isVid
+              ? String(first.thumbnail_url || first.thumbnailUrl || '')
+              : String(first.cdn_url || first.cdnUrl || first.url || first.thumbnail_url || first.thumbnailUrl || '');
+          })(),
           true
         ),
         description: String(p.caption || ''),
@@ -112,14 +114,16 @@ export function useExploreController() {
         author: String(author.name || author.username || 'Verified Creator'),
         avatar: resolveMediaUrl(String(author.avatar || ''), true),
         image: resolveMediaUrl(
-          String(
-            media[0]?.cdn_url ||
-              media[0]?.cdnUrl ||
-              media[0]?.url ||
-              media[0]?.thumbnail_url ||
-              media[0]?.thumbnailUrl ||
-              ''
-          ),
+          (() => {
+            const first = media[0];
+            if (!first) return '';
+            const isVid =
+              String(first.media_type || first.type || '').toLowerCase() === 'video' ||
+              /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(String(first.cdn_url || first.cdnUrl || first.url || ''));
+            return isVid
+              ? String(first.thumbnail_url || first.thumbnailUrl || '')
+              : String(first.cdn_url || first.cdnUrl || first.url || first.thumbnail_url || first.thumbnailUrl || '');
+          })(),
           true
         ),
         caption: String(p.caption || ''),

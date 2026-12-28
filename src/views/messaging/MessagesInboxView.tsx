@@ -6,14 +6,19 @@ import { useEffect, useRef, useState } from 'react';
 import EmojiPicker, { type EmojiClickData } from 'emoji-picker-react';
 import { Virtuoso } from 'react-virtuoso';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Search, Phone, Video, Paperclip, Send, Smile, Mic, Square } from 'lucide-react';
+import { ArrowLeft, Search, Phone, Video, Paperclip, Send, Smile, Mic, Square, SquarePen, X } from 'lucide-react';
 import logoBlack from '../../assets/logo-black.svg';
 import type { useMessagingController } from '../../controllers/useMessagingController';
+import { notifyComingSoon } from '../../lib/comingSoon';
 import { createMediaStreamRecorder } from '../../services/mediaService';
-import { getRealtimeSocket, subscribeToRealtimeEvents } from '../../services/realtimeChatService';
+import {
+  getRealtimeSocket,
+  isRealtimeEnabled,
+  subscribeToRealtimeEvents,
+} from '../../services/realtimeChatService';
 import { uploadFileToS3 } from '../../services/s3UploadService';
 import { useAppSelector } from '../../store/hooks';
-import { EmptyState } from '../components/common';
+import { EmptyState, StatusBadge } from '../components/common';
 import { VideoCallView } from './VideoCallView';
 
 interface SuggestedContact {
@@ -35,6 +40,8 @@ export function MessagesInboxView({
   onBack,
 }: MessagesInboxViewProps) {
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [newChatOpen, setNewChatOpen] = useState(false);
+  const [newChatQuery, setNewChatQuery] = useState('');
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [recordingVoice, setRecordingVoice] = useState(false);
   const [typingUser, setTypingUser] = useState<string | null>(null);
@@ -130,6 +137,18 @@ export function MessagesInboxView({
             </button>
             <h1 className="text-lg font-bold text-black dark:text-white">Messages</h1>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              setNewChatQuery('');
+              setNewChatOpen(true);
+            }}
+            aria-label="New chat"
+            title="New chat"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200 dark:bg-[#1e1d30] dark:text-slate-200 dark:hover:bg-[#2a2845] cursor-pointer"
+          >
+            <SquarePen className="h-4 w-4" />
+          </button>
         </div>
 
         {/* Search */}
@@ -307,14 +326,20 @@ export function MessagesInboxView({
               </div>
 
               <div className="flex items-center gap-2">
+                {!isRealtimeEnabled() && (
+                  <StatusBadge tone="brand" dot className="hidden sm:inline-flex">
+                    Coming Soon · Phase 2
+                  </StatusBadge>
+                )}
                 <button
                   type="button"
                   onClick={() => {
                     setCallMode('audio');
                     messaging.setInVideoCall(true);
+                    notifyComingSoon('Live audio calling');
                   }}
                   aria-label="Audio call"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#1e293b] dark:text-slate-200 cursor-pointer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#1e293b] dark:text-slate-200 dark:hover:bg-[#334155] cursor-pointer"
                 >
                   <Phone className="h-4 w-4" />
                 </button>
@@ -323,9 +348,10 @@ export function MessagesInboxView({
                   onClick={() => {
                     setCallMode('video');
                     messaging.setInVideoCall(true);
+                    notifyComingSoon('Live video calling');
                   }}
                   aria-label="Video call"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#1e293b] dark:text-slate-200 cursor-pointer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#1e293b] dark:text-slate-200 dark:hover:bg-[#334155] cursor-pointer"
                 >
                   <Video className="h-4 w-4" />
                 </button>
@@ -496,6 +522,83 @@ export function MessagesInboxView({
           </>
         )}
       </section>
+
+      {newChatOpen && (
+        <div
+          onClick={() => setNewChatOpen(false)}
+          className="animate-[infliq-fade-in_0.16s_ease-out] fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[400px] rounded-[24px] bg-white p-5 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-bold text-black dark:text-white">New Message</h3>
+              <button
+                type="button"
+                onClick={() => setNewChatOpen(false)}
+                aria-label="Close new message"
+                className="rounded-full p-1 text-slate-500 hover:bg-black/5 dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <label className="mb-3 flex h-10 items-center gap-2 rounded-xl border border-black/10 bg-[#f7f7fa] px-3 dark:border-white/15 dark:bg-[#141226]">
+              <Search className="h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                value={newChatQuery}
+                onChange={(e) => setNewChatQuery(e.target.value)}
+                placeholder="Search contacts..."
+                className="w-full bg-transparent text-xs outline-none dark:text-white"
+              />
+            </label>
+            <div className="max-h-[280px] space-y-1.5 overflow-y-auto pr-1">
+              {suggestedContacts
+                .filter(
+                  (c) =>
+                    !newChatQuery.trim() ||
+                    c.name.toLowerCase().includes(newChatQuery.trim().toLowerCase()) ||
+                    (c.handle || '').toLowerCase().includes(newChatQuery.trim().toLowerCase())
+                )
+                .map((contact) => (
+                  <button
+                    key={contact.id}
+                    type="button"
+                    onClick={() => {
+                      messaging.openChatWithUser({
+                        id: contact.id,
+                        name: contact.name,
+                        avatar: contact.avatar,
+                      });
+                      setNewChatOpen(false);
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    <img
+                      src={contact.avatar || logoBlack}
+                      alt={contact.name}
+                      className="h-9 w-9 rounded-full object-cover bg-[#f2eefd]"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-black dark:text-white">
+                        {contact.name}
+                      </p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                        {contact.handle || 'Tap to message'}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              {suggestedContacts.length === 0 && (
+                <p className="py-6 text-center text-xs text-slate-400">
+                  Follow creators to start a new conversation.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

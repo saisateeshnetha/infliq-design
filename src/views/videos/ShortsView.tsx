@@ -14,6 +14,7 @@ import {
   useGetPostCommentsQuery,
   useSubmitContentReportMutation,
   useSyncFeedCommentMutation,
+  useSyncToggleSaveVideoMutation,
 } from '../../services/infliqApi';
 import { attachHlsStream } from '../../services/mediaService';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
@@ -39,6 +40,8 @@ export function ShortsView({ videos }: ShortsViewProps) {
   const [likedComments, setLikedComments] = useState<Record<string, boolean>>({});
   const [repostedShorts, setRepostedShorts] = useState<Record<string, boolean>>({});
   const [sharedShorts, setSharedShorts] = useState<Record<string, number>>({});
+  const [savedShorts, setSavedShorts] = useState<Record<string, boolean>>({});
+  const [autoScroll, setAutoScroll] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [pausedShortId, setPausedShortId] = useState<string | null>(null);
   const commentInputRef = useRef<HTMLInputElement>(null);
@@ -51,6 +54,7 @@ export function ShortsView({ videos }: ShortsViewProps) {
     { skip: !s?.id || !commentsOpen }
   );
   const [syncComment] = useSyncFeedCommentMutation();
+  const [toggleSaveShort] = useSyncToggleSaveVideoMutation();
   const [deleteShort] = useDeleteFeedPostMutation();
   const [reportShort] = useSubmitContentReportMutation();
 
@@ -187,7 +191,45 @@ export function ShortsView({ videos }: ShortsViewProps) {
             <MoreVertical className="h-4 w-4" />
           </button>
           {shortMenuOpen && (
-            <div className="animate-[infliq-pop-in_0.16s_ease-out] mt-1.5 w-40 rounded-[12px] border border-white/15 bg-[#161428] p-1.5 text-xs text-white shadow-xl">
+            <div className="animate-[infliq-pop-in_0.16s_ease-out] mt-1.5 w-48 rounded-[12px] border border-white/15 bg-[#161428] p-1.5 text-xs text-white shadow-xl">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !savedShorts[s.id];
+                  setSavedShorts((prev) => ({ ...prev, [s.id]: next }));
+                  void toggleSaveShort({ videoId: s.id, unsave: !next });
+                  toast.success(next ? 'Short saved' : 'Removed from saved');
+                  setShortMenuOpen(false);
+                }}
+                className="w-full rounded-lg px-3 py-2 text-left hover:bg-white/10 cursor-pointer"
+              >
+                {savedShorts[s.id] ? 'Saved' : 'Save short'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !autoScroll;
+                  setAutoScroll(next);
+                  toast.success(next ? 'Auto scroll enabled' : 'Auto scroll disabled');
+                  setShortMenuOpen(false);
+                }}
+                className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left hover:bg-white/10 cursor-pointer"
+              >
+                <span>Auto scroll</span>
+                <span className={`text-[10px] font-bold ${autoScroll ? 'text-[#b794ff]' : 'text-white/50'}`}>
+                  {autoScroll ? 'ON' : 'OFF'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShortMenuOpen(false);
+                  toast(`Shared publicly by ${s.creator} on INFLIQ`, { icon: 'ℹ️' });
+                }}
+                className="w-full rounded-lg px-3 py-2 text-left hover:bg-white/10 cursor-pointer"
+              >
+                Why you&apos;re seeing this
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -245,7 +287,10 @@ export function ShortsView({ videos }: ShortsViewProps) {
               ref={videoRef}
               poster={s.image || logoSpark}
               muted={isMuted}
-              loop
+              loop={!autoScroll}
+              onEnded={() => {
+                if (autoScroll) videos.nextShort();
+              }}
               playsInline
               autoPlay
               onClick={handleTogglePlay}

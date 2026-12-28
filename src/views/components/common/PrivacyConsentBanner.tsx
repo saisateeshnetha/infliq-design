@@ -54,7 +54,7 @@ export function PrivacyConsentBanner() {
             <button
               type="button"
               onClick={() => saveChoice('essential')}
-              className="rounded-lg border border-black/15 px-3.5 py-1.5 text-[11.5px] font-semibold text-black transition hover:bg-black/5 dark:border-white/20 dark:text-white cursor-pointer"
+              className="rounded-lg border border-black/15 px-3.5 py-1.5 text-[11.5px] font-semibold text-black transition hover:bg-black/5 dark:border-white/20 dark:text-white dark:hover:bg-white/10 cursor-pointer"
             >
               Essential only
             </button>

@@ -69,101 +69,186 @@ export function RegisterView({ auth, isDark, onToggleTheme, onBackToLogin }: Reg
           </p>
         </div>
 
-        <form onSubmit={auth.handleRegisterSubmit} className="space-y-3.5">
-          <label className="flex h-[54px] items-center gap-3 rounded-[15px] border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-[#111827]">
-            <User className="h-5 w-5 text-slate-400" />
-            <input
-              type="text"
-              value={auth.regName}
-              onChange={(e) => auth.setRegName(e.target.value)}
-              placeholder="Full Name"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-          </label>
-          <div className="flex h-[54px] items-center gap-2 rounded-[15px] border border-slate-300 bg-white pl-4 pr-2 dark:border-slate-700 dark:bg-[#111827]">
-            <Smartphone className="h-5 w-5 shrink-0 text-slate-400" />
-            <input
-              type="tel"
-              value={auth.regMobile}
-              onChange={(e) => auth.setRegMobile(e.target.value)}
-              placeholder="Mobile Number"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-            <button
-              type="button"
-              disabled={auth.isSendingOtp}
-              onClick={auth.handleSendRegisterOtp}
-              className="shrink-0 rounded-lg bg-[#5f03ff]/10 px-3 py-1.5 text-xs font-semibold text-[#5f03ff] hover:bg-[#5f03ff]/20 disabled:opacity-50 dark:bg-[#5f03ff]/20 dark:text-[#b78aff] cursor-pointer"
+        <form onSubmit={auth.handleRegisterSubmit} className="space-y-3.5" noValidate>
+          <div>
+            <label
+              className={`flex h-[54px] items-center gap-3 rounded-[15px] border bg-white px-4 transition dark:bg-[#111827] ${
+                auth.registerFieldErrors.name
+                  ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+              }`}
             >
-              {auth.isSendingOtp ? 'Sending...' : auth.otpSent ? 'Resend OTP' : 'Send OTP'}
-            </button>
+              <User className="h-5 w-5 text-slate-400" />
+              <input
+                type="text"
+                value={auth.regName}
+                onChange={(e) => auth.setRegName(e.target.value)}
+                placeholder="Full Name"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+            </label>
+            {auth.registerFieldErrors.name && (
+              <p className="mt-1 text-xs font-medium text-rose-600">{auth.registerFieldErrors.name}</p>
+            )}
           </div>
-          <label className="flex h-[54px] items-center gap-3 rounded-[15px] border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-[#111827]">
-            <KeyRound className="h-5 w-5 text-slate-400" />
-            <input
-              type="text"
-              value={auth.regOtp}
-              onChange={(e) => auth.setRegOtp(e.target.value)}
-              placeholder="OTP (e.g. 123456)"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-          </label>
-          <label className="flex h-[54px] items-center gap-3 rounded-[15px] border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-[#111827]">
-            <Mail className="h-5 w-5 text-slate-400" />
-            <input
-              type="email"
-              value={auth.regEmail}
-              onChange={(e) => auth.setRegEmail(e.target.value)}
-              placeholder="Email (optional)"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-          </label>
-          <label className="flex h-[54px] items-center gap-3 rounded-[15px] border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-[#111827]">
-            <User className="h-5 w-5 text-slate-400" />
-            <input
-              type="text"
-              value={auth.regUsername}
-              onChange={(e) => auth.setRegUsername(e.target.value)}
-              placeholder="Username"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-          </label>
-          <label className="flex h-[54px] items-center gap-3 rounded-[15px] border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-[#111827]">
-            <KeyRound className="h-5 w-5 text-slate-400" />
-            <input
-              type={showPwd ? 'text' : 'password'}
-              value={auth.regPassword}
-              onChange={(e) => auth.setRegPassword(e.target.value)}
-              placeholder="Password"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPwd((v) => !v)}
-              aria-label={showPwd ? 'Hide password' : 'Show password'}
-              className="text-slate-400 hover:text-[#5f03ff] cursor-pointer"
+
+          <div>
+            <div
+              className={`flex h-[54px] items-center gap-2 rounded-[15px] border bg-white pl-4 pr-2 transition dark:bg-[#111827] ${
+                auth.registerFieldErrors.phone
+                  ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+              }`}
             >
-              {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </label>
-          <label className="flex h-[54px] items-center gap-3 rounded-[15px] border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-[#111827]">
-            <KeyRound className="h-5 w-5 text-slate-400" />
-            <input
-              type={showConfirmPwd ? 'text' : 'password'}
-              value={auth.regConfirm}
-              onChange={(e) => auth.setRegConfirm(e.target.value)}
-              placeholder="Confirm Password"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirmPwd((v) => !v)}
-              aria-label={showConfirmPwd ? 'Hide confirm password' : 'Show confirm password'}
-              className="text-slate-400 hover:text-[#5f03ff] cursor-pointer"
+              <Smartphone className="h-5 w-5 shrink-0 text-slate-400" />
+              <input
+                type="tel"
+                value={auth.regMobile}
+                onChange={(e) => auth.setRegMobile(e.target.value)}
+                placeholder="Mobile Number"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+              <button
+                type="button"
+                disabled={auth.isSendingOtp}
+                onClick={auth.handleSendRegisterOtp}
+                className="shrink-0 rounded-lg bg-[#5f03ff]/10 px-3 py-1.5 text-xs font-semibold text-[#5f03ff] hover:bg-[#5f03ff]/20 disabled:opacity-50 dark:bg-[#5f03ff]/20 dark:text-[#b78aff] cursor-pointer"
+              >
+                {auth.isSendingOtp ? 'Sending...' : auth.otpSent ? 'Resend OTP' : 'Send OTP'}
+              </button>
+            </div>
+            {auth.registerFieldErrors.phone && (
+              <p className="mt-1 text-xs font-medium text-rose-600">{auth.registerFieldErrors.phone}</p>
+            )}
+          </div>
+
+          <div>
+            <label
+              className={`flex h-[54px] items-center gap-3 rounded-[15px] border bg-white px-4 transition dark:bg-[#111827] ${
+                auth.registerFieldErrors.otp
+                  ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+              }`}
             >
-              {showConfirmPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </label>
+              <KeyRound className="h-5 w-5 text-slate-400" />
+              <input
+                type="text"
+                value={auth.regOtp}
+                onChange={(e) => auth.setRegOtp(e.target.value)}
+                placeholder="OTP (e.g. 123456)"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+            </label>
+            {auth.registerFieldErrors.otp && (
+              <p className="mt-1 text-xs font-medium text-rose-600">{auth.registerFieldErrors.otp}</p>
+            )}
+          </div>
+
+          <div>
+            <label
+              className={`flex h-[54px] items-center gap-3 rounded-[15px] border bg-white px-4 transition dark:bg-[#111827] ${
+                auth.registerFieldErrors.email
+                  ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+              }`}
+            >
+              <Mail className="h-5 w-5 text-slate-400" />
+              <input
+                type="email"
+                value={auth.regEmail}
+                onChange={(e) => auth.setRegEmail(e.target.value)}
+                placeholder="Email (optional)"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+            </label>
+            {auth.registerFieldErrors.email && (
+              <p className="mt-1 text-xs font-medium text-rose-600">{auth.registerFieldErrors.email}</p>
+            )}
+          </div>
+
+          <div>
+            <label
+              className={`flex h-[54px] items-center gap-3 rounded-[15px] border bg-white px-4 transition dark:bg-[#111827] ${
+                auth.registerFieldErrors.username
+                  ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+              }`}
+            >
+              <User className="h-5 w-5 text-slate-400" />
+              <input
+                type="text"
+                value={auth.regUsername}
+                onChange={(e) => auth.setRegUsername(e.target.value)}
+                placeholder="Username"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+            </label>
+            {auth.registerFieldErrors.username && (
+              <p className="mt-1 text-xs font-medium text-rose-600">{auth.registerFieldErrors.username}</p>
+            )}
+          </div>
+
+          <div>
+            <label
+              className={`flex h-[54px] items-center gap-3 rounded-[15px] border bg-white px-4 transition dark:bg-[#111827] ${
+                auth.registerFieldErrors.password
+                  ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+              }`}
+            >
+              <KeyRound className="h-5 w-5 text-slate-400" />
+              <input
+                type={showPwd ? 'text' : 'password'}
+                value={auth.regPassword}
+                onChange={(e) => auth.setRegPassword(e.target.value)}
+                placeholder="Password"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPwd((v) => !v)}
+                aria-label={showPwd ? 'Hide password' : 'Show password'}
+                className="text-slate-400 hover:text-[#5f03ff] cursor-pointer"
+              >
+                {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </label>
+            {auth.registerFieldErrors.password && (
+              <p className="mt-1 text-xs font-medium text-rose-600">{auth.registerFieldErrors.password}</p>
+            )}
+          </div>
+
+          <div>
+            <label
+              className={`flex h-[54px] items-center gap-3 rounded-[15px] border bg-white px-4 transition dark:bg-[#111827] ${
+                auth.registerFieldErrors.confirmPassword
+                  ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+              }`}
+            >
+              <KeyRound className="h-5 w-5 text-slate-400" />
+              <input
+                type={showConfirmPwd ? 'text' : 'password'}
+                value={auth.regConfirm}
+                onChange={(e) => auth.setRegConfirm(e.target.value)}
+                placeholder="Confirm Password"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPwd((v) => !v)}
+                aria-label={showConfirmPwd ? 'Hide confirm password' : 'Show confirm password'}
+                className="text-slate-400 hover:text-[#5f03ff] cursor-pointer"
+              >
+                {showConfirmPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </label>
+            {auth.registerFieldErrors.confirmPassword && (
+              <p className="mt-1 text-xs font-medium text-rose-600">
+                {auth.registerFieldErrors.confirmPassword}
+              </p>
+            )}
+          </div>
 
           <button
             type="submit"

@@ -2,9 +2,7 @@
  * @module views/auth/LoginView.tsx
  * Authentication view component (LoginView).
  */
-import { useState, type FormEvent } from 'react';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import type { FormEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import heroFriends from '../../assets/hero-friends.png';
 import iconMail from '../../assets/icon-mail.svg';
@@ -14,11 +12,6 @@ import type { useAuthController } from '../../controllers/useAuthController';
 import type { FooterLink } from '../../types';
 import { BrandMark } from '../components/BrandMark';
 import { ThemeToggle } from '../components/ThemeToggle';
-
-const loginSchema = z.object({
-  identifier: z.string().trim().min(2, 'Please enter your email, username, or mobile.'),
-  password: z.string().trim().min(1, 'Please enter your password.'),
-});
 
 interface LoginViewProps {
   auth: ReturnType<typeof useAuthController>;
@@ -37,29 +30,13 @@ export function LoginView({
   onSignUp,
   onFooterNavigate,
 }: LoginViewProps) {
-  const [localError, setLocalError] = useState('');
-  const { setValue } = useForm({
-    defaultValues: {
-      identifier: auth.identifier,
-      password: auth.password,
-    },
-  });
-
   const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const parsed = loginSchema.safeParse({
-      identifier: auth.identifier,
-      password: auth.password,
-    });
-    if (!parsed.success) {
-      setLocalError(parsed.error.issues[0]?.message || 'Invalid credentials.');
-      return;
-    }
-    setValue('identifier', parsed.data.identifier);
-    setValue('password', parsed.data.password);
-    setLocalError('');
     void auth.handleLoginSubmit(e);
   };
+  const idErr = auth.loginFieldErrors.identifier?.trim();
+  const pwdErr = auth.loginFieldErrors.password?.trim();
+  const hasIdErr = Boolean(auth.loginFieldErrors.identifier);
+  const hasPwdErr = Boolean(auth.loginFieldErrors.password);
 
   return (
     <div className="min-h-screen bg-white text-black transition-colors dark:bg-[#0c0a1d] dark:text-slate-100">
@@ -128,45 +105,59 @@ export function LoginView({
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
-              <label className="block min-h-[54px] rounded-[10px] border border-[#a9a9a9] bg-[#fcfcfc] px-4 py-1.5 transition focus-within:border-[#6d26f3] focus-within:ring-3 focus-within:ring-[#c7d2ff] dark:border-white/20 dark:bg-[#1e1d30] dark:focus-within:border-[#7c3aed] dark:focus-within:ring-[#5f03ff]/30">
-                <span className="block text-[12px] font-normal text-[#8a8a8a] dark:text-slate-400">
-                  Username / Email / Mobile
-                </span>
-                <input
-                  type="text"
-                  value={auth.identifier}
-                  onChange={(e) => auth.setIdentifier(e.target.value)}
-                  placeholder="Michel.jordan@mail.com"
-                  className="mt-0.5 w-full bg-transparent text-[15px] font-medium text-black outline-none placeholder:text-slate-400 dark:text-white"
-                />
-              </label>
-
-              <label className="block min-h-[54px] rounded-[10px] border border-[#a9a9a9] bg-[#fcfcfc] px-4 py-1.5 transition focus-within:border-[#6d26f3] focus-within:ring-3 focus-within:ring-[#c7d2ff] dark:border-white/20 dark:bg-[#1e1d30] dark:focus-within:border-[#7c3aed] dark:focus-within:ring-[#5f03ff]/30">
-                <span className="block text-[12px] font-normal text-[#8a8a8a] dark:text-slate-400">
-                  Password
-                </span>
-                <div className="mt-0.5 flex items-center gap-2">
+              <div>
+                <label
+                  className={`block min-h-[54px] rounded-[10px] border bg-[#fcfcfc] px-4 py-1.5 transition dark:bg-[#1e1d30] ${
+                    hasIdErr
+                      ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                      : 'border-[#a9a9a9] focus-within:border-[#6d26f3] focus-within:ring-3 focus-within:ring-[#c7d2ff] dark:border-white/20 dark:focus-within:border-[#7c3aed] dark:focus-within:ring-[#5f03ff]/30'
+                  }`}
+                >
+                  <span className="block text-[12px] font-normal text-[#8a8a8a] dark:text-slate-400">
+                    Username / Email / Mobile
+                  </span>
                   <input
-                    type={auth.showPassword ? 'text' : 'password'}
-                    value={auth.password}
-                    onChange={(e) => auth.setPassword(e.target.value)}
-                    placeholder="Password"
-                    className="w-full bg-transparent text-[15px] font-medium text-black outline-none placeholder:text-slate-400 dark:text-white"
+                    type="text"
+                    value={auth.identifier}
+                    onChange={(e) => auth.setIdentifier(e.target.value)}
+                    placeholder="Michel.jordan@mail.com"
+                    className="mt-0.5 w-full bg-transparent text-[15px] font-medium text-black outline-none placeholder:text-slate-400 dark:text-white"
                   />
-                  <button
-                    type="button"
-                    onClick={auth.toggleShowPassword}
-                    className="text-slate-500 hover:text-[#6d26f3] dark:text-slate-400 cursor-pointer"
-                    aria-label={auth.showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {auth.showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </label>
+                </label>
+                {idErr && <p className="mt-1 text-xs font-medium text-rose-600">{idErr}</p>}
+              </div>
 
-              {(localError || auth.authError) && (
-                <p className="text-xs font-medium text-rose-600">{localError || auth.authError}</p>
-              )}
+              <div>
+                <label
+                  className={`block min-h-[54px] rounded-[10px] border bg-[#fcfcfc] px-4 py-1.5 transition dark:bg-[#1e1d30] ${
+                    hasPwdErr
+                      ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                      : 'border-[#a9a9a9] focus-within:border-[#6d26f3] focus-within:ring-3 focus-within:ring-[#c7d2ff] dark:border-white/20 dark:focus-within:border-[#7c3aed] dark:focus-within:ring-[#5f03ff]/30'
+                  }`}
+                >
+                  <span className="block text-[12px] font-normal text-[#8a8a8a] dark:text-slate-400">
+                    Password
+                  </span>
+                  <div className="mt-0.5 flex items-center gap-2">
+                    <input
+                      type={auth.showPassword ? 'text' : 'password'}
+                      value={auth.password}
+                      onChange={(e) => auth.setPassword(e.target.value)}
+                      placeholder="Password"
+                      className="w-full bg-transparent text-[15px] font-medium text-black outline-none placeholder:text-slate-400 dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={auth.toggleShowPassword}
+                      className="text-slate-500 hover:text-[#6d26f3] dark:text-slate-400 cursor-pointer"
+                      aria-label={auth.showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {auth.showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </label>
+                {pwdErr && <p className="mt-1 text-xs font-medium text-rose-600">{pwdErr}</p>}
+              </div>
 
               <div className="pt-1">
                 <button
@@ -261,36 +252,52 @@ export function LoginView({
         <section className="relative z-10 px-4 pb-5">
           <div className="rounded-[32px] bg-white p-7 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]">
             <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
-              <label className="flex h-[54px] items-center gap-2.5 rounded-[15px] border border-slate-300 bg-white px-3.5 shadow-xs focus-within:border-[#5f03ff] dark:border-white/20 dark:bg-[#141226]">
-                <img src={iconMail} alt="" className="h-5 w-5 shrink-0 opacity-75 dark:invert" />
-                <input
-                  type="text"
-                  value={auth.identifier}
-                  onChange={(e) => auth.setIdentifier(e.target.value)}
-                  placeholder="olivia@email.com"
-                  className="w-full bg-transparent text-base text-black outline-none placeholder:text-slate-500 dark:text-white"
-                />
-              </label>
-
-              <label className="flex h-[54px] items-center gap-2.5 rounded-[15px] border border-slate-300 bg-white px-3.5 shadow-xs focus-within:border-[#5f03ff] dark:border-white/20 dark:bg-[#141226]">
-                <img src={iconKey} alt="" className="h-5 w-5 shrink-0 opacity-75 dark:invert" />
-                <input
-                  type={auth.showPassword ? 'text' : 'password'}
-                  value={auth.password}
-                  onChange={(e) => auth.setPassword(e.target.value)}
-                  placeholder="Password"
-                  className="w-full bg-transparent text-base text-black outline-none placeholder:text-slate-500 dark:text-white"
-                />
-                <button
-                  type="button"
-                  onClick={auth.toggleShowPassword}
-                  className="text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer"
+              <div>
+                <label
+                  className={`flex h-[54px] items-center gap-2.5 rounded-[15px] border bg-white px-3.5 shadow-xs dark:bg-[#141226] ${
+                    hasIdErr
+                      ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                      : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-white/20'
+                  }`}
                 >
-                  {auth.showPassword ? 'Hide' : 'Show'}
-                </button>
-              </label>
+                  <img src={iconMail} alt="" className="h-5 w-5 shrink-0 opacity-75 dark:invert" />
+                  <input
+                    type="text"
+                    value={auth.identifier}
+                    onChange={(e) => auth.setIdentifier(e.target.value)}
+                    placeholder="olivia@email.com"
+                    className="w-full bg-transparent text-base text-black outline-none placeholder:text-slate-500 dark:text-white"
+                  />
+                </label>
+                {idErr && <p className="mt-1 text-xs font-medium text-rose-600">{idErr}</p>}
+              </div>
 
-              {localError && <p className="text-xs font-medium text-rose-500">{localError}</p>}
+              <div>
+                <label
+                  className={`flex h-[54px] items-center gap-2.5 rounded-[15px] border bg-white px-3.5 shadow-xs dark:bg-[#141226] ${
+                    hasPwdErr
+                      ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                      : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-white/20'
+                  }`}
+                >
+                  <img src={iconKey} alt="" className="h-5 w-5 shrink-0 opacity-75 dark:invert" />
+                  <input
+                    type={auth.showPassword ? 'text' : 'password'}
+                    value={auth.password}
+                    onChange={(e) => auth.setPassword(e.target.value)}
+                    placeholder="Password"
+                    className="w-full bg-transparent text-base text-black outline-none placeholder:text-slate-500 dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={auth.toggleShowPassword}
+                    className="text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer"
+                  >
+                    {auth.showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </label>
+                {pwdErr && <p className="mt-1 text-xs font-medium text-rose-600">{pwdErr}</p>}
+              </div>
 
               <button
                 type="submit"

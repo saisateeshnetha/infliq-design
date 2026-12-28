@@ -7,16 +7,23 @@ import {
   Mail,
   KeyRound,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Search,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import logoBlack from '../../assets/logo-black.svg';
 import { FIGMA_ICONS } from '../../models/MediaModel';
 import {
   changePasswordSchema,
   personalProfileSchema,
+  problemReportSchema,
   validateWithSchema,
+  verificationRequestSchema,
 } from '../../schemas/validationSchemas';
 import { uploadFileToS3 } from '../../services/s3UploadService';
+import { useSendTestPushNotificationMutation } from '../../services/infliqApi';
 import type { useProfileSettingsController } from '../../controllers/useProfileSettingsController';
 import { refreshAccessToken } from '../../lib/httpClient';
 import { useAppTranslation } from '../../lib/i18n';
@@ -75,11 +82,13 @@ function NavRow({
   subtitle,
   onClick,
   danger = false,
+  expanded,
 }: {
   title: string;
   subtitle: string;
   onClick: () => void;
   danger?: boolean;
+  expanded?: boolean;
 }) {
   return (
     <button
@@ -97,7 +106,13 @@ function NavRow({
         </p>
         <p className="mt-0.5 text-[12px] text-[#737373] dark:text-slate-400">{subtitle}</p>
       </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-[#8e8e93]" />
+      {expanded === undefined ? (
+        <ChevronRight className="h-4 w-4 shrink-0 text-[#8e8e93]" />
+      ) : expanded ? (
+        <ChevronUp className="h-4 w-4 shrink-0 text-[#5f03ff] dark:text-[#b794ff]" />
+      ) : (
+        <ChevronDown className="h-4 w-4 shrink-0 text-[#8e8e93]" />
+      )}
     </button>
   );
 }
@@ -135,6 +150,10 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
   const [currentPwd, setCurrentPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
   const [confirmPwd, setConfirmPwd] = useState('');
+  const [showCurrentPwd, setShowCurrentPwd] = useState(false);
+  const [sendTestPush, { isLoading: sendingTestPush }] = useSendTestPushNotificationMutation();
+  const [showNewPwd, setShowNewPwd] = useState(false);
+  const [showConfirmPwd, setShowConfirmPwd] = useState(false);
   const [pwdError, setPwdError] = useState('');
   const [personalError, setPersonalError] = useState('');
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -394,23 +413,31 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
             <div className="space-y-4">
               <h2 className="text-[16px] font-bold text-black dark:text-white">Change password</h2>
               {[
-                { label: 'Current password', ph: 'Enter current password', val: currentPwd, set: setCurrentPwd },
-                { label: 'New password', ph: 'Create a new password', val: newPwd, set: setNewPwd },
-                { label: 'Confirm new password', ph: 'Re-enter new password', val: confirmPwd, set: setConfirmPwd },
+                { label: 'Current password', ph: 'Enter current password', val: currentPwd, set: setCurrentPwd, show: showCurrentPwd, toggleShow: () => setShowCurrentPwd((s) => !s) },
+                { label: 'New password', ph: 'Create a new password', val: newPwd, set: setNewPwd, show: showNewPwd, toggleShow: () => setShowNewPwd((s) => !s) },
+                { label: 'Confirm new password', ph: 'Re-enter new password', val: confirmPwd, set: setConfirmPwd, show: showConfirmPwd, toggleShow: () => setShowConfirmPwd((s) => !s) },
               ].map((item) => (
                 <label key={item.label} className="block">
                   <span className="text-[13px] font-semibold text-black dark:text-white">
                     {item.label}
                   </span>
                   <div className="mt-1.5 flex h-[52px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#1e1d30]">
-                    <KeyRound className="h-4 w-4 text-[#475467] dark:text-slate-400" />
+                    <KeyRound className="h-4 w-4 shrink-0 text-[#475467] dark:text-slate-400" />
                     <input
-                      type="password"
+                      type={item.show ? 'text' : 'password'}
                       value={item.val}
                       onChange={(e) => item.set(e.target.value)}
                       placeholder={item.ph}
                       className="w-full bg-transparent text-[13.5px] outline-none placeholder:text-[#737373]"
                     />
+                    <button
+                      type="button"
+                      onClick={item.toggleShow}
+                      aria-label={item.show ? `Hide ${item.label}` : `Show ${item.label}`}
+                      className="text-[#475467] hover:text-black dark:text-slate-400 dark:hover:text-white cursor-pointer"
+                    >
+                      {item.show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
                 </label>
               ))}
@@ -437,7 +464,7 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
                     }
                     setPwdError('');
                     try {
-                      await ctrl.changePassword(currentPwd, newPwd).unwrap();
+                      await ctrl.changePassword(currentPwd, newPwd, confirmPwd).unwrap();
                       setCurrentPwd('');
                       setNewPwd('');
                       setConfirmPwd('');
@@ -449,13 +476,6 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
                   className="h-[44px] rounded-[12px] bg-[#5f03ff] px-7 text-[13px] font-semibold text-white hover:bg-[#4900cc] cursor-pointer"
                 >
                   Update password
-                </button>
-                <button
-                  type="button"
-                  onClick={() => showSaved('Reset instructions sent to your email')}
-                  className="text-[13px] font-medium text-[#5f03ff] hover:underline dark:text-[#b794ff] cursor-pointer"
-                >
-                  Forgot your password?
                 </button>
               </div>
             </div>
@@ -610,9 +630,27 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
             checked={toggles.emailNotifications}
             onChange={() => toggleSetting('emailNotifications')}
           />
-          <p className="pt-2 text-[12px] text-[#737373] dark:text-slate-400">
-            Your preferences save automatically. Security emails are always enabled.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <p className="text-[12px] text-[#737373] dark:text-slate-400">
+              Your preferences save automatically. Security emails are always enabled.
+            </p>
+            <button
+              type="button"
+              disabled={sendingTestPush}
+              onClick={async () => {
+                await registerBrowserPushSubscription();
+                try {
+                  await sendTestPush().unwrap();
+                  showSaved('Test push notification sent');
+                } catch {
+                  showSaved('Enable browser notification permission first');
+                }
+              }}
+              className="rounded-full border border-[#5f03ff]/30 bg-[#f2eefd] px-4 py-1.5 text-xs font-semibold text-[#5f03ff] transition hover:bg-[#e5dcff] disabled:opacity-50 dark:bg-[#5f03ff]/20 dark:text-[#b794ff] dark:hover:bg-[#5f03ff]/30 cursor-pointer"
+            >
+              {sendingTestPush ? 'Sending...' : 'Send test push'}
+            </button>
+          </div>
         </div>
       )}
 
@@ -656,6 +694,7 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
             <NavRow
               title="Tags and mentions"
               subtitle={`Currently: ${tagSetting === 'everyone' ? 'Everyone' : tagSetting === 'following' ? 'People you follow' : 'No one'}`}
+              expanded={friendsSubModal === 'tags'}
               onClick={() => setFriendsSubModal((m) => (m === 'tags' ? null : 'tags'))}
             />
             {friendsSubModal === 'tags' && (
@@ -682,6 +721,7 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
             <NavRow
               title="Close friends"
               subtitle={`${Object.values(closeFriendsIds).filter(Boolean).length} selected`}
+              expanded={friendsSubModal === 'close-friends'}
               onClick={() => setFriendsSubModal((m) => (m === 'close-friends' ? null : 'close-friends'))}
             />
             {friendsSubModal === 'close-friends' && (
@@ -707,6 +747,7 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
             <NavRow
               title="Blocked and restricted accounts"
               subtitle="Review the accounts you've blocked or restricted"
+              expanded={friendsSubModal === 'blocked'}
               onClick={() => setFriendsSubModal((m) => (m === 'blocked' ? null : 'blocked'))}
             />
             {friendsSubModal === 'blocked' && (
@@ -765,7 +806,7 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
                     className={`relative pb-2 text-[14px] font-semibold cursor-pointer ${
                       active
                         ? 'text-[#5f03ff] dark:text-[#b794ff]'
-                        : 'text-[#737373] hover:text-black dark:text-slate-400'
+                        : 'text-[#737373] hover:text-black dark:text-slate-400 dark:hover:text-white'
                     }`}
                   >
                     {tab}
@@ -887,10 +928,13 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
               return expanded ? (
                 <div
                   key={item.q}
-                  onClick={() => setOpenFaqIdx(idx)}
+                  onClick={() => setOpenFaqIdx(-1)}
                   className="rounded-[15px] bg-[#f2eefd] p-5 dark:bg-[#5f03ff]/15 cursor-pointer"
                 >
-                  <p className="text-[14.5px] font-semibold text-black dark:text-white">{item.q}</p>
+                  <div className="flex items-center justify-between gap-4">
+                    <p className="text-[14.5px] font-semibold text-black dark:text-white">{item.q}</p>
+                    <ChevronUp className="h-4 w-4 shrink-0 text-[#5f03ff] dark:text-[#b794ff]" />
+                  </div>
                   <p className="mt-2.5 text-[13px] leading-relaxed text-[#555555] dark:text-slate-300">
                     {item.a}
                   </p>
@@ -900,6 +944,7 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
                   key={item.q}
                   title={item.q}
                   subtitle={item.cat}
+                  expanded={false}
                   onClick={() => setOpenFaqIdx(idx)}
                 />
               );
@@ -1042,10 +1087,15 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  const reason = reportProblemText.trim();
-                  if (!reason) return;
+                  const check = validateWithSchema(problemReportSchema, {
+                    reason: reportProblemText,
+                  });
+                  if (!check.success) {
+                    showSaved(check.error);
+                    return;
+                  }
                   try {
-                    await ctrl.submitContentReport(reason, 'bug').unwrap();
+                    await ctrl.submitContentReport(check.data.reason, 'bug').unwrap();
                   } catch {
                     // fall through cleanly with confirmation notice
                   }
@@ -1142,11 +1192,16 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
                 key={t}
                 title={t}
                 subtitle={s}
+                expanded={aboutDocModal?.title === t}
                 onClick={() =>
-                  setAboutDocModal({
-                    title: t,
-                    body,
-                  })
+                  setAboutDocModal((prev) =>
+                    prev?.title === t
+                      ? null
+                      : {
+                          title: t,
+                          body,
+                        }
+                  )
                 }
               />
             ))}
@@ -1315,7 +1370,7 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
                   type="button"
                   disabled={uploadingProof}
                   onClick={() => proofInputRef.current?.click()}
-                  className="mt-1.5 flex h-[46px] w-full items-center justify-center rounded-[12px] border border-dashed border-[#5f03ff]/60 bg-[#f2eefd]/60 px-4 text-[13px] font-semibold text-[#5f03ff] transition hover:bg-[#f2eefd] disabled:opacity-50 dark:bg-[#5f03ff]/15 dark:text-[#b794ff] cursor-pointer"
+                  className="mt-1.5 flex h-[46px] w-full items-center justify-center rounded-[12px] border border-dashed border-[#5f03ff]/60 bg-[#f2eefd]/60 px-4 text-[13px] font-semibold text-[#5f03ff] transition hover:bg-[#f2eefd] disabled:opacity-50 dark:bg-[#5f03ff]/15 dark:text-[#b794ff] dark:hover:bg-[#5f03ff]/25 cursor-pointer"
                 >
                   {uploadingProof
                     ? 'Uploading proof...'
@@ -1334,7 +1389,7 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
               </p>
               <p className="mt-0.5 text-[12px] text-[#737373] dark:text-slate-400">
                 Submitting a request doesn’t guarantee verification. You’ll be notified when a
-                decision is available.
+                decision is available. Paid creator checkout &amp; subscriptions are coming soon in Phase 2.
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -1350,21 +1405,21 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
                 disabled={Boolean(ctrl.verificationStatus?.isVerified) || uploadingProof}
                 onClick={async () => {
                   const fullName = (verFullName || personalForm.name).trim();
-                  if (!fullName) {
-                    showSaved('Enter your full legal name first');
-                    return;
-                  }
-                  if (!verDocUrl) {
-                    showSaved('Please upload an ID or proof document first');
+                  const check = validateWithSchema(verificationRequestSchema, {
+                    fullName,
+                    documentUrl: verDocUrl,
+                  });
+                  if (!check.success) {
+                    showSaved(check.error);
                     return;
                   }
                   try {
                     await ctrl
                       .submitVerification({
-                        fullName,
+                        fullName: check.data.fullName,
                         category: verCategory,
                         documentType: verDocType,
-                        documentUrl: verDocUrl,
+                        documentUrl: check.data.documentUrl,
                       })
                       .unwrap();
                     showSaved('Verification request submitted');
@@ -1399,6 +1454,7 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
             <NavRow
               title="Your activity"
               subtitle={`${ctrl.myPosts.length} published posts · ${ctrl.followingList.length} following`}
+              expanded={toolsSubPanel === 'activity'}
               onClick={() => setToolsSubPanel((p) => (p === 'activity' ? null : 'activity'))}
             />
             {toolsSubPanel === 'activity' && (
@@ -1411,6 +1467,7 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
             <NavRow
               title="Saved and archived content"
               subtitle={`${ctrl.savedPosts.length} saved · ${ctrl.archivedPosts.length} archived`}
+              expanded={toolsSubPanel === 'saved'}
               onClick={() => setToolsSubPanel((p) => (p === 'saved' ? null : 'saved'))}
             />
             {toolsSubPanel === 'saved' && (
@@ -1435,6 +1492,7 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
             <NavRow
               title="Account type and creator tools"
               subtitle={`Current: ${accountTypeChoice} account`}
+              expanded={toolsSubPanel === 'account-type'}
               onClick={() => setToolsSubPanel((p) => (p === 'account-type' ? null : 'account-type'))}
             />
             {toolsSubPanel === 'account-type' && (
@@ -1625,6 +1683,88 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
             checked={toggles.imageDescriptions}
             onChange={() => toggleSetting('imageDescriptions')}
           />
+        </div>
+      )}
+
+      {/* 13. Terms & Conditions */}
+      {settingsSection === 'terms' && (
+        <div className="space-y-6">
+          <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
+            <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
+              Terms &amp; Conditions
+            </h1>
+            <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
+              Last updated: December 2026 · INFLIQ Legal
+            </p>
+          </div>
+          {[
+            {
+              title: '1. Acceptance of Terms',
+              body: 'By creating an account or using INFLIQ, you agree to be bound by these Terms and Conditions and our Community Guidelines. If you do not agree, please discontinue use of the platform.',
+            },
+            {
+              title: '2. Eligibility & Accounts',
+              body: 'You must be at least 13 years old (or the minimum legal age in your jurisdiction) to use INFLIQ. You are responsible for keeping your account credentials secure and for all activity under your account.',
+            },
+            {
+              title: '3. User Content & Licensing',
+              body: 'You retain ownership of the posts, stories, shorts, and events you share on INFLIQ. By publishing content, you grant INFLIQ a non-exclusive, worldwide license to host, display, and distribute it within the service.',
+            },
+            {
+              title: '4. Event Bookings & Conduct',
+              body: 'Event listings and bookings made through Global Pulse are subject to organizer availability and venue policies. Harassment, impersonation, spam, or unauthorized scraping are strictly prohibited.',
+            },
+            {
+              title: '5. Termination & Updates',
+              body: 'We may suspend or terminate accounts that violate these terms. We may update these Terms from time to time and will notify you of material changes.',
+            },
+          ].map((sec) => (
+            <div key={sec.title} className="space-y-1.5 border-b border-[#f0f0f5] pb-4 dark:border-white/10">
+              <h2 className="text-[15px] font-semibold text-black dark:text-white">{sec.title}</h2>
+              <p className="text-[13.5px] leading-relaxed text-[#555555] dark:text-slate-300">{sec.body}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* 14. Privacy Policy */}
+      {settingsSection === 'privacy' && (
+        <div className="space-y-6">
+          <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
+            <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
+              Privacy Policy
+            </h1>
+            <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
+              Last updated: December 2026 · privacy@infliq.com
+            </p>
+          </div>
+          {[
+            {
+              title: '1. Information We Collect',
+              body: 'We collect information you provide directly—such as your display name, username, email address, profile photo, posts, messages, and event bookings—as well as basic device and diagnostic telemetry.',
+            },
+            {
+              title: '2. How We Use Your Data',
+              body: 'Your data is used to operate INFLIQ, personalize your feed and Global Pulse recommendations, deliver notifications, and keep the community safe.',
+            },
+            {
+              title: '3. Location & Global Pulse',
+              body: 'When you explore continents, countries, and cities on the Global Pulse globe, your selected locations are used to display nearby events without sharing your precise live GPS location publicly.',
+            },
+            {
+              title: '4. Sharing & Security',
+              body: 'We do not sell your personal information. Data is protected using industry-standard encryption in transit and at rest, and you can manage visibility in Account Settings.',
+            },
+            {
+              title: '5. Your Rights & Controls',
+              body: 'You can update your profile details, change notification preferences, or request account deletion at any time through Settings or by contacting privacy@infliq.com.',
+            },
+          ].map((sec) => (
+            <div key={sec.title} className="space-y-1.5 border-b border-[#f0f0f5] pb-4 dark:border-white/10">
+              <h2 className="text-[15px] font-semibold text-black dark:text-white">{sec.title}</h2>
+              <p className="text-[13.5px] leading-relaxed text-[#555555] dark:text-slate-300">{sec.body}</p>
+            </div>
+          ))}
         </div>
       )}
     </div>

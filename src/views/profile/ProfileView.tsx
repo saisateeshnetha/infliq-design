@@ -4,21 +4,18 @@
  */
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Grid3X3, Play, Bookmark, Heart, Tag, Menu, X, Trash2 } from 'lucide-react';
+import { Grid3X3, Play, Bookmark, Heart, Tag, Menu, X, Trash2, Search } from 'lucide-react';
 import logoSpark from '../../assets/logo-black.svg';
 import { resolveMediaUrl } from '../../lib/mediaUrl';
-import { FIGMA_ICONS } from '../../models/MediaModel';
 import { useDeleteFeedPostMutation } from '../../services/infliqApi';
 import type { useProfileSettingsController } from '../../controllers/useProfileSettingsController';
 import { useAppSelector } from '../../store/hooks';
 import { EmptyState } from '../components/common';
-import { FigmaIcon } from '../components/FigmaIcon';
 
 interface ProfileViewProps {
   profileCtrl: ReturnType<typeof useProfileSettingsController>;
   onEditProfile: () => void;
   onOpenSettingsMenu: () => void;
-  onOpenNotifications: () => void;
   onOpenUserProfile?: (userId: string, handle?: string) => void;
   onOpenPost?: (post: import('../../types').FeedPost) => void;
 }
@@ -27,12 +24,13 @@ export function ProfileView({
   profileCtrl,
   onEditProfile,
   onOpenSettingsMenu,
-  onOpenNotifications,
   onOpenUserProfile,
   onOpenPost,
 }: ProfileViewProps) {
   const { userProfile, profileTab, setProfileTab, myPosts, savedPosts, followingList, followersList, toggleFollowAccount } = profileCtrl;
   const [followModalTab, setFollowModalTab] = useState<'following' | 'followers' | null>(null);
+  const [followSearch, setFollowSearch] = useState('');
+  const [followSort, setFollowSort] = useState<'Default' | 'Name'>('Default');
   const [deletedIds, setDeletedIds] = useState<Record<string, boolean>>({});
   const [deleteFeedPost] = useDeleteFeedPostMutation();
   const feedPosts = useAppSelector((s) => s.feed.posts);
@@ -42,10 +40,15 @@ export function ProfileView({
 
   const extractMediaUrl = (p: Record<string, unknown>) => {
     const media = Array.isArray(p.media) ? (p.media as Array<Record<string, unknown>>) : [];
-    return resolveMediaUrl(
-      String(media[0]?.cdn_url || media[0]?.thumbnail_url || media[0]?.url || ''),
-      true
-    );
+    const first = media[0];
+    if (!first) return logoSpark;
+    const isVid =
+      String(first.media_type || first.type || '').toLowerCase() === 'video' ||
+      /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(String(first.cdn_url || first.url || ''));
+    const rawUrl = isVid
+      ? String(first.thumbnail_url || first.thumbnailUrl || '')
+      : String(first.cdn_url || first.cdnUrl || first.thumbnail_url || first.url || '');
+    return resolveMediaUrl(rawUrl, true);
   };
 
   const tabItems: Array<{ id?: string; src: string; canDelete?: boolean }> = (() => {
@@ -94,16 +97,7 @@ export function ProfileView({
     <div className="mx-auto w-full max-w-[920px] px-4 py-5 sm:px-6">
       {/* Top Profile Bar */}
       <div className="mb-5 grid grid-cols-[1fr_auto_1fr] items-center">
-        <div className="flex justify-start">
-          <button
-            type="button"
-            onClick={onOpenNotifications}
-            aria-label="Notifications"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 text-black dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
-          >
-            <FigmaIcon src={FIGMA_ICONS.notifBell} mode="mask" className="h-[18px] w-[16px]" />
-          </button>
-        </div>
+        <div className="flex justify-start" />
 
         <h1 className="truncate px-3 text-center text-base font-bold text-black dark:text-white">
           {userProfile.name}
@@ -122,10 +116,10 @@ export function ProfileView({
       </div>
 
       {/* Header Card */}
-      <section className="rounded-3xl border border-black/5 bg-white p-6 shadow-xs dark:border-white/10 dark:bg-[#1e1d30]">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-6">
+      <section className="rounded-3xl border border-black/5 bg-white p-5 sm:p-6 shadow-xs dark:border-white/10 dark:bg-[#1e1d30]">
+        <div className="flex items-center gap-4 sm:gap-6">
           <div
-            className="mx-auto sm:mx-0 h-24 w-24 shrink-0 rounded-full p-[3px]"
+            className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-full p-[3px]"
             style={{
               backgroundImage: 'linear-gradient(135deg, #5f03ff, #3b82f6, #a3e635)',
             }}
@@ -203,7 +197,7 @@ export function ProfileView({
           <button
             type="button"
             onClick={onEditProfile}
-            className="h-10 rounded-full bg-slate-100 text-xs font-semibold text-black transition hover:bg-slate-200 dark:bg-[#1e293b] dark:text-white cursor-pointer"
+            className="h-10 rounded-full bg-slate-100 text-xs font-semibold text-black transition hover:bg-slate-200 dark:bg-[#1e293b] dark:text-white dark:hover:bg-[#334155] cursor-pointer"
           >
             Edit Profile
           </button>
@@ -212,11 +206,11 @@ export function ProfileView({
             onClick={() => {
               const handle = (userProfile.username || userProfile.name || 'profile').replace(/^@/, '');
               void navigator.clipboard?.writeText(`${window.location.origin}/${encodeURIComponent(handle)}`);
-              toast.success('Profile link copied');
+              toast.success('Connect link copied');
             }}
             className="h-10 rounded-full bg-[#1f242f] text-xs font-semibold text-white transition hover:bg-black dark:bg-[#5f03ff] cursor-pointer"
           >
-            Share Profile
+            Connect
           </button>
         </div>
       </section>
@@ -235,7 +229,7 @@ export function ProfileView({
               className={`relative flex-1 inline-flex items-center justify-center gap-1.5 pb-3 transition cursor-pointer ${
                 active
                   ? 'text-[#5f03ff] dark:text-[#a78bfa]'
-                  : 'text-slate-500 hover:text-black dark:text-slate-400'
+                  : 'text-slate-500 hover:text-black dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               <Icon className="h-[18px] w-[18px]" />
@@ -347,8 +341,39 @@ export function ProfileView({
               </button>
             </div>
 
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <label className="flex h-9 flex-1 items-center gap-2 rounded-xl border border-black/10 bg-[#f7f7fa] px-3 dark:border-white/15 dark:bg-[#141226]">
+                <Search className="h-3.5 w-3.5 text-slate-400" />
+                <input
+                  type="text"
+                  value={followSearch}
+                  onChange={(e) => setFollowSearch(e.target.value)}
+                  placeholder={`Search ${followModalTab}...`}
+                  className="w-full bg-transparent text-xs outline-none dark:text-white"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setFollowSort((s) => (s === 'Default' ? 'Name' : 'Default'))}
+                className="h-9 rounded-xl border border-black/10 px-3 text-xs font-semibold text-black hover:border-[#5f03ff] dark:border-white/15 dark:text-white cursor-pointer"
+              >
+                Sort: {followSort}
+              </button>
+            </div>
+
             {(() => {
-              const list = followModalTab === 'following' ? followingList : followersList;
+              const rawList = followModalTab === 'following' ? followingList : followersList;
+              const q = followSearch.trim().toLowerCase();
+              const filtered = q
+                ? rawList.filter(
+                    (a) =>
+                      a.name.toLowerCase().includes(q) || a.handle.toLowerCase().includes(q)
+                  )
+                : rawList;
+              const list =
+                followSort === 'Name'
+                  ? [...filtered].sort((a, b) => a.name.localeCompare(b.name))
+                  : filtered;
               if (list.length === 0) {
                 return (
                   <EmptyState

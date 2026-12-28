@@ -4,6 +4,7 @@
  */
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { ENV } from '../config/env';
+import { notifyComingSoon } from './comingSoon';
 import { resolveMockEndpoint } from '../services/mockApiRouter';
 import { i18n } from './i18n';
 import { generateRequestId } from './security';
@@ -151,6 +152,10 @@ httpClient.interceptors.response.use(
     }
 
     const status = error.response?.status ?? 0;
+    if (status === 501) {
+      notifyComingSoon();
+      return Promise.reject(error);
+    }
     const retryCount = original._retryCount ?? 0;
     const isAuthRoute = (original.url || '').includes('/api/auth/');
     const shouldRetry =

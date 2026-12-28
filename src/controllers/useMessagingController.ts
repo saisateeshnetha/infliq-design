@@ -2,15 +2,27 @@
  * @module controllers/useMessagingController.ts
  * Controller hook managing Messaging state, live notifications/requests, and chat actions.
  */
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
+import toast from 'react-hot-toast';
 import { resolveMediaUrl } from '../lib/mediaUrl';
 import {
+  useDeleteNotificationMutation,
   useGetEngagementActivityQuery,
   useGetIncomingRequestsQuery,
+  useGetNotificationsQuery,
+  useGetNotificationsUnreadCountQuery,
+  useGetSecuritySettingsQuery,
+  useMarkAllNotificationsReadMutation,
+  useMarkNotificationReadMutation,
   useRespondNotificationMutation,
 } from '../services/infliqApi';
+import {
+  registerFcmDeviceWithBackend,
+  subscribeFirebaseForegroundMessages,
+} from '../services/notificationsService';
 import { chatMessageSchema, validateWithSchema } from '../schemas/validationSchemas';
-import { emitChatMessage } from '../services/realtimeChatService';
+import { notifyComingSoon } from '../lib/comingSoon';
+import { emitChatMessage, isRealtimeEnabled } from '../services/realtimeChatService';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   acceptNotification,
@@ -24,6 +36,28 @@ import {
   toggleCallMuted,
 } from '../store/slices/messagingSlice';
 import type { NotificationItem } from '../types';
+
+function mapApiNotification(raw: unknown): NotificationItem {
+  const n = raw as Record<string, unknown>;
+  const actor = (n.actor as Record<string, unknown> | undefined) ?? {};
+  const createdRaw = n.createdAt || n.created_at;
+  const createdDate = createdRaw ? new Date(String(createdRaw)) : new Date();
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const group: 'Today' | 'Yesterday' =
+    createdDate.getTime() >= todayStart.getTime() ? 'Today' : 'Yesterday';
+  const typeStr = String(n.type || '');
+  return {
+    id: String(n.id || ''),
+    group,
+    type: typeStr.includes('request') ? 'request' : 'activity',
+    name: String(actor.name || actor.username || n.title || 'INFLIQ'),
+    text: String(n.body || n.title || 'New activity'),
+    time: createdRaw ? createdDate.toLocaleDateString() : 'Just now',
+    avatar: resolveMediaUrl(String(actor.avatar || ''), true),
+    isRead: Boolean(n.isRead ?? n.is_read ?? false),
+  };
+}
 
 export function useMessagingController() {
   const dispatch = useAppDispatch();
@@ -39,16 +73,50 @@ export function useMessagingController() {
     notifications,
   } = useAppSelector((s) => s.messaging);
 
+  const { data: notificationsData, refetch: refetchNotifications } = useGetNotificationsQuery(
+    { limit: 30, offset: 0, unreadOnly: false },
+    { skip: !isAuthenticated }
+  );
+  const { data: unreadCountData } = useGetNotificationsUnreadCountQuery(undefined, {
+    skip: !isAuthenticated,
+  });
   const { data: incomingReqData } = useGetIncomingRequestsQuery(undefined, {
     skip: !isAuthenticated,
   });
   const { data: activityData } = useGetEngagementActivityQuery(undefined, {
     skip: !isAuthenticated,
   });
+  const { data: securityData } = useGetSecuritySettingsQuery(undefined, {
+    skip: !isAuthenticated,
+  });
 
   const [respondNotifMutation] = useRespondNotificationMutation();
+  const [markReadMutation] = useMarkNotificationReadMutation();
+  const [markAllReadMutation] = useMarkAllNotificationsReadMutation();
+  const [deleteNotifMutation] = useDeleteNotificationMutation();
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void registerFcmDeviceWithBackend();
+    let unsub: (() => void) | null = null;
+    void subscribeFirebaseForegroundMessages((payload) => {
+      const title = payload.notification?.title || 'New notification';
+      const body = payload.notification?.body;
+      toast(body ? `${title}: ${body}` : title, { icon: '🔔' });
+      void refetchNotifications();
+    }).then((fn) => {
+      unsub = fn;
+    });
+    return () => {
+      unsub?.();
+    };
+  }, [isAuthenticated, refetchNotifications]);
 
   const mergedNotifications = useMemo(() => {
+    const apiNotifications: NotificationItem[] = (
+      Array.isArray(notificationsData?.notifications) ? notificationsData.notifications : []
+    ).map(mapApiNotification);
+
     const reqItems: NotificationItem[] = (
       Array.isArray(incomingReqData?.requests) ? incomingReqData.requests : []
     ).map((r) => {
@@ -93,7 +161,26 @@ export function useMessagingController() {
       }),
     ];
 
-    const combined = [...reqItems, ...actEntries];
+    const sec = securityData?.security as { loginAlertsEnabled?: boolean } | undefined;
+    const secSessions = Array.isArray(securityData?.sessions)
+      ? (securityData.sessions as Array<Record<string, unknown>>)
+      : [];
+    const loginAlertEntries: NotificationItem[] =
+      sec?.loginAlertsEnabled !== false
+        ? secSessions.slice(0, 5).map((s, i) => ({
+            id: `login-alert-${s.id || i}`,
+            group: 'Today' as const,
+            name: 'Login Alert',
+            text: `Signed in from ${String(s.device_name || 'Web browser')}${s.ip_address ? ` (${String(s.ip_address)})` : ''}`,
+            time: s.last_active_at
+              ? new Date(String(s.last_active_at)).toLocaleDateString()
+              : 'Today',
+            avatar: resolveMediaUrl('', true),
+            type: 'activity' as const,
+          }))
+        : [];
+
+    const combined = [...apiNotifications, ...reqItems, ...loginAlertEntries, ...actEntries];
     const unique: NotificationItem[] = [];
     const seenIds = new Set<string>();
     const seenSignatures = new Set<string>();
@@ -105,7 +192,13 @@ export function useMessagingController() {
       unique.push(item);
     }
     return unique;
-  }, [activityData, incomingReqData, notifications]);
+  }, [activityData, incomingReqData, notifications, notificationsData, securityData]);
+
+  const unreadNotificationsCount = useMemo(() => {
+    if (typeof unreadCountData?.unreadCount === 'number') return unreadCountData.unreadCount;
+    if (typeof notificationsData?.unreadCount === 'number') return notificationsData.unreadCount;
+    return mergedNotifications.filter((n) => !n.isRead).length;
+  }, [mergedNotifications, notificationsData, unreadCountData]);
 
   const filteredChats = useMemo(() => {
     if (!chatSearch.trim()) return chats;
@@ -118,7 +211,11 @@ export function useMessagingController() {
     const check = validateWithSchema(chatMessageSchema, { text: messageDraft });
     if (!check.success) return;
     dispatch(appendChatMessage({ chatId: activeChatId, text: check.data.text }));
-    emitChatMessage(activeChatId, check.data.text);
+    if (isRealtimeEnabled()) {
+      emitChatMessage(activeChatId, check.data.text);
+    } else {
+      notifyComingSoon('Real-time chat sync');
+    }
   }, [activeChatId, dispatch, messageDraft]);
 
   const handleAcceptNotification = useCallback(
@@ -155,6 +252,10 @@ export function useMessagingController() {
     callMuted,
     toggleCallMuted: () => dispatch(toggleCallMuted()),
     notifications: mergedNotifications,
+    unreadNotificationsCount,
     acceptNotification: handleAcceptNotification,
+    markNotificationRead: (id: string) => void markReadMutation(id),
+    markAllNotificationsRead: () => void markAllReadMutation(),
+    deleteNotification: (id: string) => void deleteNotifMutation(id),
   };
 }

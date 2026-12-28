@@ -3,8 +3,10 @@
  * Community module view component (CommunityHomeView).
  */
 import { useState } from 'react';
-import { MoreVertical, Orbit } from 'lucide-react';
+import { MoreVertical, Orbit, X } from 'lucide-react';
 import logoSpark from '../../assets/logo-black.svg';
+import { resolveMediaUrl } from '../../lib/mediaUrl';
+import { useGetCommunityMembersQuery } from '../../services/infliqApi';
 import type { useCommunityController } from '../../controllers/useCommunityController';
 import { EmptyState } from '../components/common';
 
@@ -20,6 +22,13 @@ export function CommunityHomeView({
   suggestedProfiles = [],
 }: CommunityHomeViewProps) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [membersTarget, setMembersTarget] = useState<{ id: string; name: string } | null>(null);
+  const { data: membersData } = useGetCommunityMembersQuery(membersTarget?.id || '', {
+    skip: !membersTarget?.id,
+  });
+  const apiMembers = Array.isArray(membersData?.members)
+    ? (membersData.members as Array<Record<string, unknown>>)
+    : [];
 
   return (
     <div className="mx-auto w-full max-w-[776px] space-y-6 px-3 py-4 sm:px-5">
@@ -103,9 +112,14 @@ export function CommunityHomeView({
                   </button>
                 );
               })}
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#eef0ff] text-[11px] font-bold text-[#5f03ff] dark:border-[#1e1d30] dark:bg-[#5f03ff]/30 dark:text-[#b794ff]">
+              <button
+                type="button"
+                onClick={() => setMembersTarget({ id: group.id, name: group.name })}
+                aria-label={`View members of ${group.name}`}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#eef0ff] text-[11px] font-bold text-[#5f03ff] transition hover:scale-110 dark:border-[#1e1d30] dark:bg-[#5f03ff]/30 dark:text-[#b794ff] cursor-pointer"
+              >
                 {group.extraCount}
-              </span>
+              </button>
             </div>
 
             <button
@@ -132,6 +146,73 @@ export function CommunityHomeView({
           View All Groups
         </button>
       </div>
+
+      {membersTarget && (
+        <div
+          onClick={() => setMembersTarget(null)}
+          className="animate-[infliq-fade-in_0.16s_ease-out] fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[420px] rounded-[24px] bg-white p-5 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]"
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-black/10 pb-3 dark:border-white/10">
+              <h3 className="text-base font-bold text-black dark:text-white">
+                {membersTarget.name} · Members
+              </h3>
+              <button
+                type="button"
+                onClick={() => setMembersTarget(null)}
+                aria-label="Close members modal"
+                className="rounded-full p-1 text-slate-500 hover:bg-black/5 dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="max-h-[320px] space-y-2 overflow-y-auto pr-1">
+              {apiMembers.length === 0 ? (
+                <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                  No members found yet.
+                </p>
+              ) : (
+                apiMembers.map((m, i) => {
+                  const id = String(m.id || m.userId || i);
+                  const name = String(m.name || m.username || 'Member');
+                  const username = String(m.username || '');
+                  const avatar = resolveMediaUrl(String(m.avatar || ''), true);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setMembersTarget(null);
+                        onOpenProfile?.(id, name);
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      <img
+                        src={avatar || logoSpark}
+                        alt={name}
+                        className="h-10 w-10 rounded-full object-cover bg-[#f2eefd]"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-black dark:text-white">
+                          {name}
+                        </p>
+                        {username && (
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                            @{username}
+                          </p>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

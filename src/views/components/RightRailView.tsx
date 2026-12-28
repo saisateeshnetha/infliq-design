@@ -91,7 +91,7 @@ export function RightRailView({
                     type="button"
                     onClick={() => onDeclineRequest(req.id)}
                     aria-label="Decline request"
-                    className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-[7px] border border-[#d0d5dd] bg-white text-[#475467] transition hover:bg-black/5 dark:border-white/20 dark:bg-transparent dark:text-slate-300 cursor-pointer"
+                    className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-[7px] border border-[#d0d5dd] bg-white text-[#475467] transition hover:bg-black/5 dark:border-white/20 dark:bg-transparent dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>

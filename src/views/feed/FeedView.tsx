@@ -4,13 +4,20 @@
  */
 import { useRef, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
+import { useSwipeable } from 'react-swipeable';
 import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 import { MoreVertical, Plus, LayoutGrid, Smartphone, ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import logoSpark from '../../assets/logo-black.svg';
+import { resolveMediaUrl } from '../../lib/mediaUrl';
+import { editCaptionSchema, validateWithSchema } from '../../schemas/validationSchemas';
 import {
   useDeleteFeedPostMutation,
+  useGetPostCommentsQuery,
+  useLazyGetPostCommentsQuery,
+  useShareExplorePostMutation,
   useSubmitContentReportMutation,
+  useSyncCommentLikeMutation,
   useSyncFeedCommentMutation,
   useSyncToggleSaveVideoMutation,
   useUpdateFeedPostMutation,
@@ -32,7 +39,24 @@ function PostMediaGrid({
   onDoubleTapLike: () => void;
 }) {
   const imgs = (post.images || []).filter(Boolean);
+  const [slideIdx, setSlideIdx] = useState(0);
   const clickTimerRef = useRef<number | null>(null);
+  const videoMedia = post.media?.find((m) => m.kind === 'video');
+  const videoSrc =
+    videoMedia?.hls_url ||
+    videoMedia?.cdn_url ||
+    post.videoUrl ||
+    imgs.find((u) => /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(u));
+
+  const safeSlideIdx = imgs.length > 0 ? Math.min(slideIdx, imgs.length - 1) : 0;
+  const goPrevSlide = () => setSlideIdx((i) => Math.max(0, i - 1));
+  const goNextSlide = () => setSlideIdx((i) => Math.min(imgs.length - 1, i + 1));
+  const swipeHandlers = useSwipeable({
+    onSwipedLeft: goNextSlide,
+    onSwipedRight: goPrevSlide,
+    trackMouse: true,
+    preventScrollOnSwipe: true,
+  });
 
   const handleMediaClick = () => {
     if (clickTimerRef.current) {
@@ -46,6 +70,30 @@ function PostMediaGrid({
       onOpenPostModal(post);
     }, 220);
   };
+
+  if (videoSrc) {
+    const posterImg =
+      videoMedia?.thumbnail_url || imgs.find((u) => !/\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(u));
+    return (
+      <div
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          onDoubleTapLike();
+        }}
+        className="mb-4 h-[260px] sm:h-[420px] w-full overflow-hidden rounded-[20px] bg-black"
+      >
+        <video
+          src={videoSrc}
+          poster={posterImg || undefined}
+          controls
+          muted
+          playsInline
+          preload="metadata"
+          className="h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
 
   if (imgs.length === 0) {
     return (
@@ -62,128 +110,83 @@ function PostMediaGrid({
     return (
       <div
         onClick={handleMediaClick}
-        className="mb-4 h-[260px] sm:h-[420px] w-full overflow-hidden rounded-[20px] cursor-pointer"
+        className="mb-4 flex max-h-[540px] w-full items-center justify-center overflow-hidden rounded-[20px] bg-[#f4f4f8] dark:bg-[#121024] cursor-pointer"
       >
         <img
           src={imgs[0]}
           alt=""
           onError={(e) => {
             e.currentTarget.src = logoSpark;
-            e.currentTarget.className = 'h-full w-full object-contain p-16 bg-[#f2eefd] dark:bg-[#1e1d30]';
+            e.currentTarget.className = 'h-[260px] w-full object-contain p-16 bg-[#f2eefd] dark:bg-[#1e1d30]';
           }}
-          className="h-full w-full object-cover transition duration-300 hover:scale-105"
+          className="max-h-[540px] w-full object-contain transition duration-300"
         />
-      </div>
-    );
-  }
-
-  if (imgs.length === 2) {
-    return (
-      <div
-        onClick={handleMediaClick}
-        className="mb-4 grid grid-cols-2 gap-2 cursor-pointer"
-      >
-        {imgs.map((img, i) => (
-          <div key={i} className="h-[220px] sm:h-[320px] overflow-hidden rounded-[20px]">
-            <img
-              src={img}
-              alt=""
-              className="h-full w-full object-cover transition duration-300 hover:scale-105"
-            />
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  if (imgs.length === 4 && (post.layout === 'four-hero' || post.id === 'p2')) {
-    return (
-      <div
-        onClick={() => onOpenPostModal(post)}
-        className="mb-4 grid grid-cols-12 gap-2 cursor-pointer"
-      >
-        <div className="col-span-5 h-[220px] sm:h-[340px] overflow-hidden rounded-[20px]">
-          <img src={imgs[0]} alt="" className="h-full w-full object-cover transition duration-300 hover:scale-105" />
-        </div>
-        <div className="col-span-7 grid grid-cols-2 gap-2">
-          <div className="h-[106px] sm:h-[166px] overflow-hidden rounded-[20px]">
-            <img src={imgs[1]} alt="" className="h-full w-full object-cover transition duration-300 hover:scale-105" />
-          </div>
-          <div className="h-[106px] sm:h-[166px] overflow-hidden rounded-[20px]">
-            <img src={imgs[2]} alt="" className="h-full w-full object-cover transition duration-300 hover:scale-105" />
-          </div>
-          <div className="col-span-2 h-[106px] sm:h-[166px] overflow-hidden rounded-[20px]">
-            <img src={imgs[3]} alt="" className="h-full w-full object-cover transition duration-300 hover:scale-105" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (imgs.length === 3 || post.layout === 'three-split') {
-    return (
-      <div
-        onClick={() => onOpenPostModal(post)}
-        className="mb-4 grid grid-cols-12 gap-2 cursor-pointer"
-      >
-        <div className="col-span-6 h-[220px] sm:h-[336px] overflow-hidden rounded-[20px]">
-          <img src={imgs[0]} alt="" className="h-full w-full object-cover transition duration-300 hover:scale-105" />
-        </div>
-        <div className="col-span-6 grid grid-rows-2 gap-2">
-          <div className="h-[106px] sm:h-[164px] overflow-hidden rounded-[20px]">
-            <img src={imgs[1]} alt="" className="h-full w-full object-cover transition duration-300 hover:scale-105" />
-          </div>
-          <div className="h-[106px] sm:h-[164px] overflow-hidden rounded-[20px]">
-            <img src={imgs[2]} alt="" className="h-full w-full object-cover transition duration-300 hover:scale-105" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (imgs.length === 4 && post.layout === 'four-wide-bottom') {
-    return (
-      <div
-        onClick={() => onOpenPostModal(post)}
-        className="mb-4 grid grid-cols-12 gap-2 cursor-pointer"
-      >
-        <div className="col-span-4 h-[140px] sm:h-[180px] overflow-hidden rounded-[20px]">
-          <img src={imgs[0]} alt="" className="h-full w-full object-cover transition duration-300 hover:scale-105" />
-        </div>
-        <div className="col-span-4 h-[140px] sm:h-[180px] overflow-hidden rounded-[20px]">
-          <img src={imgs[1]} alt="" className="h-full w-full object-cover transition duration-300 hover:scale-105" />
-        </div>
-        <div className="col-span-4 h-[140px] sm:h-[180px] overflow-hidden rounded-[20px]">
-          <img src={imgs[2]} alt="" className="h-full w-full object-cover transition duration-300 hover:scale-105" />
-        </div>
-        <div className="col-span-12 h-[170px] sm:h-[220px] overflow-hidden rounded-[20px]">
-          <img src={imgs[3]} alt="" className="h-full w-full object-cover transition duration-300 hover:scale-105" />
-        </div>
       </div>
     );
   }
 
   return (
     <div
-      onClick={() => onOpenPostModal(post)}
-      className="mb-4 grid grid-cols-12 gap-2 overflow-hidden rounded-[20px] cursor-pointer"
+      {...swipeHandlers}
+      onClick={handleMediaClick}
+      className="group relative mb-4 flex h-[320px] sm:h-[480px] w-full items-center justify-center overflow-hidden rounded-[20px] bg-[#f4f4f8] dark:bg-[#121024] select-none cursor-pointer"
     >
-      <div className="col-span-5 h-[220px] sm:h-[336px] overflow-hidden rounded-[18px]">
-        <img
-          src={imgs[0]}
-          alt=""
-          className="h-full w-full object-cover transition duration-300 hover:scale-105"
-        />
-      </div>
-      <div className="col-span-7 grid grid-cols-2 gap-2">
-        {imgs.slice(1, 5).map((img, i) => (
-          <div key={i} className="h-[106px] sm:h-[164px] overflow-hidden rounded-[18px]">
-            <img
-              src={img}
-              alt=""
-              className="h-full w-full object-cover transition duration-300 hover:scale-105"
-            />
-          </div>
+      <img
+        src={imgs[safeSlideIdx]}
+        alt=""
+        onError={(e) => {
+          e.currentTarget.src = logoSpark;
+          e.currentTarget.className = 'h-full w-full object-contain p-16 bg-[#f2eefd] dark:bg-[#1e1d30]';
+        }}
+        className="h-full w-full object-contain transition duration-300"
+      />
+
+      <span className="pointer-events-none absolute top-3 right-3 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs">
+        {safeSlideIdx + 1} / {imgs.length}
+      </span>
+
+      {safeSlideIdx > 0 && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            goPrevSlide();
+          }}
+          aria-label="Previous image"
+          className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black shadow-md opacity-0 transition group-hover:opacity-100 hover:scale-105 hover:bg-white dark:bg-[#1e1d30]/90 dark:text-white cursor-pointer"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+      )}
+
+      {safeSlideIdx < imgs.length - 1 && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            goNextSlide();
+          }}
+          aria-label="Next image"
+          className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black shadow-md opacity-0 transition group-hover:opacity-100 hover:scale-105 hover:bg-white dark:bg-[#1e1d30]/90 dark:text-white cursor-pointer"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      )}
+
+      <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 backdrop-blur-xs">
+        {imgs.map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            aria-label={`Go to image ${i + 1}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setSlideIdx(i);
+            }}
+            className={`h-1.5 rounded-full transition cursor-pointer ${
+              i === safeSlideIdx ? 'w-4 bg-white' : 'w-1.5 bg-white/55 hover:bg-white/80'
+            }`}
+          />
         ))}
       </div>
     </div>
@@ -207,20 +210,95 @@ function PostCard({
 }) {
   const dispatch = useAppDispatch();
   const authUser = useAppSelector((s) => s.auth.user);
-  const [savedPost, setSavedPost] = useState(false);
+  const [savedOverride, setSavedOverride] = useState<boolean | null>(null);
+  const savedPost = savedOverride ?? Boolean(post.saved);
   const [menuOpen, setMenuOpen] = useState(false);
   const [doubleTapHeart, setDoubleTapHeart] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editCaption, setEditCaption] = useState(post.caption);
   const [localCaption, setLocalCaption] = useState<string | null>(null);
+  const [hideLikes, setHideLikes] = useState(false);
+  const [commentsOff, setCommentsOff] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [inlineComment, setInlineComment] = useState('');
   const [localInlineComments, setLocalInlineComments] = useState<FeedPost['comments']>([]);
+  const [replyingTo, setReplyingTo] = useState<{ id: string; author: string } | null>(null);
+  const [likedComments, setLikedComments] = useState<Record<string, boolean>>({});
+  const [expandedReplies, setExpandedReplies] = useState<Record<string, boolean>>({});
+  const [repliesByParentId, setRepliesByParentId] = useState<
+    Record<string, NonNullable<FeedPost['comments']>>
+  >({});
+  const { data: postCommentsData, refetch: refetchComments } = useGetPostCommentsQuery(
+    { postId: post.id, sort: 'newest' },
+    { skip: !commentsOpen }
+  );
+  const [fetchReplies] = useLazyGetPostCommentsQuery();
   const [toggleSavePost] = useSyncToggleSaveVideoMutation();
   const [syncComment] = useSyncFeedCommentMutation();
+  const [syncCommentLike] = useSyncCommentLikeMutation();
+  const [sharePostMutation] = useShareExplorePostMutation();
   const [updatePost] = useUpdateFeedPostMutation();
   const [deletePost] = useDeleteFeedPostMutation();
   const [reportPost] = useSubmitContentReportMutation();
+
+  const toggleCommentLike = (cid: string) => {
+    const nextLiked = !likedComments[cid];
+    setLikedComments((prev) => ({ ...prev, [cid]: nextLiked }));
+    void syncCommentLike({ commentId: cid, unlike: !nextLiked });
+  };
+
+  const toggleReplies = async (parentId: string) => {
+    const nextOpen = !expandedReplies[parentId];
+    setExpandedReplies((prev) => ({ ...prev, [parentId]: nextOpen }));
+    if (nextOpen && !repliesByParentId[parentId]) {
+      try {
+        const res = await fetchReplies({ postId: post.id, parentId, sort: 'newest' }).unwrap();
+        const mapped = (Array.isArray(res?.comments) ? res.comments : []).map((raw) => {
+          const r = raw as Record<string, unknown>;
+          const authorObj = (r.author as Record<string, unknown> | undefined) ?? {};
+          return {
+            id: String(r.id || ''),
+            author: String(authorObj.name || authorObj.username || 'User'),
+            avatar: resolveMediaUrl(String(authorObj.avatar || ''), true),
+            time:
+              r.created_at || r.createdAt
+                ? new Date(String(r.created_at || r.createdAt)).toLocaleDateString()
+                : 'Just now',
+            text: String(r.body || r.text || ''),
+            likes: Number(r.likesCount ?? 0),
+            replies: Number(r.repliesCount ?? 0),
+          };
+        });
+        setRepliesByParentId((prev) => ({ ...prev, [parentId]: mapped }));
+      } catch {
+        // ignore reply fetch errors
+      }
+    }
+  };
+
+  const apiComments: FeedPost['comments'] = Array.isArray(postCommentsData?.comments)
+    ? (postCommentsData.comments as Array<Record<string, unknown>>).map((c) => {
+        const authorObj = (c.author as Record<string, unknown> | undefined) ?? {};
+        return {
+          id: String(c.id || ''),
+          author: String(authorObj.name || authorObj.username || 'User'),
+          avatar: resolveMediaUrl(String(authorObj.avatar || ''), true),
+          time:
+            c.created_at || c.createdAt
+              ? new Date(String(c.created_at || c.createdAt)).toLocaleDateString()
+              : 'Just now',
+          text: String(c.body || c.text || ''),
+          likes: Number(c.likesCount ?? 0),
+          replies: Number(c.repliesCount ?? 0),
+        };
+      })
+    : [];
+  const apiCommentSigs = new Set(apiComments.map((c) => `${c.author}:${c.text}`));
+  const displayedComments = [
+    ...localInlineComments.filter((c) => !apiCommentSigs.has(`${c.author}:${c.text}`)),
+    ...apiComments,
+    ...(post.comments || []).filter((c) => !apiCommentSigs.has(`${c.author}:${c.text}`)),
+  ];
 
   const isOwnPost =
     Boolean(authUser?.id && post.authorId === authUser.id) ||
@@ -272,7 +350,7 @@ function PostCard({
                 type="button"
                 onClick={() => {
                   const next = !savedPost;
-                  setSavedPost(next);
+                  setSavedOverride(next);
                   void toggleSavePost({ videoId: post.id, unsave: !next });
                   toast.success(next ? 'Post saved' : 'Removed from saved');
                   setMenuOpen(false);
@@ -304,6 +382,98 @@ function PostCard({
                     className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
                   >
                     Edit caption
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      toast(
+                        `Insights · ${post.likes} likes · ${post.commentsCount} comments · ${post.shares} shares`,
+                        { icon: '📊' }
+                      );
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    View insights
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !hideLikes;
+                      setHideLikes(next);
+                      setMenuOpen(false);
+                      toast.success(next ? 'Like count hidden' : 'Like count visible');
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    {hideLikes ? 'Unhide like count' : 'Hide like count'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !commentsOff;
+                      setCommentsOff(next);
+                      if (next) setCommentsOpen(false);
+                      setMenuOpen(false);
+                      toast.success(next ? 'Commenting turned off' : 'Commenting turned on');
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    {commentsOff ? 'Turn on commenting' : 'Turn off commenting'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setMenuOpen(false);
+                      try {
+                        await updatePost({ postId: post.id, isArchived: true }).unwrap();
+                      } catch {
+                        // remove locally if offline/mock
+                      }
+                      dispatch(removePostById(post.id));
+                      toast.success('Post archived');
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    Archive post
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      toast(
+                        `Insights · ${post.likes} likes · ${post.commentsCount} comments · ${post.shares} shares`,
+                        { icon: '📊' }
+                      );
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    View insights
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !hideLikes;
+                      setHideLikes(next);
+                      setMenuOpen(false);
+                      toast.success(next ? 'Like count hidden' : 'Like count visible');
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    {hideLikes ? 'Unhide like count' : 'Hide like count'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !commentsOff;
+                      setCommentsOff(next);
+                      if (next) setCommentsOpen(false);
+                      setMenuOpen(false);
+                      toast.success(next ? 'Commenting turned off' : 'Commenting turned on');
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    {commentsOff ? 'Turn on commenting' : 'Turn off commenting'}
                   </button>
                   <button
                     type="button"
@@ -372,8 +542,12 @@ function PostCard({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            const trimmed = editCaption.trim();
-            if (!trimmed) return;
+            const check = validateWithSchema(editCaptionSchema, { caption: editCaption });
+            if (!check.success) {
+              toast.error(check.error);
+              return;
+            }
+            const trimmed = check.data.caption;
             setLocalCaption(trimmed);
             setEditing(false);
             try {
@@ -425,18 +599,28 @@ function PostCard({
 
       <div className="mt-3.5">
         <EngagementBar
-          likes={post.likes}
+          likes={hideLikes ? 0 : post.likes}
           liked={post.liked}
           saved={savedPost}
-          commentsCount={post.commentsCount + localInlineComments.length}
+          commentsCount={commentsOff ? 0 : post.commentsCount + localInlineComments.length}
           reposts={post.reposts}
           shares={post.shares}
           onLike={() => onToggleLike(post.id)}
-          onComment={() => setCommentsOpen((o) => !o)}
+          onComment={() => {
+            if (commentsOff) {
+              toast('Commenting is turned off for this post');
+              return;
+            }
+            setCommentsOpen((o) => !o);
+          }}
+          onRepost={() => {
+            void sharePostMutation({ pinId: post.id, channel: 'in_app', note: 'Reposted' });
+            toast.success('Reposted');
+          }}
           onShare={() => onSharePost?.(post)}
           onSave={() => {
             const next = !savedPost;
-            setSavedPost(next);
+            setSavedOverride(next);
             void toggleSavePost({ videoId: post.id, unsave: !next });
             toast.success(next ? 'Post saved' : 'Removed from saved');
           }}
@@ -445,38 +629,152 @@ function PostCard({
 
       {commentsOpen && (
         <div className="mt-3 space-y-2.5 border-t border-black/5 pt-3 dark:border-white/10">
-          {[...localInlineComments, ...(post.comments || [])].slice(0, 4).map((c) => (
-            <div key={c.id} className="flex items-start gap-2.5 text-xs">
-              <img
-                src={c.avatar || logoSpark}
-                alt={c.author}
-                className="h-6 w-6 shrink-0 rounded-full object-cover bg-[#f2eefd]"
-              />
-              <p className="text-[#222] dark:text-slate-200">
-                <span className="font-bold text-black dark:text-white">{c.author}</span> {c.text}
-              </p>
+          {displayedComments.slice(0, 6).map((c) => {
+            const cLiked = !!likedComments[c.id];
+            const cReplies = repliesByParentId[c.id] || [];
+            const isExpanded = !!expandedReplies[c.id];
+            return (
+              <div key={c.id} className="space-y-1.5">
+                <div className="flex items-start justify-between gap-2 text-xs">
+                  <div className="flex items-start gap-2.5">
+                    <img
+                      src={c.avatar || logoSpark}
+                      alt={c.author}
+                      className="h-6 w-6 shrink-0 rounded-full object-cover bg-[#f2eefd]"
+                    />
+                    <div>
+                      <p className="text-[#222] dark:text-slate-200">
+                        <span className="font-bold text-black dark:text-white">{c.author}</span>{' '}
+                        {c.text}
+                      </p>
+                      <div className="mt-0.5 flex items-center gap-3 text-[11px] text-[#777] dark:text-slate-400">
+                        <span>{c.time}</span>
+                        <button
+                          type="button"
+                          onClick={() => setReplyingTo({ id: c.id, author: c.author })}
+                          className="font-semibold hover:text-[#5f03ff] cursor-pointer"
+                        >
+                          Reply
+                        </button>
+                        {(c.replies > 0 || cReplies.length > 0) && (
+                          <button
+                            type="button"
+                            onClick={() => void toggleReplies(c.id)}
+                            className="font-semibold text-[#5f03ff] hover:underline cursor-pointer"
+                          >
+                            {isExpanded
+                              ? 'Hide replies'
+                              : `View replies (${c.replies || cReplies.length})`}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleCommentLike(c.id)}
+                    aria-label="Like comment"
+                    className="flex shrink-0 items-center gap-1 text-[11px] text-[#777] hover:text-rose-500 cursor-pointer"
+                  >
+                    <Heart
+                      className={`h-3.5 w-3.5 ${cLiked ? 'fill-rose-500 text-rose-500' : ''}`}
+                    />
+                    {(c.likes + (cLiked ? 1 : 0)) > 0 && (
+                      <span>{c.likes + (cLiked ? 1 : 0)}</span>
+                    )}
+                  </button>
+                </div>
+
+                {isExpanded && cReplies.length > 0 && (
+                  <div className="ml-8 space-y-1.5 border-l border-black/10 pl-3 dark:border-white/15">
+                    {cReplies.map((r) => {
+                      const rLiked = !!likedComments[r.id];
+                      return (
+                        <div key={r.id} className="flex items-start justify-between gap-2 text-xs">
+                          <div className="flex items-start gap-2">
+                            <img
+                              src={r.avatar || logoSpark}
+                              alt={r.author}
+                              className="h-5 w-5 shrink-0 rounded-full object-cover bg-[#f2eefd]"
+                            />
+                            <div>
+                              <p className="text-[#222] dark:text-slate-200">
+                                <span className="font-bold text-black dark:text-white">
+                                  {r.author}
+                                </span>{' '}
+                                {r.text}
+                              </p>
+                              <span className="text-[10.5px] text-[#777] dark:text-slate-400">
+                                {r.time}
+                              </span>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => toggleCommentLike(r.id)}
+                            aria-label="Like reply"
+                            className="flex shrink-0 items-center gap-1 text-[11px] text-[#777] hover:text-rose-500 cursor-pointer"
+                          >
+                            <Heart
+                              className={`h-3 w-3 ${rLiked ? 'fill-rose-500 text-rose-500' : ''}`}
+                            />
+                            {(r.likes + (rLiked ? 1 : 0)) > 0 && (
+                              <span>{r.likes + (rLiked ? 1 : 0)}</span>
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {replyingTo && (
+            <div className="flex items-center justify-between rounded-lg bg-[#f4f0ff] px-3 py-1 text-[11px] text-[#5f03ff] dark:bg-[#5f03ff]/20 dark:text-[#c4b5fd]">
+              <span>Replying to {replyingTo.author}</span>
+              <button
+                type="button"
+                onClick={() => setReplyingTo(null)}
+                className="font-semibold hover:underline cursor-pointer"
+              >
+                Cancel
+              </button>
             </div>
-          ))}
+          )}
           <form
             onSubmit={async (e) => {
               e.preventDefault();
               const text = inlineComment.trim();
               if (!text) return;
-              setLocalInlineComments((prev) => [
-                {
-                  id: `ic-${Date.now()}`,
-                  author: authUser?.name || authUser?.username || 'You',
-                  avatar: authUser?.avatar || logoSpark,
-                  time: 'Just now',
-                  text,
-                  likes: 0,
-                  replies: 0,
-                },
-                ...prev,
-              ]);
+              const targetParent = replyingTo;
+              const optimisticItem = {
+                id: `ic-${Date.now()}`,
+                author: authUser?.name || authUser?.username || 'You',
+                avatar: authUser?.avatar || logoSpark,
+                time: 'Just now',
+                text,
+                likes: 0,
+                replies: 0,
+              };
+              if (targetParent) {
+                setRepliesByParentId((prev) => ({
+                  ...prev,
+                  [targetParent.id]: [...(prev[targetParent.id] || []), optimisticItem],
+                }));
+                setExpandedReplies((prev) => ({ ...prev, [targetParent.id]: true }));
+              } else {
+                setLocalInlineComments((prev) => [optimisticItem, ...prev]);
+              }
               setInlineComment('');
+              setReplyingTo(null);
               try {
-                await syncComment({ postId: post.id, text }).unwrap();
+                await syncComment({
+                  postId: post.id,
+                  text,
+                  parentId: targetParent?.id,
+                }).unwrap();
+                void refetchComments();
               } catch {
                 // optimistic local comment stays visible
               }
@@ -487,7 +785,7 @@ function PostCard({
               type="text"
               value={inlineComment}
               onChange={(e) => setInlineComment(e.target.value)}
-              placeholder="Write a comment..."
+              placeholder={replyingTo ? `Reply to ${replyingTo.author}...` : 'Write a comment...'}
               className="flex-1 rounded-full border border-[#e5e5ea] bg-[#f8f8fb] px-3.5 py-1.5 text-xs outline-none focus:border-[#5f03ff] dark:border-white/15 dark:bg-[#141226] dark:text-white"
             />
             <button
@@ -582,7 +880,7 @@ export function FeedView({
       </div>
 
       {/* Stories Strip */}
-      <section className="relative mb-6">
+      <section className="group relative mb-6">
         <div
           ref={storiesScrollRef}
           className="no-scrollbar flex items-center gap-3 overflow-x-auto pb-1.5 pr-6"
@@ -647,7 +945,7 @@ export function FeedView({
           type="button"
           onClick={scrollStoriesPrev}
           aria-label="Scroll stories left"
-          className="hidden md:flex absolute top-1/2 -left-2 z-10 -translate-y-1/2 h-[34px] w-[34px] items-center justify-center rounded-full border border-black/10 bg-white shadow-md transition hover:scale-105 dark:border-white/15 dark:bg-[#1e1d30] cursor-pointer"
+          className="hidden md:flex absolute top-1/2 -left-2 z-10 -translate-y-1/2 h-[34px] w-[34px] items-center justify-center rounded-full border border-black/10 bg-white shadow-md opacity-0 transition group-hover:opacity-100 hover:scale-105 dark:border-white/15 dark:bg-[#1e1d30] cursor-pointer"
         >
           <ChevronLeft className="h-4 w-4 text-black/70 dark:text-white" />
         </button>
@@ -656,7 +954,7 @@ export function FeedView({
           type="button"
           onClick={scrollStoriesNext}
           aria-label="Scroll stories right"
-          className="hidden md:flex absolute top-1/2 -right-2 z-10 -translate-y-1/2 h-[34px] w-[34px] items-center justify-center rounded-full border border-black/10 bg-white shadow-md transition hover:scale-105 dark:border-white/15 dark:bg-[#1e1d30] cursor-pointer"
+          className="hidden md:flex absolute top-1/2 -right-2 z-10 -translate-y-1/2 h-[34px] w-[34px] items-center justify-center rounded-full border border-black/10 bg-white shadow-md opacity-0 transition group-hover:opacity-100 hover:scale-105 dark:border-white/15 dark:bg-[#1e1d30] cursor-pointer"
         >
           <ChevronRight className="h-4 w-4 text-black/70 dark:text-white" />
         </button>

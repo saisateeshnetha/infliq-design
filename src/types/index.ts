@@ -107,6 +107,16 @@ export interface StoryItem {
   avatar: string;
   verified: boolean;
   authorId?: string;
+  viewsCount?: number;
+  viewersCount?: number;
+  viewers?: Array<{
+    id?: string;
+    name?: string;
+    username?: string;
+    avatar?: string;
+    isVerified?: boolean;
+    viewedAt?: string;
+  }>;
   slides?: Array<{
     id: string;
     image: string;
@@ -136,10 +146,18 @@ export interface FeedPost {
   timeAgo: string;
   layout?: PostLayoutType;
   images: string[];
+  videoUrl?: string;
+  media?: Array<{
+    kind: 'image' | 'video';
+    cdn_url?: string;
+    thumbnail_url?: string;
+    hls_url?: string;
+  }>;
   caption: string;
   hashtags: string[];
   likes: number;
   liked: boolean;
+  saved?: boolean;
   commentsCount: number;
   reposts: number;
   shares: number;
@@ -172,6 +190,9 @@ export interface BuzzItem {
   id: string;
   image: string;
   alt: string;
+  category?: string;
+  liked?: boolean;
+  saved?: boolean;
 }
 
 export type ExploreTabId = 'verified' | 'global-pulse' | 'hashtags';
@@ -356,6 +377,7 @@ export interface NotificationItem {
   text: string;
   avatar: string;
   accepted?: boolean;
+  isRead?: boolean;
 }
 
 export interface PersonalFormState {
