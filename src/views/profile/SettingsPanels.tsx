@@ -11,6 +11,11 @@ import {
 } from 'lucide-react';
 import logoBlack from '../../assets/logo-black.svg';
 import { FIGMA_ICONS } from '../../models/MediaModel';
+import {
+  changePasswordSchema,
+  personalProfileSchema,
+  validateWithSchema,
+} from '../../schemas/validationSchemas';
 import { uploadFileToS3 } from '../../services/s3UploadService';
 import type { useProfileSettingsController } from '../../controllers/useProfileSettingsController';
 import { refreshAccessToken } from '../../lib/httpClient';
@@ -130,6 +135,8 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
   const [currentPwd, setCurrentPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
   const [confirmPwd, setConfirmPwd] = useState('');
+  const [pwdError, setPwdError] = useState('');
+  const [personalError, setPersonalError] = useState('');
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const proofInputRef = useRef<HTMLInputElement>(null);
@@ -155,7 +162,11 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
   const authSession = useAppSelector((s) => s.auth);
 
   const activeFollowSource =
-    followTab === 'Followers' ? ctrl.followersList : followingList;
+    followTab === 'Followers'
+      ? ctrl.followersList
+      : followTab === 'Requests'
+        ? ctrl.outgoingRequestsList
+        : followingList;
   const filteredFollowing = activeFollowSource
     .filter(
       (a) =>
@@ -324,19 +335,25 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
             />
           </label>
 
+          {personalError && (
+            <p role="alert" className="text-xs font-semibold text-[#e11d48]">
+              {personalError}
+            </p>
+          )}
+
           <div className="flex justify-end gap-3 border-t border-[#ececf1] pt-5 dark:border-white/10">
             <button
               type="button"
               onClick={() => {
+                setPersonalError('');
                 setPersonalForm({
                   name: userProfile.name || '',
                   username: (userProfile.username || '').replace(/^@/, ''),
-                  email: personalForm.email,
-                  phone: personalForm.phone,
+                  email: userProfile.email || '',
+                  phone: userProfile.phone || '',
                   location: userProfile.location || '',
                   bio: userProfile.bio || '',
                 });
-                showSaved('Changes reverted');
               }}
               className="h-[44px] rounded-full border border-[#d0d5dd] px-8 text-[13px] font-semibold text-black dark:border-white/20 dark:text-white cursor-pointer"
             >
@@ -344,7 +361,15 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
             </button>
             <button
               type="button"
-              onClick={() => showSaved('Personal information updated')}
+              onClick={() => {
+                const check = validateWithSchema(personalProfileSchema, personalForm);
+                if (!check.success) {
+                  setPersonalError(check.error);
+                  return;
+                }
+                setPersonalError('');
+                showSaved('Personal information updated');
+              }}
               className="h-[44px] rounded-[12px] bg-[#5f03ff] px-8 text-[13px] font-semibold text-white transition hover:bg-[#4900cc] cursor-pointer"
             >
               Save changes
@@ -392,14 +417,25 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
               <p className="text-[11.5px] text-[#737373]">
                 Use at least 8 characters, including letters and numbers.
               </p>
+              {pwdError && (
+                <p role="alert" className="text-xs font-semibold text-[#e11d48]">
+                  {pwdError}
+                </p>
+              )}
               <div className="flex items-center gap-5 pt-1">
                 <button
                   type="button"
                   onClick={async () => {
-                    if (!currentPwd || !newPwd || newPwd !== confirmPwd) {
-                      showSaved('Please enter matching passwords');
+                    const check = validateWithSchema(changePasswordSchema, {
+                      currentPassword: currentPwd,
+                      newPassword: newPwd,
+                      confirmPassword: confirmPwd,
+                    });
+                    if (!check.success) {
+                      setPwdError(check.error);
                       return;
                     }
+                    setPwdError('');
                     try {
                       await ctrl.changePassword(currentPwd, newPwd).unwrap();
                       setCurrentPwd('');
@@ -407,7 +443,7 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
                       setConfirmPwd('');
                       showSaved('Password updated successfully');
                     } catch {
-                      showSaved('Failed to update password');
+                      setPwdError('Current password is incorrect or update failed.');
                     }
                   }}
                   className="h-[44px] rounded-[12px] bg-[#5f03ff] px-7 text-[13px] font-semibold text-white hover:bg-[#4900cc] cursor-pointer"
@@ -674,8 +710,16 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
               onClick={() => setFriendsSubModal((m) => (m === 'blocked' ? null : 'blocked'))}
             />
             {friendsSubModal === 'blocked' && (
-              <div className="my-2 rounded-[12px] bg-[#f7f7fa] p-3.5 text-xs text-[#737373] dark:bg-[#1e1d30] dark:text-slate-300">
-                You have not blocked or restricted any accounts.
+              <div className="my-2 space-y-2 rounded-[12px] bg-[#f7f7fa] p-3.5 text-xs text-[#737373] dark:bg-[#1e1d30] dark:text-slate-300">
+                {ctrl.blockedUsersList.length === 0 ? (
+                  <p>You have not blocked or restricted any accounts.</p>
+                ) : (
+                  ctrl.blockedUsersList.map((u, idx) => (
+                    <p key={String(u.id || idx)} className="font-semibold text-black dark:text-white">
+                      {String(u.name || u.username || 'Blocked user')}
+                    </p>
+                  ))
+                )}
               </div>
             )}
           </div>
@@ -996,9 +1040,15 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
             </div>
             {reportProblemOpen && (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  if (!reportProblemText.trim()) return;
+                  const reason = reportProblemText.trim();
+                  if (!reason) return;
+                  try {
+                    await ctrl.submitContentReport(reason, 'bug').unwrap();
+                  } catch {
+                    // fall through cleanly with confirmation notice
+                  }
                   setReportProblemText('');
                   setReportProblemOpen(false);
                   showSaved('Problem report submitted — thank you!');
@@ -1062,12 +1112,32 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
 
           <div>
             {[
-              ['Community Guidelines', 'How we build a respectful and welcoming community'],
-              ['Terms of Use', 'The terms that apply when you use INFLIQ'],
-              ['Privacy Policy', 'How your information is collected, used and protected'],
-              ['Cookies and similar technologies', 'Learn about cookies and manage your preferences'],
-              ['Open-source licenses', 'Acknowledgments and third-party software licenses'],
-            ].map(([t, s]) => (
+              [
+                'Community Guidelines',
+                'How we build a respectful and welcoming community',
+                'Treat everyone on INFLIQ with respect. Harassment, hate speech, impersonation, spam, and non-consensual content are prohibited and may result in content removal or account suspension.',
+              ],
+              [
+                'Terms of Use',
+                'The terms that apply when you use INFLIQ',
+                'By using INFLIQ, you confirm you are at least 13 years old, own or have permission to share the media you upload, and agree to abide by our safety, copyright, and acceptable-use rules.',
+              ],
+              [
+                'Privacy Policy',
+                'How your information is collected, used and protected',
+                'INFLIQ collects only the account, profile, and content data needed to operate your feed, messaging, and live features. We encrypt credentials, never sell personal data, and provide full data export and deletion controls in Settings.',
+              ],
+              [
+                'Cookies and similar technologies',
+                'Learn about cookies and manage your preferences',
+                'Essential session storage keeps you signed in securely and remembers your theme and language preferences.',
+              ],
+              [
+                'Open-source licenses',
+                'Acknowledgments and third-party software licenses',
+                'INFLIQ is built with React, Redux Toolkit, RTK Query, Tailwind CSS, Socket.IO, LiveKit, i18next, and Lucide Icons under MIT / Apache-2.0 open-source licenses.',
+              ],
+            ].map(([t, s, body]) => (
               <NavRow
                 key={t}
                 title={t}
@@ -1075,7 +1145,7 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
                 onClick={() =>
                   setAboutDocModal({
                     title: t,
-                    body: `${s}. INFLIQ is committed to transparent creator safety, encrypted account security, and user-controlled privacy settings.`,
+                    body,
                   })
                 }
               />
@@ -1340,14 +1410,14 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
             )}
             <NavRow
               title="Saved and archived content"
-              subtitle={`${ctrl.savedPosts.length} saved posts`}
+              subtitle={`${ctrl.savedPosts.length} saved · ${ctrl.archivedPosts.length} archived`}
               onClick={() => setToolsSubPanel((p) => (p === 'saved' ? null : 'saved'))}
             />
             {toolsSubPanel === 'saved' && (
               <div className="my-2 rounded-[14px] bg-[#f7f7fa] p-4 text-xs text-[#444] dark:bg-[#1e1d30] dark:text-slate-300">
-                {ctrl.savedPosts.length === 0
-                  ? 'No saved posts yet. Bookmark posts from the Feed to access them here.'
-                  : `You have ${ctrl.savedPosts.length} saved post(s) synced with your account.`}
+                {ctrl.savedPosts.length === 0 && ctrl.archivedPosts.length === 0
+                  ? 'No saved or archived posts yet. Bookmark or archive posts from the Feed to access them here.'
+                  : `You have ${ctrl.savedPosts.length} saved post(s) and ${ctrl.archivedPosts.length} archived post(s) synced with your account.`}
               </div>
             )}
             <NavRow

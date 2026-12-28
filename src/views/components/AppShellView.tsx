@@ -149,6 +149,16 @@ export function AppShellView({
               placeholder={isVisionMode ? 'Search videos, creators and more' : 'Search'}
               className="w-full bg-transparent text-[14px] font-light text-black outline-none placeholder:text-[#787878] dark:text-slate-100 dark:placeholder:text-slate-400"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => onSearchChange('')}
+                aria-label="Clear search"
+                className="text-xs font-semibold text-slate-400 hover:text-black dark:hover:text-white cursor-pointer"
+              >
+                ×
+              </button>
+            )}
             {isVisionMode && (
               <FigmaIcon
                 src={FIGMA_ICONS.filterLines}
@@ -209,7 +219,14 @@ export function AppShellView({
           )}
 
           {showUserMenu && (
-            <UserDropdownMenu onOpenSettings={onOpenSettings} onSignOut={onSignOut} />
+            <UserDropdownMenu
+              onOpenProfile={() => {
+                onCloseMenus();
+                onNavigate(ROUTES.PROFILE);
+              }}
+              onOpenSettings={onOpenSettings}
+              onSignOut={onSignOut}
+            />
           )}
         </div>
       </header>

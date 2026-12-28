@@ -5,6 +5,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type {
   BuzzItem,
+  FeedComment,
   FeedPost,
   FollowRequest,
   PopularProfile,
@@ -22,6 +23,12 @@ export interface FeedSliceState {
   activeExtraPost: FeedPost | null;
   commentInput: string;
   mobileFeedMode: 'cards' | 'carousel';
+  likedOverrides: Record<string, boolean>;
+  deletedPostIds: Record<string, boolean>;
+  followedOverrides: Record<string, boolean>;
+  acceptedRequestIds: Record<string, boolean>;
+  declinedRequestIds: Record<string, boolean>;
+  extraCommentsByPostId: Record<string, FeedComment[]>;
 }
 
 const initialState: FeedSliceState = {
@@ -35,6 +42,12 @@ const initialState: FeedSliceState = {
   activeExtraPost: null,
   commentInput: '',
   mobileFeedMode: 'cards',
+  likedOverrides: {},
+  deletedPostIds: {},
+  followedOverrides: {},
+  acceptedRequestIds: {},
+  declinedRequestIds: {},
+  extraCommentsByPostId: {},
 };
 
 const feedSlice = createSlice({
@@ -65,20 +78,34 @@ const feedSlice = createSlice({
     setMobileFeedMode(state, action: PayloadAction<'cards' | 'carousel'>) {
       state.mobileFeedMode = action.payload;
     },
-    toggleLikePost(state, action: PayloadAction<string>) {
-      const postId = action.payload;
+    toggleLikePost(
+      state,
+      action: PayloadAction<string | { postId: string; wasLiked?: boolean }>
+    ) {
+      const postId = typeof action.payload === 'string' ? action.payload : action.payload.postId;
+      const inLocalPosts = state.posts.some((p) => p.id === postId);
+      const localPost = state.posts.find((p) => p.id === postId);
+      const currentLiked =
+        state.likedOverrides[postId] ??
+        (inLocalPosts
+          ? Boolean(localPost?.liked)
+          : typeof action.payload === 'string'
+            ? false
+            : Boolean(action.payload.wasLiked));
+      const nextLiked = !currentLiked;
+      state.likedOverrides[postId] = nextLiked;
       state.posts = state.posts.map((p) =>
         p.id === postId
-          ? { ...p, liked: !p.liked, likes: p.liked ? p.likes - 1 : p.likes + 1 }
+          ? { ...p, liked: nextLiked, likes: nextLiked ? p.likes + 1 : Math.max(0, p.likes - 1) }
           : p
       );
       if (state.activeExtraPost && state.activeExtraPost.id === postId) {
         state.activeExtraPost = {
           ...state.activeExtraPost,
-          liked: !state.activeExtraPost.liked,
-          likes: state.activeExtraPost.liked
-            ? state.activeExtraPost.likes - 1
-            : state.activeExtraPost.likes + 1,
+          liked: nextLiked,
+          likes: nextLiked
+            ? state.activeExtraPost.likes + 1
+            : Math.max(0, state.activeExtraPost.likes - 1),
         };
       }
     },
@@ -97,6 +124,8 @@ const feedSlice = createSlice({
         likes: 0,
         replies: 0,
       };
+      const existingExtra = state.extraCommentsByPostId[action.payload.postId] || [];
+      state.extraCommentsByPostId[action.payload.postId] = [newComment, ...existingExtra];
       state.posts = state.posts.map((p) =>
         p.id === action.payload.postId
           ? {
@@ -116,23 +145,51 @@ const feedSlice = createSlice({
       state.commentInput = '';
     },
     acceptRequest(state, action: PayloadAction<string>) {
+      state.acceptedRequestIds[action.payload] = true;
       state.requests = state.requests.map((r) =>
         r.id === action.payload ? { ...r, status: 'accepted', accepted: true } : r
       );
     },
     declineRequest(state, action: PayloadAction<string>) {
+      state.declinedRequestIds[action.payload] = true;
       state.requests = state.requests.filter((r) => r.id !== action.payload);
     },
-    toggleFollowProfile(state, action: PayloadAction<string>) {
+    toggleFollowProfile(
+      state,
+      action: PayloadAction<string | { profileId: string; wasFollowing?: boolean }>
+    ) {
+      const profileId =
+        typeof action.payload === 'string' ? action.payload : action.payload.profileId;
+      const localProf = state.popularProfiles.find((p) => p.id === profileId);
+      const currentFollowing =
+        state.followedOverrides[profileId] ??
+        (localProf
+          ? Boolean(localProf.following)
+          : typeof action.payload === 'string'
+            ? false
+            : Boolean(action.payload.wasFollowing));
+      const nextFollowing = !currentFollowing;
+      state.followedOverrides[profileId] = nextFollowing;
       state.popularProfiles = state.popularProfiles.map((p) =>
-        p.id === action.payload ? { ...p, following: !p.following } : p
+        p.id === profileId ? { ...p, following: nextFollowing } : p
       );
     },
     prependPost(state, action: PayloadAction<FeedPost>) {
-      state.posts.unshift(action.payload);
+      if (!state.posts.some((p) => p.id === action.payload.id)) {
+        state.posts.unshift(action.payload);
+      }
+    },
+    removePostById(state, action: PayloadAction<string>) {
+      state.deletedPostIds[action.payload] = true;
+      state.posts = state.posts.filter((p) => p.id !== action.payload);
     },
     prependStory(state, action: PayloadAction<StoryItem>) {
-      state.stories.unshift(action.payload);
+      if (!state.stories.some((s) => s.id === action.payload.id)) {
+        state.stories.unshift(action.payload);
+      }
+    },
+    removeStoryById(state, action: PayloadAction<string>) {
+      state.stories = state.stories.filter((s) => s.id !== action.payload);
     },
   },
 });
@@ -148,7 +205,9 @@ export const {
   declineRequest,
   toggleFollowProfile,
   prependPost,
+  removePostById,
   prependStory,
+  removeStoryById,
 } = feedSlice.actions;
 
 export default feedSlice.reducer;

@@ -2,15 +2,18 @@
  * @module views/feed/StoryViewerModal.tsx
  * Feed, stories, and buzz view component (StoryViewerModal).
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Stories from 'react-insta-stories';
 import { motion } from 'framer-motion';
 import { useSwipeable } from 'react-swipeable';
 import { formatDistanceToNow } from 'date-fns';
-import { X, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { X, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import logoBlack from '../../assets/logo-black.svg';
 import { FIGMA_ICONS } from '../../models/MediaModel';
-import { useAppSelector } from '../../store/hooks';
+import { useDeleteFeedPostMutation } from '../../services/infliqApi';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { removeStoryById } from '../../store/slices/feedSlice';
 import type { StoryItem } from '../../types';
 import { FigmaIcon } from '../components/FigmaIcon';
 import { VerifiedBadge } from '../components/VerifiedBadge';
@@ -30,13 +33,38 @@ export function StoryViewerModal({
   onClose,
   onOpenCreateStory,
 }: StoryViewerModalProps) {
+  const dispatch = useAppDispatch();
   const authUser = useAppSelector((s) => s.auth.user);
+  const [deleteStory] = useDeleteFeedPostMutation();
   const [openedAt] = useState(() => Date.now());
   const [autoPlayStories, setAutoPlayStories] = useState(false);
+  const [slideIndex, setSlideIndex] = useState(0);
   const safeIndex = activeIndex ?? 0;
+  const activeStory = stories[safeIndex] || stories[0];
+  const slideCount = activeStory?.slides?.length || 1;
 
-  const prev = () => onSelectIndex((safeIndex - 1 + stories.length) % stories.length);
-  const next = () => onSelectIndex((safeIndex + 1) % stories.length);
+  const prev = useCallback(() => {
+    if (slideIndex > 0) {
+      setSlideIndex((i) => i - 1);
+      return;
+    }
+    setSlideIndex(0);
+    if (stories.length > 1) {
+      onSelectIndex((safeIndex - 1 + stories.length) % stories.length);
+    }
+  }, [onSelectIndex, safeIndex, slideIndex, stories.length]);
+
+  const next = useCallback(() => {
+    if (slideIndex < slideCount - 1) {
+      setSlideIndex((i) => i + 1);
+      return;
+    }
+    setSlideIndex(0);
+    if (stories.length > 1) {
+      onSelectIndex((safeIndex + 1) % stories.length);
+    }
+  }, [onSelectIndex, safeIndex, slideCount, slideIndex, stories.length]);
+
   const swipeHandlers = useSwipeable({
     onSwipedLeft: next,
     onSwipedRight: prev,
@@ -45,32 +73,59 @@ export function StoryViewerModal({
 
   useEffect(() => {
     if (activeIndex === null || activeIndex === undefined) return;
-    const goPrev = () => onSelectIndex((activeIndex - 1 + stories.length) % stories.length);
-    const goNext = () => onSelectIndex((activeIndex + 1) % stories.length);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowLeft') goPrev();
-      if (e.key === 'ArrowRight') goNext();
+      if (e.key === 'ArrowLeft') prev();
+      if (e.key === 'ArrowRight') next();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activeIndex, stories.length, onSelectIndex, onClose]);
+  }, [activeIndex, next, onClose, prev]);
 
   if (activeIndex === null || activeIndex === undefined) return null;
   const current = stories[activeIndex] || stories[0];
   const syncedAgo = formatDistanceToNow(openedAt, { addSuffix: true });
+  const isOwnStory =
+    Boolean(authUser?.id && current.authorId === authUser.id) ||
+    current.name === authUser?.name ||
+    current.name === authUser?.username;
+
+  const handleDeleteCurrentStory = async () => {
+    const targetId = current.slides?.[0]?.id || current.id;
+    try {
+      await deleteStory({ postId: targetId }).unwrap();
+    } catch {
+      // remove locally
+    }
+    dispatch(removeStoryById(targetId));
+    toast.success('Story deleted');
+    onClose();
+  };
 
   return (
     <div className="animate-[infliq-fade-in_0.18s_ease-out] fixed inset-0 z-50 flex flex-col md:flex-row bg-[#f7f7f7] dark:bg-[#0c0a1d]">
-      {/* Close Button */}
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Close story viewer"
-        className="absolute top-6 left-6 z-20 inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-black shadow-md transition hover:scale-105 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
-      >
-        <X className="h-5 w-5" />
-      </button>
+      {/* Close & Delete Buttons */}
+      <div className="absolute top-6 left-6 z-20 flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close story viewer"
+          className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-black shadow-md transition hover:scale-105 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+        >
+          <X className="h-5 w-5" />
+        </button>
+        {isOwnStory && (
+          <button
+            type="button"
+            onClick={handleDeleteCurrentStory}
+            aria-label="Delete story"
+            title="Delete story"
+            className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-[#e11d48] shadow-md transition hover:scale-105 dark:bg-[#1e1d30] cursor-pointer"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        )}
+      </div>
 
       {/* Top Right Bell + Avatar Chrome matching Figma */}
       <div className="hidden md:flex absolute top-6 right-8 z-20 items-center gap-3">
@@ -124,20 +179,36 @@ export function StoryViewerModal({
             </div>
           </div>
 
-          {autoPlayStories ? (
+          {autoPlayStories || (current.slides && current.slides.length > 1) ? (
             <div className="h-full w-full overflow-hidden rounded-[28px] border-[4px] border-white shadow-xl dark:border-[#1e1d30]">
               <Stories
-                stories={stories.slice(safeIndex).map((s) => ({
-                  url: s.image,
-                  header: {
-                    heading: s.name,
-                    subheading: s.location,
-                    profileImage: s.avatar,
-                  },
-                }))}
+                key={`${current.id}-${slideIndex}`}
+                currentIndex={Math.min(slideIndex, Math.max(0, (current.slides?.length || 1) - 1))}
+                stories={
+                  current.slides && current.slides.length > 1
+                    ? current.slides.map((slide) => ({
+                        url: slide.image,
+                        header: {
+                          heading: current.name,
+                          subheading: `${slide.location} · ${slide.time}`,
+                          profileImage: current.avatar,
+                        },
+                      }))
+                    : stories.slice(safeIndex).map((s) => ({
+                        url: s.image,
+                        header: {
+                          heading: s.name,
+                          subheading: s.location,
+                          profileImage: s.avatar,
+                        },
+                      }))
+                }
                 defaultInterval={4500}
                 width="100%"
                 height="100%"
+                onStoryEnd={() => {
+                  if (slideIndex < slideCount - 1) setSlideIndex((i) => i + 1);
+                }}
                 onAllStoriesEnd={next}
               />
             </div>

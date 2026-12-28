@@ -12,7 +12,7 @@ import {
   useShareExplorePostMutation,
 } from '../services/infliqApi';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { appendChatMessage } from '../store/slices/messagingSlice';
+import { appendChatMessage, ensureChatThread } from '../store/slices/messagingSlice';
 import {
   markShareSent,
   setActiveTab,
@@ -193,6 +193,11 @@ export function useExploreController() {
           chats[0];
         if (matchedChat) {
           dispatch(appendChatMessage({ chatId: matchedChat.id, text: shareText }));
+        } else if (friend) {
+          dispatch(
+            ensureChatThread({ id: friend.id, name: friend.name, avatar: friend.avatar })
+          );
+          dispatch(appendChatMessage({ chatId: friend.id, text: shareText }));
         }
       });
       void sharePostMutation({

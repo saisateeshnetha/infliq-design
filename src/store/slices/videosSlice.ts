@@ -79,8 +79,16 @@ const videosSlice = createSlice({
       state.autoplay = !state.autoplay;
     },
     prependShort(state, action: PayloadAction<ShortItem>) {
-      state.shorts.unshift(action.payload);
-      state.currentShortIndex = 0;
+      if (!state.shorts.some((s) => s.id === action.payload.id)) {
+        state.shorts.unshift(action.payload);
+        state.currentShortIndex = 0;
+      }
+    },
+    removeShortById(state, action: PayloadAction<string>) {
+      state.shorts = state.shorts.filter((s) => s.id !== action.payload);
+      if (state.currentShortIndex >= state.shorts.length) {
+        state.currentShortIndex = 0;
+      }
     },
   },
 });
@@ -97,6 +105,7 @@ export const {
   toggleSaveVideo,
   toggleAutoplay,
   prependShort,
+  removeShortById,
 } = videosSlice.actions;
 
 export default videosSlice.reducer;

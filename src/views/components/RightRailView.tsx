@@ -28,8 +28,9 @@ interface RightRailViewProps {
   onAcceptRequest: (id: string) => void;
   onDeclineRequest: (id: string) => void;
   onToggleFollow: (id: string) => void;
-  onOpenProfile?: (userId: string) => void;
+  onOpenProfile?: (userId: string, username?: string) => void;
   onViewAllRequests: () => void;
+  onViewAllProfiles?: () => void;
 }
 
 export function RightRailView({
@@ -40,6 +41,7 @@ export function RightRailView({
   onToggleFollow,
   onOpenProfile,
   onViewAllRequests,
+  onViewAllProfiles,
 }: RightRailViewProps) {
   const pendingCount = requests.filter((r) => !r.accepted && r.status !== 'accepted').length;
   const visibleRequests = requests.slice(0, 3);
@@ -58,7 +60,11 @@ export function RightRailView({
         <div className="space-y-3.5">
           {visibleRequests.map((req) => (
             <div key={req.id} className="flex items-center justify-between gap-2.5">
-              <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => onOpenProfile?.(req.userId || req.id, req.name)}
+                className="flex min-w-0 items-center gap-2.5 text-left hover:opacity-80 cursor-pointer"
+              >
                 <img
                   src={req.avatar || logoBlack}
                   alt={req.name}
@@ -68,7 +74,7 @@ export function RightRailView({
                   <span className="font-semibold text-black dark:text-white">{req.name}</span>{' '}
                   {req.action}
                 </p>
-              </div>
+              </button>
 
               {req.status === 'accepted' || req.accepted ? (
                 <ConfettiAcceptedBadge />
@@ -116,7 +122,7 @@ export function RightRailView({
             <div key={prof.id} className="flex items-center justify-between gap-2.5">
               <button
                 type="button"
-                onClick={() => onOpenProfile?.(prof.id)}
+                onClick={() => onOpenProfile?.(prof.id, prof.name)}
                 className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer hover:opacity-80"
               >
                 <img
@@ -150,7 +156,7 @@ export function RightRailView({
         </div>
         <button
           type="button"
-          onClick={onViewAllRequests}
+          onClick={onViewAllProfiles || onViewAllRequests}
           className="mt-3.5 w-full text-center text-[12.5px] font-semibold text-[#1f1f1f] transition hover:text-[#5f03ff] dark:text-slate-200 dark:hover:text-[#a78bfa] cursor-pointer"
         >
           View all

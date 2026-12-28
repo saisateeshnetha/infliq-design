@@ -82,7 +82,7 @@ export function loadPersistedSession(): AuthSession & { expiresAt?: number | nul
         refreshToken: null,
         user: null,
         isAuthenticated: false,
-        rememberMe: true,
+        rememberMe: false,
         expiresAt: null,
       };
     }
@@ -107,7 +107,7 @@ export function loadPersistedSession(): AuthSession & { expiresAt?: number | nul
     refreshToken: null,
     user: null,
     isAuthenticated: false,
-    rememberMe: true,
+    rememberMe: false,
     expiresAt: null,
   };
 }

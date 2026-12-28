@@ -9,6 +9,7 @@ import { Provider } from 'react-redux';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import './lib/i18n';
+import { initFirebase } from './lib/firebase';
 import { queryClient } from './lib/queryClient';
 import { initTelemetry, Sentry } from './lib/sentry';
 import { AppErrorBoundary } from './views/components/common/ErrorBoundary';
@@ -17,6 +18,7 @@ import './index.css';
 import App from './App';
 
 initTelemetry();
+initFirebase();
 
 if (typeof window !== 'undefined') {
   window.addEventListener('unhandledrejection', (event) => {

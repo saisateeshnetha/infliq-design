@@ -72,6 +72,9 @@ interface CommunityDirectoryViewProps {
   isDark?: boolean;
   onToggleTheme?: () => void;
   onOpenNotifications?: () => void;
+  onOpenMyProfile?: () => void;
+  onOpenProfile?: (userId: string, username?: string) => void;
+  suggestedProfiles?: Array<{ id: string; name: string; avatar?: string }>;
 }
 
 export function CommunityDirectoryView({
@@ -79,6 +82,9 @@ export function CommunityDirectoryView({
   isDark = false,
   onToggleTheme,
   onOpenNotifications,
+  onOpenMyProfile,
+  onOpenProfile,
+  suggestedProfiles = [],
 }: CommunityDirectoryViewProps) {
   const authUser = useAppSelector((s) => s.auth.user);
   const regions = ['San Francisco Bay Area', 'INDIA', 'USA', 'UK', 'AUS', 'CHINA', 'JAPAN'];
@@ -157,11 +163,18 @@ export function CommunityDirectoryView({
             <FigmaIcon src={FIGMA_ICONS.notifBell} mode="mask" className="h-[19px] w-[17px]" />
             <span className="absolute top-[8px] right-[9px] h-2 w-2 rounded-full bg-[#ff049f]" />
           </button>
-          <img
-            src={authUser?.avatar || logoSpark}
-            alt={authUser?.name || authUser?.username || 'Profile'}
-            className="h-[40px] w-[40px] rounded-full object-cover bg-[#f2eefd]"
-          />
+          <button
+            type="button"
+            onClick={onOpenMyProfile}
+            aria-label="Open profile"
+            className="h-[40px] w-[40px] overflow-hidden rounded-full bg-[#f2eefd] ring-2 ring-transparent transition hover:ring-[#5f03ff] cursor-pointer"
+          >
+            <img
+              src={authUser?.avatar || logoSpark}
+              alt={authUser?.name || authUser?.username || 'Profile'}
+              className="h-full w-full object-cover"
+            />
+          </button>
         </div>
       </header>
 
@@ -207,14 +220,24 @@ export function CommunityDirectoryView({
 
                 <div className="flex shrink-0 flex-col items-end gap-2">
                   <div className="flex items-center -space-x-2">
-                    {c.members.map((m, idx) => (
-                      <img
-                        key={idx}
-                        src={m || logoSpark}
-                        alt=""
-                        className="h-6 w-6 rounded-full border border-white object-cover dark:border-[#1e1d30]"
-                      />
-                    ))}
+                    {c.members.map((m, idx) => {
+                      const matched = suggestedProfiles[idx % Math.max(1, suggestedProfiles.length)];
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => matched && onOpenProfile?.(matched.id, matched.name)}
+                          aria-label={matched ? `View ${matched.name}` : 'View member profile'}
+                          className="rounded-full transition hover:scale-110 hover:z-10 cursor-pointer"
+                        >
+                          <img
+                            src={m || logoSpark}
+                            alt={matched?.name || ''}
+                            className="h-6 w-6 rounded-full border border-white object-cover dark:border-[#1e1d30]"
+                          />
+                        </button>
+                      );
+                    })}
                     <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white bg-[#eef0ff] text-[9px] font-bold text-[#5f03ff] dark:border-[#1e1d30]">
                       {c.extraCount}
                     </span>

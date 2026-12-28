@@ -31,6 +31,17 @@ export const infliqApi = baseApi.injectEndpoints({
         body,
       }),
     }),
+    verifyFirebasePhone: builder.mutation<
+      LoginResponse,
+      { idToken: string; username?: string; name?: string }
+    >({
+      query: (body) => ({
+        url: API_ENDPOINTS.AUTH.FIREBASE_VERIFY_PHONE,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Auth', 'Profile'],
+    }),
     login: builder.mutation<LoginResponse, LoginRequest>({
       query: (credentials) => ({
         url: API_ENDPOINTS.AUTH.LOGIN,
@@ -453,12 +464,47 @@ export const infliqApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Profile', 'Auth'],
     }),
+    getPostLikes: builder.query<{ success?: boolean; likes?: unknown[] }, string>({
+      query: (postId) => API_ENDPOINTS.ENGAGEMENT.LIKES(postId),
+      providesTags: ['Feed'],
+    }),
+    getPostMetrics: builder.query<{ success?: boolean; metrics?: Record<string, unknown> }, void>({
+      query: () => API_ENDPOINTS.ENGAGEMENT.METRICS,
+      providesTags: ['Feed'],
+    }),
+    submitContentReport: builder.mutation<unknown, { targetType: string; targetId?: string; reason: string }>({
+      query: (body) => ({
+        url: API_ENDPOINTS.ENGAGEMENT.REPORTS,
+        method: 'POST',
+        body,
+      }),
+    }),
+    getOutgoingRequests: builder.query<{ success?: boolean; requests?: unknown[] }, void>({
+      query: () => API_ENDPOINTS.SOCIAL.REQUESTS_OUTGOING,
+      providesTags: ['Notifications', 'Profile'],
+    }),
+    sendFollowRequest: builder.mutation<unknown, string>({
+      query: (targetUserId) => ({
+        url: API_ENDPOINTS.SOCIAL.REQUEST_SEND(targetUserId),
+        method: 'POST',
+      }),
+      invalidatesTags: ['Notifications', 'Profile'],
+    }),
+    getBlockedUsers: builder.query<{ success?: boolean; blocked?: unknown[] }, void>({
+      query: () => API_ENDPOINTS.SOCIAL.BLOCKED,
+      providesTags: ['Profile'],
+    }),
+    getMutedUsers: builder.query<{ success?: boolean; muted?: unknown[] }, void>({
+      query: () => API_ENDPOINTS.SOCIAL.MUTED,
+      providesTags: ['Profile'],
+    }),
   }),
 });
 
 export const {
   useSendOtpMutation,
   useVerifyOtpMutation,
+  useVerifyFirebasePhoneMutation,
   useLoginMutation,
   useRegisterMutation,
   useForgotPasswordMutation,
@@ -513,6 +559,13 @@ export const {
   useGetAuthSessionsQuery,
   useRevokeSessionMutation,
   useRevokeAllOtherSessionsMutation,
+  useGetPostLikesQuery,
+  useGetPostMetricsQuery,
+  useSubmitContentReportMutation,
+  useGetOutgoingRequestsQuery,
+  useSendFollowRequestMutation,
+  useGetBlockedUsersQuery,
+  useGetMutedUsersQuery,
   useGetSocialPrivacyQuery,
   useUpdateSocialPrivacyMutation,
   useGetVerificationStatusQuery,

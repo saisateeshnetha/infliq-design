@@ -8,6 +8,7 @@ import {
   useGetGlobalPulseFeedQuery,
   useGetHomeFeedQuery,
   useGetIncomingRequestsQuery,
+  useGetFollowingListQuery,
   useGetStoriesQuery,
   useRespondNotificationMutation,
   useSyncFeedCommentMutation,
@@ -86,12 +87,21 @@ export function useFeedController() {
     activeExtraPost,
     commentInput,
     mobileFeedMode,
+    likedOverrides,
+    deletedPostIds,
+    followedOverrides,
+    acceptedRequestIds,
+    declinedRequestIds,
+    extraCommentsByPostId,
   } = useAppSelector((s) => s.feed);
 
   const { data: homeFeedData } = useGetHomeFeedQuery(undefined, { skip: !isAuthenticated });
   const { data: storiesData } = useGetStoriesQuery(undefined, { skip: !isAuthenticated });
   const { data: incomingReqData } = useGetIncomingRequestsQuery(undefined, { skip: !isAuthenticated });
   const { data: globalPulseData } = useGetGlobalPulseFeedQuery(undefined, { skip: !isAuthenticated });
+  const { data: followingData } = useGetFollowingListQuery(authUser?.id || '', {
+    skip: !isAuthenticated || !authUser?.id,
+  });
 
   const [syncFeedLike] = useSyncFeedLikeMutation();
   const [syncFeedComment] = useSyncFeedCommentMutation();
@@ -100,11 +110,29 @@ export function useFeedController() {
 
   const mergedPosts = useMemo(() => {
     const apiPosts = Array.isArray(homeFeedData?.posts)
-      ? (homeFeedData.posts as Array<Record<string, unknown>>).map(mapApiPost).filter((p) => p.id)
+      ? (homeFeedData.posts as Array<Record<string, unknown>>)
+          .filter((raw) => String(raw.type || '').toLowerCase() !== 'story')
+          .map(mapApiPost)
+          .filter((p) => p.id)
       : [];
     const seen = new Set(apiPosts.map((p) => p.id));
-    return [...apiPosts, ...posts.filter((p) => !seen.has(p.id))];
-  }, [homeFeedData, posts]);
+    const combined = [...apiPosts, ...posts.filter((p) => !seen.has(p.id))];
+    return combined
+      .filter((p) => !deletedPostIds[p.id])
+      .map((p) => {
+        const hasLikeOverride = p.id in likedOverrides;
+        const nextLiked = hasLikeOverride ? Boolean(likedOverrides[p.id]) : p.liked;
+        const likeDelta = hasLikeOverride && nextLiked !== p.liked ? (nextLiked ? 1 : -1) : 0;
+        const extraComments = extraCommentsByPostId[p.id] || [];
+        return {
+          ...p,
+          liked: nextLiked,
+          likes: Math.max(0, p.likes + likeDelta),
+          commentsCount: p.commentsCount + extraComments.length,
+          comments: [...extraComments, ...(p.comments || [])],
+        };
+      });
+  }, [deletedPostIds, extraCommentsByPostId, homeFeedData, likedOverrides, posts]);
 
   const mergedStories = useMemo(() => {
     const apiStories = Array.isArray(storiesData?.stories)
@@ -113,10 +141,11 @@ export function useFeedController() {
           const media = Array.isArray(s.media) ? (s.media as Array<Record<string, unknown>>) : [];
           return {
             id: String(s.id || ''),
+            authorId: String(authorObj.id || s.authorId || ''),
             name: String(authorObj.name || authorObj.username || 'Story'),
             location: String(s.location || 'Live'),
             count: '1 New',
-            time: 'Just now',
+            time: s.createdAt ? new Date(String(s.createdAt)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now',
             image: resolveMediaUrl(
               String(
                 media[0]?.cdn_url ||
@@ -135,7 +164,34 @@ export function useFeedController() {
         })
       : [];
     const seen = new Set(apiStories.map((s) => s.id));
-    return [...apiStories, ...stories.filter((s) => !seen.has(s.id))];
+    const combined = [...apiStories, ...stories.filter((s) => !seen.has(s.id))];
+
+    // Group multiple stories from the same user into a single story tab/bubble
+    const groupedMap = new Map<string, StoryItem>();
+    for (const st of combined) {
+      const groupKey = (st.authorId || st.name).trim().toLowerCase();
+      const slide = {
+        id: st.id,
+        image: st.image,
+        time: st.time,
+        location: st.location,
+      };
+      const existing = groupedMap.get(groupKey);
+      if (!existing) {
+        groupedMap.set(groupKey, {
+          ...st,
+          slides: [slide],
+        });
+      } else {
+        const nextSlides = [...(existing.slides ?? []), slide];
+        groupedMap.set(groupKey, {
+          ...existing,
+          count: `${nextSlides.length} New`,
+          slides: nextSlides,
+        });
+      }
+    }
+    return Array.from(groupedMap.values());
   }, [stories, storiesData]);
 
   const mergedRequests = useMemo(() => {
@@ -144,6 +200,7 @@ export function useFeedController() {
           const fromUser = (r.fromUser as Record<string, unknown> | undefined) ?? r;
           return {
             id: String(r.id || r.requestId || ''),
+            userId: String(fromUser.id || r.fromUserId || ''),
             name: String(fromUser.name || fromUser.username || 'User'),
             avatar: resolveMediaUrl(String(fromUser.avatar || ''), true),
             subtitle: 'Requested to follow you',
@@ -152,8 +209,12 @@ export function useFeedController() {
         })
       : [];
     const seen = new Set(apiReqs.map((r) => r.id));
-    return [...apiReqs, ...requests.filter((r) => !seen.has(r.id))];
-  }, [incomingReqData, requests]);
+    return [...apiReqs, ...requests.filter((r) => !seen.has(r.id))]
+      .filter((r) => !declinedRequestIds[r.id])
+      .map((r) =>
+        acceptedRequestIds[r.id] ? { ...r, status: 'accepted', accepted: true } : r
+      );
+  }, [acceptedRequestIds, declinedRequestIds, incomingReqData, requests]);
 
   const mergedBuzzItems = useMemo(() => {
     const pulsePosts = Array.isArray(globalPulseData?.posts)
@@ -187,7 +248,20 @@ export function useFeedController() {
   }, [buzzItems, globalPulseData]);
 
   const mergedPopularProfiles = useMemo(() => {
-    if (popularProfiles.length > 0) return popularProfiles;
+    const followingIds = new Set(
+      (Array.isArray(followingData?.following) ? followingData.following : []).map((u) =>
+        String((u as Record<string, unknown>).id || '')
+      )
+    );
+    if (popularProfiles.length > 0) {
+      return popularProfiles.map((p) => ({
+        ...p,
+        following:
+          p.id in followedOverrides
+            ? Boolean(followedOverrides[p.id])
+            : followingIds.has(p.id) || p.following,
+      }));
+    }
     const rawList = [
       ...(Array.isArray(homeFeedData?.posts) ? homeFeedData.posts : []),
       ...(Array.isArray(globalPulseData?.posts) ? globalPulseData.posts : []),
@@ -197,16 +271,18 @@ export function useFeedController() {
       const a = (p.author as Record<string, unknown> | undefined) ?? {};
       const id = String(a.id || p.authorId || '');
       if (!id || id === authUser?.id || byId.has(id)) continue;
+      const baseFollowing = followingIds.has(id) || Boolean(a.isFollowing ?? false);
       byId.set(id, {
         id,
         name: String(a.name || a.username || 'Creator'),
         avatar: resolveMediaUrl(String(a.avatar || ''), true),
+        verified: Boolean(a.isVerified ?? false),
         followers: String(a.followersCount ? `${a.followersCount} followers` : 'Creator'),
-        following: false,
+        following: id in followedOverrides ? Boolean(followedOverrides[id]) : baseFollowing,
       });
     }
     return Array.from(byId.values());
-  }, [authUser?.id, globalPulseData, homeFeedData, popularProfiles]);
+  }, [authUser?.id, followedOverrides, followingData, globalPulseData, homeFeedData, popularProfiles]);
 
   const activePostModal =
     activeExtraPost ??
@@ -215,8 +291,9 @@ export function useFeedController() {
   const handleToggleLike = useCallback(
     (postId: string) => {
       const target = mergedPosts.find((p) => p.id === postId);
-      dispatch(toggleLikePost(postId));
-      void syncFeedLike({ postId, unlike: Boolean(target?.liked) });
+      const wasLiked = Boolean(target?.liked);
+      dispatch(toggleLikePost({ postId, wasLiked }));
+      void syncFeedLike({ postId, unlike: wasLiked });
     },
     [dispatch, mergedPosts, syncFeedLike]
   );
@@ -241,8 +318,9 @@ export function useFeedController() {
   const handleToggleFollow = useCallback(
     (profileId: string) => {
       const target = mergedPopularProfiles.find((p) => p.id === profileId);
-      dispatch(toggleFollowProfile(profileId));
-      void syncFollowProfile({ profileId, unfollow: Boolean(target?.following) });
+      const wasFollowing = Boolean(target?.following);
+      dispatch(toggleFollowProfile({ profileId, wasFollowing }));
+      void syncFollowProfile({ profileId, unfollow: wasFollowing });
     },
     [dispatch, mergedPopularProfiles, syncFollowProfile]
   );

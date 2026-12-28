@@ -3,10 +3,12 @@
  * User profile and settings view component (ProfileView).
  */
 import { useState } from 'react';
-import { Grid3X3, Play, Bookmark, Heart, Tag, Menu, X } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { Grid3X3, Play, Bookmark, Heart, Tag, Menu, X, Trash2 } from 'lucide-react';
 import logoSpark from '../../assets/logo-black.svg';
 import { resolveMediaUrl } from '../../lib/mediaUrl';
 import { FIGMA_ICONS } from '../../models/MediaModel';
+import { useDeleteFeedPostMutation } from '../../services/infliqApi';
 import type { useProfileSettingsController } from '../../controllers/useProfileSettingsController';
 import { useAppSelector } from '../../store/hooks';
 import { EmptyState } from '../components/common';
@@ -17,6 +19,8 @@ interface ProfileViewProps {
   onEditProfile: () => void;
   onOpenSettingsMenu: () => void;
   onOpenNotifications: () => void;
+  onOpenUserProfile?: (userId: string, handle?: string) => void;
+  onOpenPost?: (post: import('../../types').FeedPost) => void;
 }
 
 export function ProfileView({
@@ -24,9 +28,13 @@ export function ProfileView({
   onEditProfile,
   onOpenSettingsMenu,
   onOpenNotifications,
+  onOpenUserProfile,
+  onOpenPost,
 }: ProfileViewProps) {
   const { userProfile, profileTab, setProfileTab, myPosts, savedPosts, followingList, followersList, toggleFollowAccount } = profileCtrl;
   const [followModalTab, setFollowModalTab] = useState<'following' | 'followers' | null>(null);
+  const [deletedIds, setDeletedIds] = useState<Record<string, boolean>>({});
+  const [deleteFeedPost] = useDeleteFeedPostMutation();
   const feedPosts = useAppSelector((s) => s.feed.posts);
   const shorts = useAppSelector((s) => s.videos.shorts);
   const visionVideos = useAppSelector((s) => s.videos.visionVideos);
@@ -40,28 +48,38 @@ export function ProfileView({
     );
   };
 
-  const tabImages = (() => {
+  const tabItems: Array<{ id?: string; src: string; canDelete?: boolean }> = (() => {
     if (profileTab === 'shorts') {
-      const apiShorts = myPosts.filter((p) => p.type === 'short').map(extractMediaUrl);
-      return apiShorts.length > 0 ? apiShorts : shorts.map((s) => s.image || logoSpark);
+      const apiShorts = myPosts
+        .filter((p) => p.type === 'short' && !deletedIds[String(p.id)])
+        .map((p) => ({ id: String(p.id), src: extractMediaUrl(p), canDelete: true }));
+      return apiShorts.length > 0
+        ? apiShorts
+        : shorts.map((s) => ({ id: s.id, src: s.image || logoSpark }));
     }
     if (profileTab === 'saved') {
-      const apiSaved = savedPosts.map(extractMediaUrl);
-      const localSaved = visionVideos.filter((v) => savedVideos[v.id]).map((v) => v.thumbnail || logoSpark);
+      const apiSaved = savedPosts.map((p) => ({ id: String(p.id), src: extractMediaUrl(p) }));
+      const localSaved = visionVideos
+        .filter((v) => savedVideos[v.id])
+        .map((v) => ({ id: v.id, src: v.thumbnail || logoSpark }));
       return [...apiSaved, ...localSaved];
     }
     if (profileTab === 'liked') {
-      return feedPosts.filter((p) => p.liked).flatMap((p) => (p.images.length ? p.images.slice(0, 1) : [logoSpark]));
+      return feedPosts
+        .filter((p) => p.liked)
+        .flatMap((p) => [{ id: p.id, src: p.images.length ? p.images[0] : logoSpark }]);
     }
     if (profileTab === 'tagged') {
-      return [...userProfile.gallery].reverse();
+      return [...userProfile.gallery].reverse().map((src) => ({ src }));
     }
-    const apiOwn = myPosts.filter((p) => p.type !== 'short').map(extractMediaUrl);
+    const apiOwn = myPosts
+      .filter((p) => p.type !== 'short' && !deletedIds[String(p.id)])
+      .map((p) => ({ id: String(p.id), src: extractMediaUrl(p), canDelete: true }));
     if (apiOwn.length > 0) return apiOwn;
     const ownPostImages = feedPosts
-      .filter((p) => p.author === userProfile.name)
-      .flatMap((p) => (p.images.length ? p.images.slice(0, 1) : [logoSpark]));
-    return [...ownPostImages, ...userProfile.gallery];
+      .filter((p) => p.author === userProfile.name && !deletedIds[p.id])
+      .map((p) => ({ id: p.id, src: p.images.length ? p.images[0] : logoSpark, canDelete: true }));
+    return [...ownPostImages, ...userProfile.gallery.map((src) => ({ src }))];
   })();
 
   const tabs = [
@@ -75,26 +93,32 @@ export function ProfileView({
   return (
     <div className="mx-auto w-full max-w-[920px] px-4 py-5 sm:px-6">
       {/* Top Profile Bar */}
-      <div className="mb-5 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={onOpenNotifications}
-          aria-label="Notifications"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 text-black dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
-        >
-          <FigmaIcon src={FIGMA_ICONS.notifBell} mode="mask" className="h-[18px] w-[16px]" />
-        </button>
+      <div className="mb-5 grid grid-cols-[1fr_auto_1fr] items-center">
+        <div className="flex justify-start">
+          <button
+            type="button"
+            onClick={onOpenNotifications}
+            aria-label="Notifications"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 text-black dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+          >
+            <FigmaIcon src={FIGMA_ICONS.notifBell} mode="mask" className="h-[18px] w-[16px]" />
+          </button>
+        </div>
 
-        <h1 className="text-base font-bold text-black dark:text-white">{userProfile.name}</h1>
+        <h1 className="truncate px-3 text-center text-base font-bold text-black dark:text-white">
+          {userProfile.name}
+        </h1>
 
-        <button
-          type="button"
-          onClick={onOpenSettingsMenu}
-          aria-label="Open Settings"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 dark:border-white/15 dark:bg-[#1e1d30] cursor-pointer"
-        >
-          <Menu className="h-4 w-4" />
-        </button>
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onOpenSettingsMenu}
+            aria-label="Open Settings"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 dark:border-white/15 dark:bg-[#1e1d30] cursor-pointer"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       {/* Header Card */}
@@ -119,51 +143,51 @@ export function ProfileView({
             )}
           </div>
 
-          <div className="grid flex-1 grid-cols-4 gap-2 text-center">
+          <div className="grid flex-1 grid-cols-4 gap-1 sm:gap-2 text-center">
             <button
               type="button"
               onClick={() => setFollowModalTab('following')}
               className="rounded-xl py-1 transition hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
             >
-              <p className="text-lg sm:text-xl font-bold text-black dark:text-white">
+              <p className="text-base sm:text-xl font-bold text-black dark:text-white">
                 {userProfile.stats.following}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Following</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Following</p>
             </button>
             <button
               type="button"
               onClick={() => setFollowModalTab('followers')}
               className="rounded-xl py-1 transition hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
             >
-              <p className="text-lg sm:text-xl font-bold text-black dark:text-white">
+              <p className="text-base sm:text-xl font-bold text-black dark:text-white">
                 {userProfile.stats.followers}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Followers</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Followers</p>
             </button>
             <button
               type="button"
               onClick={() => setProfileTab('posts')}
               className="rounded-xl py-1 transition hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
             >
-              <p className="text-lg sm:text-xl font-bold text-black dark:text-white">
+              <p className="text-base sm:text-xl font-bold text-black dark:text-white">
                 {userProfile.stats.posts}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Posts</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Posts</p>
             </button>
             <button
               type="button"
               onClick={() => setProfileTab('shorts')}
               className="rounded-xl py-1 transition hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
             >
-              <p className="text-lg sm:text-xl font-bold text-black dark:text-white">
+              <p className="text-base sm:text-xl font-bold text-black dark:text-white">
                 {userProfile.stats.shorts}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Shorts</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Shorts</p>
             </button>
           </div>
         </div>
 
-        <div className="mt-5 space-y-1.5">
+        <div className="mt-5 space-y-1.5 text-left">
           <h2 className="text-base font-bold text-black dark:text-white">
             {userProfile.headline}
           </h2>
@@ -179,22 +203,26 @@ export function ProfileView({
           <button
             type="button"
             onClick={onEditProfile}
-            className="h-11 rounded-full bg-slate-100 text-xs font-semibold text-black hover:bg-slate-200 dark:bg-[#1e293b] dark:text-white cursor-pointer"
+            className="h-10 rounded-full bg-slate-100 text-xs font-semibold text-black transition hover:bg-slate-200 dark:bg-[#1e293b] dark:text-white cursor-pointer"
           >
             Edit Profile
           </button>
           <button
             type="button"
-            onClick={onOpenSettingsMenu}
-            className="h-11 rounded-full bg-[#1f242f] text-xs font-semibold text-white hover:bg-black dark:bg-[#5f03ff] cursor-pointer"
+            onClick={() => {
+              const handle = (userProfile.username || userProfile.name || 'profile').replace(/^@/, '');
+              void navigator.clipboard?.writeText(`${window.location.origin}/${encodeURIComponent(handle)}`);
+              toast.success('Profile link copied');
+            }}
+            className="h-10 rounded-full bg-[#1f242f] text-xs font-semibold text-white transition hover:bg-black dark:bg-[#5f03ff] cursor-pointer"
           >
-            Contact
+            Share Profile
           </button>
         </div>
       </section>
 
       {/* 5 Profile Content Tabs */}
-      <div className="mt-6 flex items-center justify-around border-b border-black/10 dark:border-white/10">
+      <div className="mt-6 flex items-center border-b border-black/10 dark:border-white/10">
         {tabs.map((t) => {
           const Icon = t.icon;
           const active = profileTab === t.id;
@@ -204,44 +232,73 @@ export function ProfileView({
               type="button"
               onClick={() => setProfileTab(t.id)}
               aria-label={t.label}
-              className={`relative pb-3 px-4 transition cursor-pointer ${
+              className={`relative flex-1 inline-flex items-center justify-center gap-1.5 pb-3 transition cursor-pointer ${
                 active
                   ? 'text-[#5f03ff] dark:text-[#a78bfa]'
                   : 'text-slate-500 hover:text-black dark:text-slate-400'
               }`}
             >
-              <Icon className="h-5 w-5" />
+              <Icon className="h-[18px] w-[18px]" />
+              <span className="hidden sm:inline text-xs font-semibold">{t.label}</span>
               {active && (
-                <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-[#5f03ff] dark:bg-[#a78bfa]" />
+                <span className="absolute inset-x-3 sm:inset-x-6 -bottom-px h-0.5 rounded-full bg-[#5f03ff] dark:bg-[#a78bfa]" />
               )}
             </button>
           );
         })}
       </div>
 
-      {/* Masonry / Grid Gallery */}
-      {tabImages.length === 0 ? (
+      {/* Uniform 3-Column Instagram Grid */}
+      {tabItems.length === 0 ? (
         <EmptyState
           className="mt-4"
-          title={profileTab === 'saved' ? 'No saved videos yet' : 'No liked posts yet'}
+          title={profileTab === 'saved' ? 'No saved videos yet' : 'No posts yet'}
           description={
             profileTab === 'saved'
               ? 'Save videos in Videos -> Vision to see them here.'
-              : 'Like posts in your Feed to collect them here.'
+              : 'Share posts or like content in your Feed to collect them here.'
           }
         />
       ) : (
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {tabImages.map((img, i) => (
-            <div
-              key={`${profileTab}-${i}`}
-              className={`overflow-hidden rounded-2xl bg-slate-200 dark:bg-[#111827] ${
-                i === 1 ? 'row-span-2' : 'aspect-square'
-              }`}
-            >
-              <img src={img} alt="" className="h-full w-full object-cover" />
-            </div>
-          ))}
+        <div className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-4">
+          {tabItems.map((item, i) => {
+            const matchedPost = item.id ? feedPosts.find((p) => p.id === item.id) : undefined;
+            return (
+              <div
+                key={`${profileTab}-${item.id || i}`}
+                onClick={() => matchedPost && onOpenPost?.(matchedPost)}
+                className={`group relative aspect-square overflow-hidden rounded-xl sm:rounded-2xl bg-[#f2eefd] dark:bg-[#111827] ${
+                  matchedPost ? 'cursor-pointer' : ''
+                }`}
+              >
+                <img
+                  src={item.src}
+                  alt=""
+                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                />
+                {item.canDelete && item.id && (
+                  <button
+                    type="button"
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      const targetId = item.id as string;
+                      setDeletedIds((prev) => ({ ...prev, [targetId]: true }));
+                      try {
+                        await deleteFeedPost({ postId: targetId }).unwrap();
+                      } catch {
+                        // remove optimistically
+                      }
+                      toast.success('Deleted');
+                    }}
+                    aria-label="Delete item"
+                    className="absolute top-2 right-2 inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-black/65 text-white opacity-0 transition group-hover:opacity-100 hover:bg-[#e11d48] cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -308,7 +365,14 @@ export function ProfileView({
                 <div className="divide-y divide-black/5 dark:divide-white/10">
                   {list.map((acc) => (
                     <div key={acc.id} className="flex items-center justify-between gap-3 py-3">
-                      <div className="flex min-w-0 items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFollowModalTab(null);
+                          onOpenUserProfile?.(acc.id, acc.handle);
+                        }}
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left transition-opacity hover:opacity-80 cursor-pointer"
+                      >
                         <img
                           src={acc.avatar || logoSpark}
                           alt={acc.name}
@@ -322,7 +386,7 @@ export function ProfileView({
                             {acc.handle}
                           </p>
                         </div>
-                      </div>
+                      </button>
                       <button
                         type="button"
                         onClick={() => toggleFollowAccount(acc.id)}

@@ -3,11 +3,11 @@
  * Root application router, lazy module loading, global modal orchestration, and error boundary shell.
  */
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
 import { ROUTES } from './models/NavigationModel';
-import { ROUTE_PATHS } from './routes/routePaths';
+import { ROUTE_PATHS, getRouteForPath } from './routes/routePaths';
 import { PublicRoute } from './routes/PublicRoute';
 import { PrivateRoute } from './routes/PrivateRoute';
 import { PageLoader } from './routes/PageLoader';
@@ -99,6 +99,101 @@ const PublicProfileModal = lazyWithRetry(() =>
   import('./views/profile/PublicProfileModal').then((m) => ({ default: m.PublicProfileModal }))
 );
 
+function PublicUserProfileRoute({
+  authUserId,
+  authUsername,
+  popularProfiles,
+  posts,
+  followingList,
+  followersList,
+  onClose,
+  onOpenPost,
+  onSelectUser,
+  onMessageUser,
+}: {
+  authUserId?: string;
+  authUsername?: string;
+  popularProfiles: Array<{ id: string; name: string; avatar?: string; verified?: boolean; location?: string }>;
+  posts: import('./types').FeedPost[];
+  followingList: Array<{ id: string; name: string; handle: string; avatar?: string }>;
+  followersList: Array<{ id: string; name: string; handle: string; avatar?: string }>;
+  onClose: () => void;
+  onOpenPost: (post: import('./types').FeedPost) => void;
+  onSelectUser: (uid: string, uname?: string) => void;
+  onMessageUser: (uid: string, profile?: { name: string; avatar?: string }) => void;
+}) {
+  const { username = '' } = useParams();
+  const location = useLocation();
+  const stateUserId = (location.state as { userId?: string } | null)?.userId;
+  const normalized = decodeURIComponent(username).replace(/^@/, '').toLowerCase();
+
+  const resolvedUserId =
+    stateUserId ||
+    (authUsername && authUsername.toLowerCase() === normalized ? authUserId : undefined) ||
+    popularProfiles.find(
+      (p) => p.id === username || p.name.toLowerCase().replace(/\s+/g, '.') === normalized
+    )?.id ||
+    followingList.find(
+      (u) =>
+        u.id === username ||
+        u.handle.replace(/^@/, '').toLowerCase() === normalized ||
+        u.name.toLowerCase().replace(/\s+/g, '.') === normalized
+    )?.id ||
+    followersList.find(
+      (u) =>
+        u.id === username ||
+        u.handle.replace(/^@/, '').toLowerCase() === normalized ||
+        u.name.toLowerCase().replace(/\s+/g, '.') === normalized
+    )?.id ||
+    posts.find(
+      (p) =>
+        p.authorId === username || p.author.toLowerCase().replace(/\s+/g, '.') === normalized
+    )?.authorId ||
+    username;
+
+  const matchedPopular = popularProfiles.find((p) => p.id === resolvedUserId);
+  const matchedFollowing = followingList.find((u) => u.id === resolvedUserId);
+  const matchedFollower = followersList.find((u) => u.id === resolvedUserId);
+  const matchedPostAuthor = posts.find((p) => p.authorId === resolvedUserId);
+  const fallbackUser = {
+    name:
+      matchedPopular?.name ||
+      matchedFollowing?.name ||
+      matchedFollower?.name ||
+      matchedPostAuthor?.author,
+    username: (
+      matchedFollowing?.handle ||
+      matchedFollower?.handle ||
+      matchedPopular?.name ||
+      ''
+    )
+      .replace(/^@/, '')
+      .toLowerCase()
+      .replace(/\s+/g, '.'),
+    avatar:
+      matchedPopular?.avatar ||
+      matchedFollowing?.avatar ||
+      matchedFollower?.avatar ||
+      matchedPostAuthor?.avatar,
+    verified: matchedPopular?.verified ?? matchedPostAuthor?.verified,
+    location: matchedPopular?.location,
+  };
+  const fallbackPosts = posts.filter((p) => p.authorId === resolvedUserId);
+
+  return (
+    <PublicProfileModal
+      variant="page"
+      userId={resolvedUserId}
+      fallbackUser={fallbackUser}
+      fallbackPosts={fallbackPosts}
+      onClose={onClose}
+      onOpenPost={onOpenPost}
+      onSelectUser={onSelectUser}
+      onMessageUser={onMessageUser}
+    />
+  );
+}
+
 export default function App() {
   const { isDark, toggleTheme } = useThemeController();
   const nav = useNavigationController();
@@ -114,7 +209,24 @@ export default function App() {
   const messaging = useMessagingController();
   const profile = useProfileSettingsController();
   const [viewingProfileId, setViewingProfileId] = useState<string | null>(null);
+  const [publicDocTitle, setPublicDocTitle] = useState<string | null>(null);
+  const routerNavigate = useNavigate();
+  const location = useLocation();
   useRealtimeSync(auth.isAuthenticated, auth.accessToken);
+
+  const openUserProfile = (userId: string, handleOrName?: string) => {
+    const clean = (handleOrName || userId)
+      .replace(/^@/, '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '.');
+    const slug = clean || userId;
+    if (auth.user?.id && userId === auth.user.id) {
+      nav.navigate(ROUTES.PROFILE);
+      return;
+    }
+    routerNavigate(`/${encodeURIComponent(slug)}`, { state: { userId } });
+  };
   const debouncedQuery = useDebouncedValue(nav.searchQuery.trim().toLowerCase(), 180);
 
   useEffect(() => {
@@ -189,12 +301,16 @@ export default function App() {
     nav.navigate(ROUTES.CREATE_STUDIO);
   };
 
+  const isPublicProfilePage =
+    !getRouteForPath(location.pathname) && location.pathname !== '/';
+
   const showRightRail =
-    nav.route === ROUTES.FEED ||
-    nav.route === ROUTES.EXPLORE ||
-    nav.route === ROUTES.BUZZ ||
-    (nav.route === ROUTES.COMMUNITY && community.viewMode === 'home') ||
-    (nav.route === ROUTES.VIDEOS && videos.mode === 'shorts');
+    !isPublicProfilePage &&
+    (nav.route === ROUTES.FEED ||
+      nav.route === ROUTES.EXPLORE ||
+      nav.route === ROUTES.BUZZ ||
+      (nav.route === ROUTES.COMMUNITY && community.viewMode === 'home') ||
+      (nav.route === ROUTES.VIDEOS && videos.mode === 'shorts'));
 
   const rightRailNode: ReactNode = showRightRail ? (
     <RightRailView
@@ -203,8 +319,12 @@ export default function App() {
       onAcceptRequest={feed.acceptRequest}
       onDeclineRequest={feed.declineRequest}
       onToggleFollow={feed.toggleFollowProfile}
-      onOpenProfile={(userId) => setViewingProfileId(userId)}
-      onViewAllRequests={() => nav.navigate(ROUTES.NOTIFICATIONS)}
+      onOpenProfile={openUserProfile}
+      onViewAllRequests={() => routerNavigate(`${ROUTE_PATHS.notifications}?tab=requests`)}
+      onViewAllProfiles={() => {
+        explore.setActiveTab('verified');
+        nav.navigate(ROUTES.EXPLORE);
+      }}
     />
   ) : null;
 
@@ -272,6 +392,10 @@ export default function App() {
                 onForgotPassword={() => nav.navigate(ROUTES.FORGOT_PASSWORD)}
                 onSignUp={() => nav.navigate(ROUTES.REGISTER)}
                 onFooterNavigate={(link: FooterLink) => {
+                  if (!auth.isAuthenticated) {
+                    setPublicDocTitle(link.label);
+                    return;
+                  }
                   if (link.section) {
                     openSettings(link.section);
                   } else {
@@ -349,7 +473,24 @@ export default function App() {
                   onOpenPostModal={(post) => feed.setActivePostModal(post)}
                   onToggleLike={feed.toggleLikePost}
                   onOpenCreateStory={() => handleSelectPostType('story')}
-                  onOpenProfile={(userId) => setViewingProfileId(userId)}
+                  onOpenProfile={openUserProfile}
+                  onSharePost={(post) =>
+                    explore.setSelectedVerifiedPin({
+                      id: post.id,
+                      author: post.author,
+                      avatar: post.avatar,
+                      image: post.images[0] || post.avatar,
+                      caption: post.caption,
+                      x: '50%',
+                      y: '50%',
+                    })
+                  }
+                  onSelectHashtag={(tag) => {
+                    explore.setActiveTab('hashtags');
+                    explore.setHashtagFilter('All');
+                    nav.setSearchQuery(tag.replace(/^#/, ''));
+                    nav.navigate(ROUTES.EXPLORE);
+                  }}
                 />
               }
             />
@@ -379,9 +520,16 @@ export default function App() {
                     isDark={isDark}
                     onToggleTheme={toggleTheme}
                     onOpenNotifications={() => nav.navigate(ROUTES.NOTIFICATIONS)}
+                    onOpenMyProfile={() => nav.navigate(ROUTES.PROFILE)}
+                    onOpenProfile={openUserProfile}
+                    suggestedProfiles={feed.popularProfiles}
                   />
                 ) : (
-                  <CommunityHomeView community={community} />
+                  <CommunityHomeView
+                    community={community}
+                    onOpenProfile={openUserProfile}
+                    suggestedProfiles={feed.popularProfiles}
+                  />
                 )
               }
             />
@@ -402,15 +550,52 @@ export default function App() {
             <Route
               path={ROUTE_PATHS.messages}
               element={
-                <MessagesInboxView messaging={messaging} onBack={() => nav.navigate(ROUTES.FEED)} />
+                <MessagesInboxView
+                  messaging={messaging}
+                  suggestedContacts={Array.from(
+                    new Map(
+                      [
+                        ...profile.followingList.map((u) => ({
+                          id: u.id,
+                          name: u.name,
+                          avatar: u.avatar,
+                          handle: u.handle,
+                        })),
+                        ...profile.followersList.map((u) => ({
+                          id: u.id,
+                          name: u.name,
+                          avatar: u.avatar,
+                          handle: u.handle,
+                        })),
+                        ...feed.popularProfiles.map((u) => ({
+                          id: u.id,
+                          name: u.name,
+                          avatar: u.avatar,
+                          handle: u.location || '',
+                        })),
+                      ].map((c) => [c.id, c])
+                    ).values()
+                  )}
+                  onBack={() => nav.navigate(ROUTES.FEED)}
+                />
               }
             />
             <Route
               path={ROUTE_PATHS.notifications}
               element={
                 <NotificationsAllView
-                  notifications={messaging.notifications}
+                  notifications={
+                    debouncedQuery
+                      ? messaging.notifications.filter(
+                          (n) =>
+                            n.name.toLowerCase().includes(debouncedQuery) ||
+                            n.text.toLowerCase().includes(debouncedQuery)
+                        )
+                      : messaging.notifications
+                  }
                   onAccept={messaging.acceptNotification}
+                  onDecline={feed.declineRequest}
+                  onOpenProfile={openUserProfile}
                   onBack={() => nav.navigate(ROUTES.FEED)}
                 />
               }
@@ -426,6 +611,32 @@ export default function App() {
                     nav.navigate(ROUTES.SETTINGS);
                   }}
                   onOpenNotifications={() => nav.navigate(ROUTES.NOTIFICATIONS)}
+                  onOpenUserProfile={openUserProfile}
+                  onOpenPost={(post) => feed.setActivePostModal(post)}
+                />
+              }
+            />
+            <Route
+              path="/:username"
+              element={
+                <PublicUserProfileRoute
+                  authUserId={auth.user?.id}
+                  authUsername={auth.user?.username}
+                  popularProfiles={feed.popularProfiles}
+                  posts={feed.posts}
+                  followingList={profile.followingList}
+                  followersList={profile.followersList}
+                  onClose={() => nav.navigate(ROUTES.FEED)}
+                  onOpenPost={(post) => feed.setActivePostModal(post)}
+                  onSelectUser={openUserProfile}
+                  onMessageUser={(uid, prof) => {
+                    messaging.openChatWithUser({
+                      id: uid,
+                      name: prof?.name || 'Creator',
+                      avatar: prof?.avatar,
+                    });
+                    nav.navigate(ROUTES.MESSAGES);
+                  }}
                 />
               }
             />
@@ -484,7 +695,16 @@ export default function App() {
 
       <SharePostModal
         pin={explore.selectedVerifiedPin}
-        friends={explore.shareFriends}
+        friends={Array.from(
+          new Map(
+            [
+              ...explore.shareFriends,
+              ...profile.followingList.map((u) => ({ id: u.id, name: u.name, avatar: u.avatar, location: '' })),
+              ...profile.followersList.map((u) => ({ id: u.id, name: u.name, avatar: u.avatar, location: '' })),
+              ...feed.popularProfiles.map((u) => ({ id: u.id, name: u.name, avatar: u.avatar, location: u.location || '' })),
+            ].map((f) => [f.id, f])
+          ).values()
+        )}
         selectedFriends={explore.selectedFriends}
         onToggleFriend={explore.toggleShareFriend}
         shareNote={explore.shareNote}
@@ -499,7 +719,52 @@ export default function App() {
       <PublicProfileModal
         userId={viewingProfileId}
         onClose={() => setViewingProfileId(null)}
+        onOpenPost={(post) => feed.setActivePostModal(post)}
+        onSelectUser={(nextId, uname) => {
+          setViewingProfileId(null);
+          openUserProfile(nextId, uname);
+        }}
+        onMessageUser={(uid, prof) => {
+          setViewingProfileId(null);
+          messaging.openChatWithUser({
+            id: uid,
+            name: prof?.name || 'Creator',
+            avatar: prof?.avatar,
+          });
+          nav.navigate(ROUTES.MESSAGES);
+        }}
       />
+      {publicDocTitle && (
+        <div
+          onClick={() => setPublicDocTitle(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[520px] rounded-[24px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-bold text-black dark:text-white">{publicDocTitle}</h2>
+              <button
+                type="button"
+                onClick={() => setPublicDocTitle(null)}
+                className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-black dark:bg-white/10 dark:text-white cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              {publicDocTitle === 'Terms'
+                ? 'By using INFLIQ, you confirm you are at least 13 years old, own or have rights to the media you share, and agree to follow our community safety and copyright standards.'
+                : publicDocTitle === 'Privacy'
+                  ? 'INFLIQ collects only the account, profile, and content data required to power your feed, messaging, and live features. Credentials are encrypted and personal data is never sold.'
+                  : publicDocTitle === 'About'
+                    ? 'INFLIQ connects creators and communities in an instant with real-time feeds, global pulse exploration, short reels, vision videos, and live rooms.'
+                    : `INFLIQ ${publicDocTitle}: Contact support@infliq.app or sign in to access full Settings & Support tools.`}
+            </p>
+          </div>
+        </div>
+      )}
     </Suspense>
     </AppErrorBoundary>
   );

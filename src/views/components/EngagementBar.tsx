@@ -3,6 +3,7 @@
  * Shared application shell and layout component (EngagementBar).
  */
 import { useState } from 'react';
+import { Bookmark } from 'lucide-react';
 import { FIGMA_ICONS } from '../../models/MediaModel';
 import { FigmaIcon } from './FigmaIcon';
 
@@ -13,6 +14,7 @@ import { FigmaIcon } from './FigmaIcon';
 interface EngagementBarProps {
   likes?: number | string;
   liked?: boolean;
+  saved?: boolean;
   commentsCount?: number;
   reposts?: number;
   shares?: number;
@@ -20,6 +22,7 @@ interface EngagementBarProps {
   onComment?: () => void;
   onRepost?: () => void;
   onShare?: () => void;
+  onSave?: () => void;
   onMore?: () => void;
   layout?: 'horizontal' | 'vertical' | 'icons-only';
 }
@@ -27,6 +30,7 @@ interface EngagementBarProps {
 export function EngagementBar({
   likes,
   liked = false,
+  saved = false,
   commentsCount = 0,
   reposts,
   shares,
@@ -34,6 +38,7 @@ export function EngagementBar({
   onComment,
   onRepost,
   onShare,
+  onSave,
   onMore,
   layout = 'horizontal',
 }: EngagementBarProps) {
@@ -230,6 +235,21 @@ export function EngagementBar({
         <FigmaIcon src={FIGMA_ICONS.reshare} mode="mask" className="h-[21px] w-[21px]" />
         <span>{displayShares}</span>
       </button>
+
+      {onSave && (
+        <button
+          type="button"
+          onClick={onSave}
+          aria-label={saved ? 'Unsave post' : 'Save post'}
+          className={`flex items-center justify-center px-3 py-1.5 transition active:scale-95 cursor-pointer ${
+            saved
+              ? 'text-[#5f03ff] dark:text-[#b794ff]'
+              : 'text-black hover:text-[#5f03ff] dark:text-slate-100 dark:hover:text-[#a78bfa]'
+          }`}
+        >
+          <Bookmark className={`h-[19px] w-[19px] ${saved ? 'fill-current' : ''}`} />
+        </button>
+      )}
     </div>
   );
 }

@@ -23,7 +23,9 @@ import {
 import logoSpark from '../../assets/logo-black.svg';
 import { FIGMA_ICONS } from '../../models/MediaModel';
 import {
+  useDeleteFeedPostMutation,
   useGetPostCommentsQuery,
+  useSubmitContentReportMutation,
   useSyncFeedCommentMutation,
   useSyncFeedLikeMutation,
 } from '../../services/infliqApi';
@@ -73,6 +75,8 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
   );
   const [syncComment] = useSyncFeedCommentMutation();
   const [syncFeedLike] = useSyncFeedLikeMutation();
+  const [deleteVisionVideo] = useDeleteFeedPostMutation();
+  const [reportVisionVideo] = useSubmitContentReportMutation();
 
   const watchComments = useMemo(() => {
     const apiComments = Array.isArray(commentsData?.comments)
@@ -88,7 +92,8 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
           };
         })
       : [];
-    return [...localComments, ...apiComments];
+    const apiTexts = new Set(apiComments.map((c) => `${c.author}:${c.text}`));
+    return [...localComments.filter((c) => !apiTexts.has(`${c.author}:${c.text}`)), ...apiComments];
   }, [commentsData, localComments]);
 
   useEffect(() => {
@@ -374,7 +379,7 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
                 <MoreVertical className="h-4 w-4" />
               </button>
               {moreMenuOpen && (
-                <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-[44px] z-20 w-40 rounded-[14px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#1e1d30]">
+                <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-[44px] z-20 w-44 rounded-[14px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#1e1d30]">
                   <button
                     type="button"
                     onClick={() => {
@@ -385,6 +390,43 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
                   >
                     {isSaved ? 'Remove from Watch Later' : 'Save to Watch Later'}
                   </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setMoreMenuOpen(false);
+                      try {
+                        await reportVisionVideo({
+                          targetType: 'video',
+                          targetId: v.id,
+                          reason: 'User reported video',
+                        }).unwrap();
+                      } catch {
+                        // ignore
+                      }
+                      toast.success('Video reported');
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    Report video
+                  </button>
+                  {(v.creator === authUser?.name || v.creator === authUser?.username) && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setMoreMenuOpen(false);
+                        try {
+                          await deleteVisionVideo({ postId: v.id }).unwrap();
+                        } catch {
+                          // ignore
+                        }
+                        videos.setWatchingVideo(null);
+                        toast.success('Video deleted');
+                      }}
+                      className="w-full rounded-lg px-3 py-2 text-left font-semibold text-[#e11d48] hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
+                    >
+                      Delete video
+                    </button>
+                  )}
                 </div>
               )}
             </div>

@@ -7,6 +7,7 @@ export const API_ENDPOINTS = {
   AUTH: {
     OTP_SEND: '/api/auth/otp/send',
     OTP_VERIFY: '/api/auth/otp/verify',
+    FIREBASE_VERIFY_PHONE: '/api/auth/firebase/verify-phone',
     REGISTER: '/api/auth/register',
     LOGIN: '/api/auth/login',
     REFRESH: '/api/auth/refresh',

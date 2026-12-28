@@ -10,11 +10,14 @@ import {
   useChangePasswordMutation,
   useDeactivateAccountMutation,
   useDeleteProfileAccountMutation,
+  useGetArchivedPostsQuery,
   useGetAuthSessionsQuery,
+  useGetBlockedUsersQuery,
   useGetFeedPostsQuery,
   useGetFollowersListQuery,
   useGetFollowingListQuery,
   useGetMeQuery,
+  useGetOutgoingRequestsQuery,
   useGetPreferencesQuery,
   useGetSavedPostsQuery,
   useGetSecuritySettingsQuery,
@@ -24,6 +27,7 @@ import {
   useRequestDataExportMutation,
   useRevokeAllOtherSessionsMutation,
   useRevokeSessionMutation,
+  useSubmitContentReportMutation,
   useSubmitVerificationRequestMutation,
   useSyncFollowProfileMutation,
   useUpdateAccessibilityPreferencesMutation,
@@ -77,6 +81,15 @@ export function useProfileSettingsController() {
   const { data: savedPostsData } = useGetSavedPostsQuery(undefined, {
     skip: !isAuthenticated,
   });
+  const { data: archivedPostsData } = useGetArchivedPostsQuery(undefined, {
+    skip: !isAuthenticated,
+  });
+  const { data: outgoingReqData } = useGetOutgoingRequestsQuery(undefined, {
+    skip: !isAuthenticated,
+  });
+  const { data: blockedUsersData } = useGetBlockedUsersQuery(undefined, {
+    skip: !isAuthenticated,
+  });
 
   const [updateProfileMe] = useUpdateProfileMeMutation();
   const [updateNotifications] = useUpdateNotificationPreferencesMutation();
@@ -92,6 +105,7 @@ export function useProfileSettingsController() {
   const [requestDataExport] = useRequestDataExportMutation();
   const [deactivateAccount] = useDeactivateAccountMutation();
   const [deleteAccount] = useDeleteProfileAccountMutation();
+  const [submitContentReport] = useSubmitContentReportMutation();
   const [syncFollowProfile] = useSyncFollowProfileMutation();
 
   useEffect(() => {
@@ -337,17 +351,42 @@ export function useProfileSettingsController() {
   }, [followingData, state.followingList]);
 
   const mergedFollowersList = useMemo(() => {
+    const followingIds = new Set(mergedFollowingList.filter((x) => x.following).map((x) => x.id));
     const raw = (followersData?.followers ?? []) as Array<Record<string, unknown>>;
-    return raw.map((u) => ({
-      id: String(u.id || ''),
-      name: String(u.name || u.username || 'User'),
-      handle: `@${String(u.username || 'user')}`,
-      bio: String(u.bio || ''),
-      verified: Boolean(u.isVerified ?? false),
-      avatar: resolveMediaUrl(String(u.avatar || ''), true),
-      following: Boolean(u.isFollowing ?? false),
-    }));
-  }, [followersData]);
+    return raw.map((u) => {
+      const uid = String(u.id || '');
+      return {
+        id: uid,
+        name: String(u.name || u.username || 'User'),
+        handle: `@${String(u.username || 'user')}`,
+        bio: String(u.bio || ''),
+        verified: Boolean(u.isVerified ?? false),
+        avatar: resolveMediaUrl(String(u.avatar || ''), true),
+        following: followingIds.has(uid) || Boolean(u.isFollowing ?? false),
+      };
+    });
+  }, [followersData, mergedFollowingList]);
+
+  const outgoingRequestsList = useMemo(() => {
+    const raw = (outgoingReqData?.requests ?? []) as Array<Record<string, unknown>>;
+    return raw.map((r) => {
+      const target = (r.targetUser as Record<string, unknown> | undefined) ?? r;
+      return {
+        id: String(target.id || r.id || ''),
+        name: String(target.name || target.username || 'User'),
+        handle: `@${String(target.username || 'user')}`,
+        bio: String(target.bio || 'Pending follow request'),
+        verified: Boolean(target.isVerified ?? false),
+        avatar: resolveMediaUrl(String(target.avatar || ''), true),
+        following: false,
+      };
+    });
+  }, [outgoingReqData]);
+
+  const blockedUsersList = useMemo(
+    () => (Array.isArray(blockedUsersData?.blocked) ? (blockedUsersData.blocked as Array<Record<string, unknown>>) : []),
+    [blockedUsersData]
+  );
 
   const myPosts = useMemo(
     () => (Array.isArray(myPostsData?.posts) ? (myPostsData.posts as Array<Record<string, unknown>>) : []),
@@ -357,6 +396,11 @@ export function useProfileSettingsController() {
   const savedPosts = useMemo(
     () => (Array.isArray(savedPostsData?.posts) ? (savedPostsData.posts as Array<Record<string, unknown>>) : []),
     [savedPostsData]
+  );
+
+  const archivedPosts = useMemo(
+    () => (Array.isArray(archivedPostsData?.posts) ? (archivedPostsData.posts as Array<Record<string, unknown>>) : []),
+    [archivedPostsData]
   );
 
   const handleToggleFollowAccount = useCallback(
@@ -385,7 +429,12 @@ export function useProfileSettingsController() {
     },
     myPosts,
     savedPosts,
+    archivedPosts,
     followersList: mergedFollowersList,
+    outgoingRequestsList,
+    blockedUsersList,
+    submitContentReport: (reason: string, targetType = 'bug') =>
+      submitContentReport({ targetType, reason }),
     settingsGroups: state.settingsGroups,
     languages: state.languages,
     settingsSection: state.settingsSection,

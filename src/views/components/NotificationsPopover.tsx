@@ -29,7 +29,7 @@ export function NotificationsPopover({
         <div className="flex items-center gap-2">
           <h3 className="text-[16px] font-bold text-black dark:text-white">Notifications</h3>
           <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[#ff049f] px-1.5 text-[11px] font-bold text-white">
-            08
+            {String(notifications.length).padStart(2, '0')}
           </span>
         </div>
         <button

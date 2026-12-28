@@ -105,6 +105,13 @@ export interface StoryItem {
   image: string;
   avatar: string;
   verified: boolean;
+  authorId?: string;
+  slides?: Array<{
+    id: string;
+    image: string;
+    time: string;
+    location: string;
+  }>;
 }
 
 export interface FeedComment {
@@ -140,6 +147,7 @@ export interface FeedPost {
 
 export interface FollowRequest {
   id: string;
+  userId?: string;
   name: string;
   avatar: string;
   subtitle?: string;

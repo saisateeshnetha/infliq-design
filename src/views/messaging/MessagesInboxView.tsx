@@ -6,30 +6,99 @@ import { useEffect, useRef, useState } from 'react';
 import EmojiPicker, { type EmojiClickData } from 'emoji-picker-react';
 import { Virtuoso } from 'react-virtuoso';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Search, Phone, Video, Paperclip, Send, Smile } from 'lucide-react';
+import { ArrowLeft, Search, Phone, Video, Paperclip, Send, Smile, Mic, Square } from 'lucide-react';
 import logoBlack from '../../assets/logo-black.svg';
 import type { useMessagingController } from '../../controllers/useMessagingController';
-import { getRealtimeSocket } from '../../services/realtimeChatService';
+import { createMediaStreamRecorder } from '../../services/mediaService';
+import { getRealtimeSocket, subscribeToRealtimeEvents } from '../../services/realtimeChatService';
 import { uploadFileToS3 } from '../../services/s3UploadService';
 import { useAppSelector } from '../../store/hooks';
 import { EmptyState } from '../components/common';
 import { VideoCallView } from './VideoCallView';
 
+interface SuggestedContact {
+  id: string;
+  name: string;
+  avatar?: string;
+  handle?: string;
+}
+
 interface MessagesInboxViewProps {
   messaging: ReturnType<typeof useMessagingController>;
+  suggestedContacts?: SuggestedContact[];
   onBack: () => void;
 }
 
-export function MessagesInboxView({ messaging, onBack }: MessagesInboxViewProps) {
+export function MessagesInboxView({
+  messaging,
+  suggestedContacts = [],
+  onBack,
+}: MessagesInboxViewProps) {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [recordingVoice, setRecordingVoice] = useState(false);
+  const [typingUser, setTypingUser] = useState<string | null>(null);
   const [callMode, setCallMode] = useState<'audio' | 'video'>('video');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<{ stop: () => void } | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const typingTimerRef = useRef<number | null>(null);
   const accessToken = useAppSelector((s) => s.auth.accessToken);
 
   useEffect(() => {
     getRealtimeSocket(accessToken);
-  }, [accessToken]);
+    const unsub = subscribeToRealtimeEvents({
+      onTyping: (payload) => {
+        if (payload.chatId === messaging.activeChat?.id) {
+          setTypingUser(payload.userId || messaging.activeChat.name);
+          if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+          typingTimerRef.current = window.setTimeout(() => setTypingUser(null), 2500);
+        }
+      },
+    });
+    return () => {
+      unsub();
+      if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+    };
+  }, [accessToken, messaging.activeChat?.id, messaging.activeChat?.name]);
+
+  const handleToggleVoiceNote = async () => {
+    if (recordingVoice) {
+      recorderRef.current?.stop();
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      setRecordingVoice(false);
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast.error('Microphone is unavailable in this browser');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      setRecordingVoice(true);
+      recorderRef.current = createMediaStreamRecorder(stream, async (blob) => {
+        stream.getTracks().forEach((t) => t.stop());
+        setRecordingVoice(false);
+        setUploadingMedia(true);
+        try {
+          const audioFile = new File([blob], `voice-${Date.now()}.webm`, { type: 'audio/webm' });
+          const { publicUrl } = await uploadFileToS3(audioFile);
+          messaging.setMessageDraft((d) => `${d ? `${d} ` : ''}${publicUrl}`);
+          toast.success('Voice note ready to send');
+        } catch {
+          const localUrl = URL.createObjectURL(blob);
+          messaging.setMessageDraft((d) => `${d ? `${d} ` : ''}${localUrl}`);
+          toast.success('Voice note recorded');
+        } finally {
+          setUploadingMedia(false);
+        }
+      });
+    } catch {
+      setRecordingVoice(false);
+      toast.error('Microphone permission denied');
+    }
+  };
   if (messaging.inVideoCall && messaging.activeChat) {
     return (
       <VideoCallView
@@ -101,9 +170,43 @@ export function MessagesInboxView({ messaging, onBack }: MessagesInboxViewProps)
         {/* Chat Rows */}
         <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
           {messaging.chats.length === 0 && (
-            <p className="py-8 text-center text-xs text-slate-400">
-              No conversations yet.
-            </p>
+            <div className="py-4">
+              <p className="mb-3 text-center text-xs text-slate-400">
+                {suggestedContacts.length > 0
+                  ? 'Start a conversation with someone you follow:'
+                  : 'No conversations yet.'}
+              </p>
+              <div className="space-y-1.5">
+                {suggestedContacts.slice(0, 8).map((contact) => (
+                  <button
+                    key={contact.id}
+                    type="button"
+                    onClick={() =>
+                      messaging.openChatWithUser({
+                        id: contact.id,
+                        name: contact.name,
+                        avatar: contact.avatar,
+                      })
+                    }
+                    className="flex w-full items-center gap-3 rounded-2xl p-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
+                  >
+                    <img
+                      src={contact.avatar || logoBlack}
+                      alt={contact.name}
+                      className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd]"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-black dark:text-white">
+                        {contact.name}
+                      </p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                        {contact.handle || 'Tap to message'}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
           {messaging.chats.map((c) => {
             const active = c.id === messaging.activeChatId;
@@ -146,11 +249,36 @@ export function MessagesInboxView({ messaging, onBack }: MessagesInboxViewProps)
         }`}
       >
         {!messaging.activeChat ? (
-          <div className="flex flex-1 items-center justify-center p-6">
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
             <EmptyState
               title="No messages yet"
               description="Direct messages and group chats will appear here once you start a conversation."
             />
+            {suggestedContacts.length > 0 && (
+              <div className="flex flex-wrap justify-center gap-2 max-w-[440px]">
+                {suggestedContacts.slice(0, 5).map((contact) => (
+                  <button
+                    key={contact.id}
+                    type="button"
+                    onClick={() =>
+                      messaging.openChatWithUser({
+                        id: contact.id,
+                        name: contact.name,
+                        avatar: contact.avatar,
+                      })
+                    }
+                    className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 py-2 text-xs font-semibold text-black shadow-xs transition hover:border-[#5f03ff] hover:text-[#5f03ff] dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+                  >
+                    <img
+                      src={contact.avatar || logoBlack}
+                      alt={contact.name}
+                      className="h-5 w-5 rounded-full object-cover"
+                    />
+                    <span>Message {contact.name.split(' ')[0]}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           <>
@@ -212,45 +340,72 @@ export function MessagesInboxView({ messaging, onBack }: MessagesInboxViewProps)
                 </span>
               </div>
 
-              <Virtuoso
-                className="flex-1"
-                data={messaging.activeChat.messages}
-                followOutput="smooth"
-                itemContent={(_, m) => {
-                  const isMe = m.from === 'me';
-                  return (
-                    <div
-                      key={m.id}
-                      className={`mb-3 flex items-end gap-2.5 ${isMe ? 'justify-end' : 'justify-start'}`}
-                    >
-                      {!isMe && (
-                        <img
-                          src={messaging.activeChat?.avatar || logoBlack}
-                          alt=""
-                          className="h-7 w-7 rounded-full object-cover bg-[#f2eefd]"
-                        />
-                      )}
+              {messaging.activeChat.messages.length === 0 ? (
+                <div className="flex flex-1 flex-col items-center justify-center text-center">
+                  <img
+                    src={messaging.activeChat.avatar || logoBlack}
+                    alt={messaging.activeChat.name}
+                    className="mb-3 h-14 w-14 rounded-full object-cover bg-[#f2eefd] shadow-xs"
+                  />
+                  <p className="text-sm font-semibold text-black dark:text-white">
+                    {messaging.activeChat.name}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Say hi to start your conversation!
+                  </p>
+                </div>
+              ) : (
+                <Virtuoso
+                  className="flex-1"
+                  data={messaging.activeChat.messages}
+                  followOutput="smooth"
+                  itemContent={(_, m) => {
+                    const isMe = m.from === 'me';
+                    return (
                       <div
-                        className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-xs ${
-                          isMe
-                            ? 'bg-[#5f03ff] text-white'
-                            : 'bg-white text-black dark:bg-[#1e293b] dark:text-slate-100'
-                        }`}
+                        key={m.id}
+                        className={`mb-3 flex items-end gap-2.5 ${isMe ? 'justify-end' : 'justify-start'}`}
                       >
-                        <p>{m.text}</p>
-                        <span
-                          className={`mt-1 block text-[10px] ${
-                            isMe ? 'text-white/70' : 'text-slate-400'
+                        {!isMe && (
+                          <img
+                            src={messaging.activeChat?.avatar || logoBlack}
+                            alt=""
+                            className="h-7 w-7 rounded-full object-cover bg-[#f2eefd]"
+                          />
+                        )}
+                        <div
+                          className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-xs ${
+                            isMe
+                              ? 'bg-[#5f03ff] text-white'
+                              : 'bg-white text-black dark:bg-[#1e293b] dark:text-slate-100'
                           }`}
                         >
-                          {m.time}
-                        </span>
+                          {/^https?:\/\/.*\.(webm|ogg|mp3|wav)(\?.*)?$/i.test(m.text.trim()) ||
+                          m.text.trim().startsWith('blob:') ? (
+                            <audio controls src={m.text.trim()} className="h-9 max-w-[220px]" />
+                          ) : (
+                            <p>{m.text}</p>
+                          )}
+                          <span
+                            className={`mt-1 block text-[10px] ${
+                              isMe ? 'text-white/70' : 'text-slate-400'
+                            }`}
+                          >
+                            {m.time}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  );
-                }}
-              />
+                    );
+                  }}
+                />
+              )}
             </div>
+
+            {typingUser && (
+              <div className="shrink-0 bg-[#f7f7fb] px-5 py-1.5 text-xs font-medium text-[#5f03ff] dark:bg-[#121526] dark:text-[#b794ff]">
+                {typingUser} is typing...
+              </div>
+            )}
 
             {/* Composer */}
             <form
@@ -310,6 +465,19 @@ export function MessagesInboxView({ messaging, onBack }: MessagesInboxViewProps)
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 text-slate-600 transition hover:border-[#5f03ff] hover:text-[#5f03ff] disabled:opacity-50 dark:border-white/15 dark:text-slate-300 cursor-pointer"
               >
                 <Paperclip className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                disabled={uploadingMedia}
+                onClick={handleToggleVoiceNote}
+                aria-label={recordingVoice ? 'Stop voice note' : 'Record voice note'}
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition disabled:opacity-50 cursor-pointer ${
+                  recordingVoice
+                    ? 'border-[#e11d48] bg-[#e11d48] text-white animate-pulse'
+                    : 'border-black/10 text-slate-600 hover:border-[#5f03ff] hover:text-[#5f03ff] dark:border-white/15 dark:text-slate-300'
+                }`}
+              >
+                {recordingVoice ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
               </button>
               <input
                 type="text"

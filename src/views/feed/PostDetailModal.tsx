@@ -165,9 +165,12 @@ export function PostDetailModal({
 
           <div className="mt-4">
             <EngagementBar
-              layout="icons-only"
+              layout="horizontal"
               likes={post.likes}
               liked={post.liked}
+              commentsCount={post.commentsCount}
+              reposts={post.reposts}
+              shares={post.shares}
               onLike={() => onToggleLike(post.id)}
               onComment={() => inputRef.current?.focus()}
             />

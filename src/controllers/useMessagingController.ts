@@ -9,11 +9,13 @@ import {
   useGetIncomingRequestsQuery,
   useRespondNotificationMutation,
 } from '../services/infliqApi';
+import { chatMessageSchema, validateWithSchema } from '../schemas/validationSchemas';
 import { emitChatMessage } from '../services/realtimeChatService';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   acceptNotification,
   appendChatMessage,
+  ensureChatThread,
   setActiveChatId,
   setChatSearch,
   setInVideoCall,
@@ -92,8 +94,17 @@ export function useMessagingController() {
     ];
 
     const combined = [...reqItems, ...actEntries];
-    const seen = new Set(combined.map((n) => n.id));
-    return [...combined, ...notifications.filter((n) => !seen.has(n.id))];
+    const unique: NotificationItem[] = [];
+    const seenIds = new Set<string>();
+    const seenSignatures = new Set<string>();
+    for (const item of [...combined, ...notifications]) {
+      const sig = `${item.name}:${item.text}`;
+      if ((item.id && seenIds.has(item.id)) || seenSignatures.has(sig)) continue;
+      if (item.id) seenIds.add(item.id);
+      seenSignatures.add(sig);
+      unique.push(item);
+    }
+    return unique;
   }, [activityData, incomingReqData, notifications]);
 
   const filteredChats = useMemo(() => {
@@ -104,10 +115,10 @@ export function useMessagingController() {
   const activeChat = chats.find((c) => c.id === activeChatId) || chats[0];
 
   const sendMessage = useCallback(() => {
-    const text = messageDraft.trim();
-    if (!text) return;
-    dispatch(appendChatMessage({ chatId: activeChatId, text }));
-    emitChatMessage(activeChatId, text);
+    const check = validateWithSchema(chatMessageSchema, { text: messageDraft });
+    if (!check.success) return;
+    dispatch(appendChatMessage({ chatId: activeChatId, text: check.data.text }));
+    emitChatMessage(activeChatId, check.data.text);
   }, [activeChatId, dispatch, messageDraft]);
 
   const handleAcceptNotification = useCallback(
@@ -124,6 +135,8 @@ export function useMessagingController() {
     activeChat,
     activeChatId,
     setActiveChatId: (id: string) => dispatch(setActiveChatId(id)),
+    openChatWithUser: (user: { id: string; name: string; avatar?: string }) =>
+      dispatch(ensureChatThread(user)),
     chatSearch,
     setChatSearch: (val: string) => dispatch(setChatSearch(val)),
     messageDraft,

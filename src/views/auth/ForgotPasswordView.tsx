@@ -2,7 +2,8 @@
  * @module views/auth/ForgotPasswordView.tsx
  * Authentication view component (ForgotPasswordView) with forgot-password code request and reset.
  */
-import { Mail, KeyRound, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
+import { Mail, KeyRound, CheckCircle2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import type { useAuthController } from '../../controllers/useAuthController';
 import { BrandMark } from '../components/BrandMark';
 import { ThemeToggle } from '../components/ThemeToggle';
@@ -20,6 +21,8 @@ export function ForgotPasswordView({
   onToggleTheme,
   onBackToLogin,
 }: ForgotPasswordViewProps) {
+  const [showPwd, setShowPwd] = useState(false);
+  const [showConfirmPwd, setShowConfirmPwd] = useState(false);
   if (auth.resetSuccess) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-white px-6 text-center dark:bg-[#0b0f1a] dark:text-white">
@@ -103,22 +106,38 @@ export function ForgotPasswordView({
           <label className="flex h-[54px] items-center gap-3 rounded-[15px] border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-[#111827]">
             <KeyRound className="h-5 w-5 text-slate-400" />
             <input
-              type="password"
+              type={showPwd ? 'text' : 'password'}
               value={auth.resetPassword}
               onChange={(e) => auth.setResetPassword(e.target.value)}
               placeholder="Enter new password"
               className="w-full bg-transparent text-sm outline-none"
             />
+            <button
+              type="button"
+              onClick={() => setShowPwd((v) => !v)}
+              aria-label={showPwd ? 'Hide password' : 'Show password'}
+              className="text-slate-400 hover:text-[#5f03ff] cursor-pointer"
+            >
+              {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </label>
           <label className="flex h-[54px] items-center gap-3 rounded-[15px] border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-[#111827]">
             <KeyRound className="h-5 w-5 text-slate-400" />
             <input
-              type="password"
+              type={showConfirmPwd ? 'text' : 'password'}
               value={auth.resetConfirm}
               onChange={(e) => auth.setResetConfirm(e.target.value)}
               placeholder="Confirm password"
               className="w-full bg-transparent text-sm outline-none"
             />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPwd((v) => !v)}
+              aria-label={showConfirmPwd ? 'Hide confirm password' : 'Show confirm password'}
+              className="text-slate-400 hover:text-[#5f03ff] cursor-pointer"
+            >
+              {showConfirmPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </label>
 
           <button

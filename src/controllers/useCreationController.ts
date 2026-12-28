@@ -5,12 +5,23 @@
 import { useCallback } from 'react';
 import toast from 'react-hot-toast';
 import logoBlack from '../assets/logo-black.svg';
+import { ENV } from '../config/env';
 import { reportError } from '../lib/errorHandler';
+import {
+  chatMessageSchema,
+  postCreationSchema,
+  validateWithSchema,
+} from '../schemas/validationSchemas';
 import { usePublishStudioPostMutation } from '../services/infliqApi';
 import { emitLiveMessage } from '../services/realtimeChatService';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { prependPost, prependStory } from '../store/slices/feedSlice';
-import { prependShort } from '../store/slices/videosSlice';
+import {
+  prependPost,
+  prependStory,
+  removePostById,
+  removeStoryById,
+} from '../store/slices/feedSlice';
+import { prependShort, removeShortById } from '../store/slices/videosSlice';
 import {
   addLiveMessage,
   setActiveFilter,
@@ -39,16 +50,26 @@ export function useCreationController() {
   const [publishMutation, { isLoading: isPublishing }] = usePublishStudioPostMutation();
 
   const publishPost = useCallback(async (): Promise<boolean> => {
+    const captionCheck = validateWithSchema(postCreationSchema, {
+      caption: state.caption,
+      location: state.location,
+    });
+    if (!captionCheck.success) {
+      toast.error(captionCheck.error);
+      return false;
+    }
     const captionText =
-      state.caption.trim() || state.overlayText.trim() || `Shared a new ${state.postKind} on INFLIQ`;
+      captionCheck.data.caption || state.overlayText.trim() || `Shared a new ${state.postKind} on INFLIQ`;
     const mediaSrc = state.selectedMedia.src;
     const authorName = authUser?.name || authUser?.username || 'INFLIQ User';
     const authorAvatar = authUser?.avatar || logoBlack;
 
+    const tempId = `${state.postKind === 'short' ? 'sh' : state.postKind === 'story' ? 'st' : 'p'}-${Date.now()}`;
+
     if (state.postKind === 'short') {
       dispatch(
         prependShort({
-          id: `sh-${Date.now()}`,
+          id: tempId,
           creator: authorName,
           avatar: authorAvatar,
           verified: Boolean(authUser?.verified),
@@ -66,7 +87,8 @@ export function useCreationController() {
     } else if (state.postKind === 'story') {
       dispatch(
         prependStory({
-          id: `st-${Date.now()}`,
+          id: tempId,
+          authorId: authUser?.id,
           name: authorName,
           location: state.location || authUser?.location || 'Live',
           count: '1 New',
@@ -79,7 +101,7 @@ export function useCreationController() {
     } else {
       dispatch(
         prependPost({
-          id: `p-${Date.now()}`,
+          id: tempId,
           author: authorName,
           verified: state.postKind === 'verified-voice' || Boolean(authUser?.verified),
           avatar: authorAvatar,
@@ -109,16 +131,25 @@ export function useCreationController() {
         location: state.location,
         mediaIds: isRealMediaId ? [state.selectedMedia.id] : [],
       }).unwrap();
+      if (!ENV.useMockApi) {
+        if (state.postKind === 'short') dispatch(removeShortById(tempId));
+        else if (state.postKind === 'story') dispatch(removeStoryById(tempId));
+        else dispatch(removePostById(tempId));
+      }
       dispatch(setPublishedBanner(true));
       toast.success('Published to your INFLIQ stream!');
       setTimeout(() => dispatch(setPublishedBanner(false)), 2500);
       return true;
     } catch (error) {
+      if (state.postKind === 'short') dispatch(removeShortById(tempId));
+      else if (state.postKind === 'story') dispatch(removeStoryById(tempId));
+      else dispatch(removePostById(tempId));
       reportError(error, 'Failed to publish post.');
       return false;
     }
   }, [
     authUser?.avatar,
+    authUser?.id,
     authUser?.location,
     authUser?.name,
     authUser?.username,
@@ -134,10 +165,10 @@ export function useCreationController() {
   ]);
 
   const sendLiveMessage = useCallback(() => {
-    const text = state.liveInput.trim();
-    if (!text) return;
-    dispatch(addLiveMessage(text));
-    emitLiveMessage(text);
+    const check = validateWithSchema(chatMessageSchema, { text: state.liveInput });
+    if (!check.success) return;
+    dispatch(addLiveMessage(check.data.text));
+    emitLiveMessage(check.data.text);
   }, [dispatch, state.liveInput]);
 
   return {

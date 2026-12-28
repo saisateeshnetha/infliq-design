@@ -6,12 +6,18 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { useSwipeable } from 'react-swipeable';
 import toast from 'react-hot-toast';
-import { ArrowUp, ArrowDown, X, Volume2, VolumeX, Play } from 'lucide-react';
+import { ArrowUp, ArrowDown, X, Volume2, VolumeX, Play, MoreVertical } from 'lucide-react';
 import logoSpark from '../../assets/logo-black.svg';
 import { FIGMA_ICONS } from '../../models/MediaModel';
-import { useGetPostCommentsQuery, useSyncFeedCommentMutation } from '../../services/infliqApi';
+import {
+  useDeleteFeedPostMutation,
+  useGetPostCommentsQuery,
+  useSubmitContentReportMutation,
+  useSyncFeedCommentMutation,
+} from '../../services/infliqApi';
 import { attachHlsStream } from '../../services/mediaService';
-import { useAppSelector } from '../../store/hooks';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { removeShortById } from '../../store/slices/videosSlice';
 import type { useVideosController } from '../../controllers/useVideosController';
 import type { FeedComment } from '../../types';
 import { EmptyState } from '../components/common';
@@ -24,8 +30,10 @@ interface ShortsViewProps {
 }
 
 export function ShortsView({ videos }: ShortsViewProps) {
+  const dispatch = useAppDispatch();
   const authUser = useAppSelector((s) => s.auth.user);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [shortMenuOpen, setShortMenuOpen] = useState(false);
   const [localComments, setLocalComments] = useState<FeedComment[]>([]);
   const [commentText, setCommentText] = useState('');
   const [likedComments, setLikedComments] = useState<Record<string, boolean>>({});
@@ -43,6 +51,8 @@ export function ShortsView({ videos }: ShortsViewProps) {
     { skip: !s?.id || !commentsOpen }
   );
   const [syncComment] = useSyncFeedCommentMutation();
+  const [deleteShort] = useDeleteFeedPostMutation();
+  const [reportShort] = useSubmitContentReportMutation();
 
   useEffect(() => {
     const el = videoRef.current;
@@ -55,22 +65,24 @@ export function ShortsView({ videos }: ShortsViewProps) {
     return undefined;
   }, [s?.id, s?.streamUrl]);
 
+  const apiShortComments: FeedComment[] = Array.isArray(commentsData?.comments)
+    ? (commentsData.comments as Array<Record<string, unknown>>).map((c) => {
+        const author = (c.author as Record<string, unknown> | undefined) ?? {};
+        return {
+          id: String(c.id || ''),
+          author: String(author.name || author.username || 'User'),
+          avatar: String(author.avatar || ''),
+          time: c.createdAt ? new Date(String(c.createdAt)).toLocaleDateString() : 'Just now',
+          text: String(c.text || ''),
+          likes: Number(c.likesCount ?? 0),
+          replies: Number(c.repliesCount ?? 0),
+        };
+      })
+    : [];
+  const apiShortTexts = new Set(apiShortComments.map((c) => `${c.author}:${c.text}`));
   const shortComments: FeedComment[] = [
-    ...localComments,
-    ...(Array.isArray(commentsData?.comments)
-      ? (commentsData.comments as Array<Record<string, unknown>>).map((c) => {
-          const author = (c.author as Record<string, unknown> | undefined) ?? {};
-          return {
-            id: String(c.id || ''),
-            author: String(author.name || author.username || 'User'),
-            avatar: String(author.avatar || ''),
-            time: c.createdAt ? new Date(String(c.createdAt)).toLocaleDateString() : 'Just now',
-            text: String(c.text || ''),
-            likes: Number(c.likesCount ?? 0),
-            replies: Number(c.repliesCount ?? 0),
-          };
-        })
-      : []),
+    ...localComments.filter((c) => !apiShortTexts.has(`${c.author}:${c.text}`)),
+    ...apiShortComments,
   ];
 
   useEffect(() => {
@@ -99,6 +111,7 @@ export function ShortsView({ videos }: ShortsViewProps) {
     );
   }
 
+  const isOwnShort = s.creator === authUser?.name || s.creator === authUser?.username;
   const isFollowing = !!videos.followedCreators[s.creator];
   const isReposted = !!repostedShorts[s.id];
 
@@ -160,6 +173,69 @@ export function ShortsView({ videos }: ShortsViewProps) {
         transition={{ duration: 0.22 }}
         className="relative h-[calc(100dvh-176px)] min-h-[480px] max-h-[840px] w-full sm:w-auto sm:aspect-[9/14.5] max-w-[520px] overflow-hidden rounded-[36px] bg-black shadow-xl"
       >
+        {/* Top-left Short Options (Copy link / Report / Delete) */}
+        <div className="absolute top-4 left-4 z-20">
+          <button
+            type="button"
+            onClick={() => setShortMenuOpen((o) => !o)}
+            aria-label="Short options"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm cursor-pointer"
+          >
+            <MoreVertical className="h-4 w-4" />
+          </button>
+          {shortMenuOpen && (
+            <div className="animate-[infliq-pop-in_0.16s_ease-out] mt-1.5 w-40 rounded-[12px] border border-white/15 bg-[#161428] p-1.5 text-xs text-white shadow-xl">
+              <button
+                type="button"
+                onClick={() => {
+                  handleShareShort();
+                  setShortMenuOpen(false);
+                }}
+                className="w-full rounded-lg px-3 py-2 text-left hover:bg-white/10 cursor-pointer"
+              >
+                Copy link
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  setShortMenuOpen(false);
+                  try {
+                    await reportShort({
+                      targetType: 'short',
+                      targetId: s.id,
+                      reason: 'User reported short',
+                    }).unwrap();
+                  } catch {
+                    // ignore
+                  }
+                  toast.success('Short reported');
+                }}
+                className="w-full rounded-lg px-3 py-2 text-left hover:bg-white/10 cursor-pointer"
+              >
+                Report short
+              </button>
+              {(s.creator === authUser?.name || s.creator === authUser?.username) && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setShortMenuOpen(false);
+                    try {
+                      await deleteShort({ postId: s.id }).unwrap();
+                    } catch {
+                      // ignore
+                    }
+                    dispatch(removeShortById(s.id));
+                    toast.success('Short deleted');
+                  }}
+                  className="w-full rounded-lg px-3 py-2 text-left font-semibold text-[#ff4d6d] hover:bg-white/10 cursor-pointer"
+                >
+                  Delete short
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
         {s.streamUrl ? (
           <>
             <video
@@ -220,13 +296,15 @@ export function ShortsView({ videos }: ShortsViewProps) {
             <img src={s.avatar || logoSpark} alt={s.creator} className="h-9 w-9 rounded-full border border-white object-cover bg-white" />
             <span className="text-sm font-semibold">{s.creator}</span>
             {s.verified && <VerifiedBadge size={16} />}
-            <button
-              type="button"
-              onClick={() => videos.toggleFollowCreator(s.creator)}
-              className="ml-1 rounded-full bg-[#5f03ff] px-3 py-1 text-xs font-semibold text-white cursor-pointer"
-            >
-              {isFollowing ? 'Following' : '+ Follow'}
-            </button>
+            {!isOwnShort && (
+              <button
+                type="button"
+                onClick={() => videos.toggleFollowCreator(s.creator)}
+                className="ml-1 rounded-full bg-[#5f03ff] px-3 py-1 text-xs font-semibold text-white cursor-pointer"
+              >
+                {isFollowing ? 'Following' : '+ Follow'}
+              </button>
+            )}
           </div>
           <p className="mt-1.5 text-xs text-white/90">
             {s.caption} <span className="font-semibold">{s.hashtag}</span>
@@ -246,17 +324,19 @@ export function ShortsView({ videos }: ShortsViewProps) {
             <span className="text-[13px] font-bold text-black dark:text-white">{s.creator}</span>
             {s.verified && <VerifiedBadge size={15} />}
           </div>
-          <button
-            type="button"
-            onClick={() => videos.toggleFollowCreator(s.creator)}
-            className={`rounded-full px-4 py-1 text-[12px] font-semibold transition cursor-pointer ${
-              isFollowing
-                ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-[#1e1d30] dark:text-white'
-                : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'
-            }`}
-          >
-            {isFollowing ? 'Following' : '+ Follow'}
-          </button>
+          {!isOwnShort && (
+            <button
+              type="button"
+              onClick={() => videos.toggleFollowCreator(s.creator)}
+              className={`rounded-full px-4 py-1 text-[12px] font-semibold transition cursor-pointer ${
+                isFollowing
+                  ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-[#1e1d30] dark:text-white'
+                  : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'
+              }`}
+            >
+              {isFollowing ? 'Following' : '+ Follow'}
+            </button>
+          )}
         </div>
 
         <EngagementBar

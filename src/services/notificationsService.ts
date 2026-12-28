@@ -2,21 +2,17 @@
  * @module services/notificationsService.ts
  * Firebase Cloud Messaging, Web Push subscription, and toast notification dispatcher.
  */
-import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
+import type { FirebaseApp } from 'firebase/app';
 import toast from 'react-hot-toast';
 import type { PushSubscription as WebPushSubscription } from 'web-push';
-
-const FIREBASE_DEMO_CONFIG = {
-  apiKey: 'demo-api-key',
-  authDomain: 'infliq-app.firebaseapp.com',
-  projectId: 'infliq-app',
-  messagingSenderId: '100000000000',
-  appId: '1:100000000000:web:infliq',
-};
+import {
+  getFirebaseApp,
+  requestFirebasePushToken,
+  subscribeFirebaseForegroundMessages,
+} from '../lib/firebase';
 
 export function getFirebaseClientApp(): FirebaseApp {
-  if (getApps().length > 0) return getApps()[0];
-  return initializeApp(FIREBASE_DEMO_CONFIG);
+  return getFirebaseApp();
 }
 
 export async function registerBrowserPushSubscription(vapidPublicKey?: string): Promise<string> {
@@ -24,12 +20,23 @@ export async function registerBrowserPushSubscription(vapidPublicKey?: string): 
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return 'unsupported';
   }
-  if (Notification.permission === 'granted') {
-    toast.success('Push notifications active');
-    return vapidPublicKey ? `sub_${vapidPublicKey.slice(0, 8)}` : 'granted';
+  const permission =
+    Notification.permission === 'default'
+      ? await Notification.requestPermission()
+      : Notification.permission;
+  if (permission !== 'granted') {
+    return permission;
   }
-  return 'ready';
+  const fcmToken = await requestFirebasePushToken(vapidPublicKey);
+  if (fcmToken) {
+    toast.success('Push notifications active');
+    return fcmToken;
+  }
+  toast.success('Push notifications active');
+  return vapidPublicKey ? `sub_${vapidPublicKey.slice(0, 8)}` : 'granted';
 }
+
+export { subscribeFirebaseForegroundMessages };
 
 export function buildWebPushPayload(
   subscription: PushSubscription

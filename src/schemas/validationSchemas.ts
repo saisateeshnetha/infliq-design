@@ -46,6 +46,31 @@ export const chatMessageSchema = z.object({
   text: z.string().trim().min(1, 'Message cannot be empty.').max(2000),
 });
 
+export const postCreationSchema = z.object({
+  caption: z.string().trim().max(3000, 'Caption must be 3000 characters or less.'),
+  location: z.string().trim().max(120, 'Location is too long.').optional().default(''),
+});
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().trim().min(1, 'Enter your current password.'),
+    newPassword: z
+      .string()
+      .regex(
+        /(?=.*[A-Za-z])(?=.*\d).{8,}/,
+        'New password must be at least 8 characters and include letters and numbers.'
+      ),
+    confirmPassword: z.string().min(1, 'Confirm your new password.'),
+  })
+  .refine((v) => v.newPassword !== v.currentPassword, {
+    message: 'New password must be different from your current password.',
+    path: ['newPassword'],
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, {
+    message: 'New password and confirmation do not match.',
+    path: ['confirmPassword'],
+  });
+
 export function validateWithSchema<T>(
   schema: z.ZodType<T>,
   data: unknown

@@ -2,18 +2,30 @@
  * @module views/components/UserDropdownMenu.tsx
  * Shared application shell and layout component (UserDropdownMenu).
  */
+import { User } from 'lucide-react';
 import { useAppTranslation } from '../../lib/i18n';
 import { FIGMA_ICONS } from '../../models/MediaModel';
 import { FigmaIcon } from './FigmaIcon';
 
 interface UserDropdownMenuProps {
+  onOpenProfile?: () => void;
   onOpenSettings: (section?: string) => void;
   onSignOut: () => void;
 }
 
-export function UserDropdownMenu({ onOpenSettings, onSignOut }: UserDropdownMenuProps) {
+export function UserDropdownMenu({ onOpenProfile, onOpenSettings, onSignOut }: UserDropdownMenuProps) {
   const { t } = useAppTranslation();
   const items = [
+    ...(onOpenProfile
+      ? [
+          {
+            label: t('common.myProfile', 'My Profile'),
+            icon: '',
+            lucide: true,
+            onClick: onOpenProfile,
+          },
+        ]
+      : []),
     {
       label: t('common.settingsPrivacy', 'Settings / Privacy'),
       icon: FIGMA_ICONS.dropdownSettings,
@@ -50,7 +62,11 @@ export function UserDropdownMenu({ onOpenSettings, onSignOut }: UserDropdownMenu
             onClick={item.onClick}
             className="flex w-full items-center gap-3.5 rounded-[10px] px-3 py-3 text-left text-[15px] font-normal text-black transition hover:bg-black/5 dark:text-slate-100 dark:hover:bg-white/10 cursor-pointer"
           >
-            <FigmaIcon src={item.icon} mode="mask" className="h-[22px] w-[22px] text-[#200e32] dark:text-slate-200" />
+            {'lucide' in item && item.lucide ? (
+              <User className="h-[22px] w-[22px] text-[#200e32] dark:text-slate-200" />
+            ) : (
+              <FigmaIcon src={item.icon} mode="mask" className="h-[22px] w-[22px] text-[#200e32] dark:text-slate-200" />
+            )}
             <span>{item.label}</span>
           </button>
         ))}

@@ -68,6 +68,32 @@ const messagingSlice = createSlice({
       );
       state.messageDraft = '';
     },
+    ensureChatThread(
+      state,
+      action: PayloadAction<{ id: string; name: string; avatar?: string }>
+    ) {
+      const { id, name, avatar } = action.payload;
+      const existing = state.chats.find(
+        (c) => c.id === id || c.name.toLowerCase() === name.toLowerCase()
+      );
+      if (existing) {
+        state.activeChatId = existing.id;
+        state.mobileThreadOpen = true;
+        return;
+      }
+      state.chats.unshift({
+        id,
+        name,
+        avatar: avatar || '',
+        time: 'Just now',
+        preview: 'Start a conversation',
+        online: true,
+        statusDot: 'green',
+        messages: [],
+      });
+      state.activeChatId = id;
+      state.mobileThreadOpen = true;
+    },
     acceptNotification(state, action: PayloadAction<string>) {
       state.notifications = state.notifications.map((n) =>
         n.id === action.payload ? { ...n, accepted: true } : n
@@ -83,6 +109,7 @@ export const {
   setMobileThreadOpen,
   setInVideoCall,
   toggleCallMuted,
+  ensureChatThread,
   appendChatMessage,
   acceptNotification,
 } = messagingSlice.actions;

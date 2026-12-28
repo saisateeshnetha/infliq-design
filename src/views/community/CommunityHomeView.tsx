@@ -10,9 +10,15 @@ import { EmptyState } from '../components/common';
 
 interface CommunityHomeViewProps {
   community: ReturnType<typeof useCommunityController>;
+  onOpenProfile?: (userId: string, username?: string) => void;
+  suggestedProfiles?: Array<{ id: string; name: string; avatar?: string }>;
 }
 
-export function CommunityHomeView({ community }: CommunityHomeViewProps) {
+export function CommunityHomeView({
+  community,
+  onOpenProfile,
+  suggestedProfiles = [],
+}: CommunityHomeViewProps) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   return (
@@ -79,14 +85,24 @@ export function CommunityHomeView({ community }: CommunityHomeViewProps) {
 
           <div className="mt-5 flex items-center justify-between">
             <div className="flex items-center -space-x-2">
-              {group.members.map((m, i) => (
-                <img
-                  key={i}
-                  src={m}
-                  alt=""
-                  className="h-9 w-9 rounded-full border-2 border-white object-cover dark:border-[#1e1d30]"
-                />
-              ))}
+              {group.members.map((m, i) => {
+                const matched = suggestedProfiles[i % Math.max(1, suggestedProfiles.length)];
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => matched && onOpenProfile?.(matched.id, matched.name)}
+                    aria-label={matched ? `View ${matched.name}` : 'View member profile'}
+                    className="rounded-full transition hover:scale-110 hover:z-10 cursor-pointer"
+                  >
+                    <img
+                      src={m}
+                      alt={matched?.name || ''}
+                      className="h-9 w-9 rounded-full border-2 border-white object-cover dark:border-[#1e1d30]"
+                    />
+                  </button>
+                );
+              })}
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#eef0ff] text-[11px] font-bold text-[#5f03ff] dark:border-[#1e1d30] dark:bg-[#5f03ff]/30 dark:text-[#b794ff]">
                 {group.extraCount}
               </span>
