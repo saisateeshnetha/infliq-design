@@ -66,6 +66,7 @@ interface SettingsLayoutViewProps {
   isDark: boolean;
   onToggleTheme: () => void;
   onBackToApp: () => void;
+  onOpenProfile?: (userId: string, handle?: string) => void;
   onLogout?: () => void;
 }
 
@@ -74,6 +75,7 @@ export function SettingsLayoutView({
   isDark,
   onToggleTheme,
   onBackToApp,
+  onOpenProfile,
   onLogout,
 }: SettingsLayoutViewProps) {
   const { t } = useAppTranslation();
@@ -236,7 +238,12 @@ export function SettingsLayoutView({
             ctrl.mobileSettingsDetailOpen ? 'block' : 'hidden md:block'
           }`}
         >
-          <SettingsPanels ctrl={ctrl} isDark={isDark} onToggleTheme={onToggleTheme} />
+          <SettingsPanels
+            ctrl={ctrl}
+            isDark={isDark}
+            onToggleTheme={onToggleTheme}
+            onOpenProfile={onOpenProfile}
+          />
         </main>
       </div>
     </div>

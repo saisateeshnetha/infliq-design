@@ -7,7 +7,6 @@ import { Bookmark, Heart } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Lightbox from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';
-import logoSpark from '../../assets/logo-black.svg';
 import {
   useSyncFeedLikeMutation,
   useSyncToggleSaveVideoMutation,
@@ -89,11 +88,19 @@ export function BuzzView({ buzzItems }: BuzzViewProps) {
                 idx === 0 ? 'col-span-2 sm:col-span-2 h-[260px] sm:h-[340px]' : 'h-[160px] sm:h-[200px]'
               }`}
             >
-              <img
-                src={item.image || logoSpark}
-                alt={item.alt}
-                className={`h-full w-full transition duration-300 group-hover:scale-105 ${item.image ? 'object-cover' : 'object-contain p-10 bg-[#f2eefd] dark:bg-[#16132b]'}`}
-              />
+              {item.image ? (
+                <img
+                  src={item.image}
+                  alt={item.alt}
+                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#5f03ff]/15 to-[#3b82f6]/15 p-4 text-center">
+                  <p className="line-clamp-3 text-xs font-medium text-slate-600 dark:text-slate-300">
+                    {item.alt || 'Buzz'}
+                  </p>
+                </div>
+              )}
               <div className="absolute right-2.5 top-2.5 z-10 flex items-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
                 <button
                   type="button"
@@ -140,7 +147,7 @@ export function BuzzView({ buzzItems }: BuzzViewProps) {
         open={lightboxIdx >= 0}
         index={lightboxIdx}
         close={() => setLightboxIdx(-1)}
-        slides={filteredItems.map((item) => ({ src: item.image || logoSpark, alt: item.alt }))}
+        slides={filteredItems.filter((item) => Boolean(item.image)).map((item) => ({ src: item.image, alt: item.alt }))}
       />
     </div>
   );

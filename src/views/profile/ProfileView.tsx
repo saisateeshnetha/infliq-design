@@ -2,12 +2,13 @@
  * @module views/profile/ProfileView.tsx
  * User profile and settings view component (ProfileView).
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Grid3X3, Play, Bookmark, Heart, Tag, Menu, X, Trash2, Search } from 'lucide-react';
+import { Grid3X3, Play, Bookmark, Heart, Tag, Menu, X, Trash2, Search, Camera, Plus, Sparkles } from 'lucide-react';
 import logoSpark from '../../assets/logo-black.svg';
 import { resolveMediaUrl } from '../../lib/mediaUrl';
 import { useDeleteFeedPostMutation } from '../../services/infliqApi';
+import { uploadFileToS3 } from '../../services/s3UploadService';
 import type { useProfileSettingsController } from '../../controllers/useProfileSettingsController';
 import { useAppSelector } from '../../store/hooks';
 import { EmptyState } from '../components/common';
@@ -32,6 +33,21 @@ export function ProfileView({
   const [followSearch, setFollowSearch] = useState('');
   const [followSort, setFollowSort] = useState<'Default' | 'Name'>('Default');
   const [deletedIds, setDeletedIds] = useState<Record<string, boolean>>({});
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [highlightViewer, setHighlightViewer] = useState<{ id: string; title: string; image: string } | null>(null);
+  const [createHighlightOpen, setCreateHighlightOpen] = useState(false);
+  const [newHighlightTitle, setNewHighlightTitle] = useState('');
+  const [newHighlightCover, setNewHighlightCover] = useState('');
+  const highlightsStorageKey = `infliq_profile_highlights_${userProfile.username || 'me'}`;
+  const [customHighlights, setCustomHighlights] = useState<Array<{ id: string; title: string; image: string }>>(() => {
+    try {
+      const raw = localStorage.getItem(highlightsStorageKey);
+      return raw ? (JSON.parse(raw) as Array<{ id: string; title: string; image: string }>) : [];
+    } catch {
+      return [];
+    }
+  });
+  const avatarInputRef = useRef<HTMLInputElement>(null);
   const [deleteFeedPost] = useDeleteFeedPostMutation();
   const feedPosts = useAppSelector((s) => s.feed.posts);
   const shorts = useAppSelector((s) => s.videos.shorts);
@@ -41,47 +57,61 @@ export function ProfileView({
   const extractMediaUrl = (p: Record<string, unknown>) => {
     const media = Array.isArray(p.media) ? (p.media as Array<Record<string, unknown>>) : [];
     const first = media[0];
-    if (!first) return logoSpark;
+    if (!first) return '';
     const isVid =
       String(first.media_type || first.type || '').toLowerCase() === 'video' ||
       /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(String(first.cdn_url || first.url || ''));
     const rawUrl = isVid
       ? String(first.thumbnail_url || first.thumbnailUrl || '')
       : String(first.cdn_url || first.cdnUrl || first.thumbnail_url || first.url || '');
-    return resolveMediaUrl(rawUrl, true);
+    return resolveMediaUrl(rawUrl, false);
   };
 
-  const tabItems: Array<{ id?: string; src: string; canDelete?: boolean }> = (() => {
+  const tabItems: Array<{ id?: string; src: string; caption?: string; canDelete?: boolean }> = (() => {
     if (profileTab === 'shorts') {
       const apiShorts = myPosts
         .filter((p) => p.type === 'short' && !deletedIds[String(p.id)])
-        .map((p) => ({ id: String(p.id), src: extractMediaUrl(p), canDelete: true }));
+        .map((p) => ({
+          id: String(p.id),
+          src: extractMediaUrl(p),
+          caption: String(p.caption || ''),
+          canDelete: true,
+        }));
       return apiShorts.length > 0
         ? apiShorts
-        : shorts.map((s) => ({ id: s.id, src: s.image || logoSpark }));
+        : shorts.map((s) => ({ id: s.id, src: s.image || '', caption: s.caption }));
     }
     if (profileTab === 'saved') {
-      const apiSaved = savedPosts.map((p) => ({ id: String(p.id), src: extractMediaUrl(p) }));
+      const apiSaved = savedPosts.map((p) => ({
+        id: String(p.id),
+        src: extractMediaUrl(p),
+        caption: String(p.caption || ''),
+      }));
       const localSaved = visionVideos
         .filter((v) => savedVideos[v.id])
-        .map((v) => ({ id: v.id, src: v.thumbnail || logoSpark }));
+        .map((v) => ({ id: v.id, src: v.thumbnail || '', caption: v.title }));
       return [...apiSaved, ...localSaved];
     }
     if (profileTab === 'liked') {
       return feedPosts
         .filter((p) => p.liked)
-        .flatMap((p) => [{ id: p.id, src: p.images.length ? p.images[0] : logoSpark }]);
+        .flatMap((p) => [{ id: p.id, src: p.images[0] || '', caption: p.caption }]);
     }
     if (profileTab === 'tagged') {
       return [...userProfile.gallery].reverse().map((src) => ({ src }));
     }
     const apiOwn = myPosts
       .filter((p) => p.type !== 'short' && !deletedIds[String(p.id)])
-      .map((p) => ({ id: String(p.id), src: extractMediaUrl(p), canDelete: true }));
+      .map((p) => ({
+        id: String(p.id),
+        src: extractMediaUrl(p),
+        caption: String(p.caption || ''),
+        canDelete: true,
+      }));
     if (apiOwn.length > 0) return apiOwn;
     const ownPostImages = feedPosts
       .filter((p) => p.author === userProfile.name && !deletedIds[p.id])
-      .map((p) => ({ id: p.id, src: p.images.length ? p.images[0] : logoSpark, canDelete: true }));
+      .map((p) => ({ id: p.id, src: p.images[0] || '', caption: p.caption, canDelete: true }));
     return [...ownPostImages, ...userProfile.gallery.map((src) => ({ src }))];
   })();
 
@@ -118,8 +148,34 @@ export function ProfileView({
       {/* Header Card */}
       <section className="rounded-3xl border border-black/5 bg-white p-5 sm:p-6 shadow-xs dark:border-white/10 dark:bg-[#1e1d30]">
         <div className="flex items-center gap-4 sm:gap-6">
-          <div
-            className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-full p-[3px]"
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (!file) return;
+              setUploadingAvatar(true);
+              try {
+                const { publicUrl } = await uploadFileToS3(file);
+                await profileCtrl.updateAvatar(publicUrl);
+                toast.success('Profile photo updated');
+              } catch {
+                toast.error('Unable to update profile photo');
+              } finally {
+                setUploadingAvatar(false);
+              }
+            }}
+          />
+          <button
+            type="button"
+            disabled={uploadingAvatar}
+            onClick={() => avatarInputRef.current?.click()}
+            aria-label="Change profile photo"
+            title="Change profile photo"
+            className="group relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-full p-[3px] cursor-pointer disabled:opacity-60"
             style={{
               backgroundImage: 'linear-gradient(135deg, #5f03ff, #3b82f6, #a3e635)',
             }}
@@ -135,7 +191,10 @@ export function ProfileView({
                 <img src={logoSpark} alt="INFLIQ" className="h-12 w-12 object-contain" />
               </div>
             )}
-          </div>
+            <span className="absolute right-0 bottom-0 inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#5f03ff] text-white shadow-sm transition group-hover:scale-110 dark:border-[#111827]">
+              <Camera className="h-3.5 w-3.5" />
+            </span>
+          </button>
 
           <div className="grid flex-1 grid-cols-4 gap-1 sm:gap-2 text-center">
             <button
@@ -215,6 +274,55 @@ export function ProfileView({
         </div>
       </section>
 
+      {/* Story Highlights Strip */}
+      <section className="mt-5">
+        <div className="no-scrollbar flex items-center gap-4 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => {
+              const firstVisual = tabItems.find((it) => Boolean(it.src))?.src || '';
+              setNewHighlightCover(firstVisual);
+              setNewHighlightTitle('');
+              setCreateHighlightOpen(true);
+            }}
+            className="group flex w-16 shrink-0 flex-col items-center gap-1.5 cursor-pointer"
+          >
+            <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-dashed border-slate-300 bg-white text-slate-600 transition group-hover:border-[#5f03ff] group-hover:text-[#5f03ff] dark:border-white/25 dark:bg-[#1e1d30] dark:text-slate-300">
+              <Plus className="h-5 w-5" />
+            </span>
+            <span className="w-full truncate text-center text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              New
+            </span>
+          </button>
+
+          {customHighlights.map((hl) => (
+            <button
+              key={hl.id}
+              type="button"
+              onClick={() => setHighlightViewer(hl)}
+              className="group flex w-16 shrink-0 flex-col items-center gap-1.5 cursor-pointer"
+            >
+              <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#5f03ff]/40 bg-white p-0.5 transition group-hover:scale-105 dark:border-[#b794ff]/50 dark:bg-[#1e1d30]">
+                {hl.image ? (
+                  <img
+                    src={hl.image}
+                    alt={hl.title}
+                    className="h-full w-full rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center rounded-full bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/20 dark:text-[#b794ff]">
+                    <Sparkles className="h-5 w-5" />
+                  </span>
+                )}
+              </span>
+              <span className="w-full truncate text-center text-[11px] font-medium text-black dark:text-slate-200">
+                {hl.title}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
       {/* 5 Profile Content Tabs */}
       <div className="mt-6 flex items-center border-b border-black/10 dark:border-white/10">
         {tabs.map((t) => {
@@ -265,11 +373,19 @@ export function ProfileView({
                   matchedPost ? 'cursor-pointer' : ''
                 }`}
               >
-                <img
-                  src={item.src}
-                  alt=""
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                />
+                {item.src ? (
+                  <img
+                    src={item.src}
+                    alt=""
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#5f03ff]/10 to-[#3b82f6]/10 p-3 text-center">
+                    <p className="line-clamp-3 text-xs font-medium text-slate-600 dark:text-slate-300">
+                      {item.caption || 'Text post'}
+                    </p>
+                  </div>
+                )}
                 {item.canDelete && item.id && (
                   <button
                     type="button"
@@ -428,6 +544,152 @@ export function ProfileView({
                 </div>
               );
             })()}
+          </div>
+        </div>
+      )}
+
+      {/* Create Highlight Modal */}
+      {createHighlightOpen && (
+        <div
+          onClick={() => setCreateHighlightOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-[infliq-pop-in_0.16s_ease-out] w-full max-w-[420px] rounded-[28px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-base font-bold text-black dark:text-white">New Story Highlight</h3>
+              <button
+                type="button"
+                onClick={() => setCreateHighlightOpen(false)}
+                aria-label="Close"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-black dark:bg-white/10 dark:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <label className="mb-2 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Highlight name
+            </label>
+            <input
+              type="text"
+              maxLength={24}
+              value={newHighlightTitle}
+              onChange={(e) => setNewHighlightTitle(e.target.value)}
+              placeholder="e.g. Travel, Behind the scenes"
+              className="mb-4 h-10 w-full rounded-xl border border-black/15 bg-[#f7f7fa] px-3 text-sm text-black outline-none focus:border-[#5f03ff] dark:border-white/15 dark:bg-[#141226] dark:text-white"
+            />
+            {tabItems.some((it) => Boolean(it.src)) && (
+              <>
+                <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Choose cover
+                </p>
+                <div className="mb-4 grid max-h-40 grid-cols-4 gap-2 overflow-y-auto">
+                  {tabItems
+                    .filter((it) => Boolean(it.src))
+                    .slice(0, 12)
+                    .map((it, idx) => (
+                      <button
+                        key={it.id || idx}
+                        type="button"
+                        onClick={() => setNewHighlightCover(it.src)}
+                        className={`aspect-square overflow-hidden rounded-xl border-2 cursor-pointer ${
+                          newHighlightCover === it.src
+                            ? 'border-[#5f03ff]'
+                            : 'border-transparent opacity-80 hover:opacity-100'
+                        }`}
+                      >
+                        <img src={it.src} alt="" className="h-full w-full object-cover" />
+                      </button>
+                    ))}
+                </div>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const title = newHighlightTitle.trim();
+                if (!title) {
+                  toast.error('Please enter a highlight name');
+                  return;
+                }
+                const next = [
+                  { id: `hl-${Date.now()}`, title, image: newHighlightCover },
+                  ...customHighlights,
+                ];
+                setCustomHighlights(next);
+                try {
+                  localStorage.setItem(highlightsStorageKey, JSON.stringify(next));
+                } catch {
+                  // ignore
+                }
+                setCreateHighlightOpen(false);
+                toast.success('Highlight added');
+              }}
+              className="h-10 w-full rounded-full bg-[#5f03ff] text-xs font-semibold text-white transition hover:bg-[#4900cc] cursor-pointer"
+            >
+              Add Highlight
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Highlight Viewer Modal */}
+      {highlightViewer && (
+        <div
+          onClick={() => setHighlightViewer(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-[infliq-pop-in_0.16s_ease-out] w-full max-w-[380px] overflow-hidden rounded-[28px] border border-white/15 bg-[#141226] text-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-[#b794ff]" />
+                <span className="text-sm font-semibold">{highlightViewer.title}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = customHighlights.filter((h) => h.id !== highlightViewer.id);
+                    setCustomHighlights(next);
+                    try {
+                      localStorage.setItem(highlightsStorageKey, JSON.stringify(next));
+                    } catch {
+                      // ignore
+                    }
+                    setHighlightViewer(null);
+                    toast.success('Highlight removed');
+                  }}
+                  aria-label="Delete highlight"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHighlightViewer(null)}
+                  aria-label="Close highlight"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            {highlightViewer.image ? (
+              <img
+                src={highlightViewer.image}
+                alt={highlightViewer.title}
+                className="max-h-[420px] w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-64 items-center justify-center bg-gradient-to-br from-[#5f03ff]/30 to-[#3b82f6]/20 p-6 text-center">
+                <p className="text-sm font-semibold">{highlightViewer.title}</p>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -285,7 +285,7 @@ export function ShortsView({ videos }: ShortsViewProps) {
           <>
             <video
               ref={videoRef}
-              poster={s.image || logoSpark}
+              poster={s.image || undefined}
               muted={isMuted}
               loop={!autoScroll}
               onEnded={() => {
@@ -315,12 +315,16 @@ export function ShortsView({ videos }: ShortsViewProps) {
               {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
           </>
-        ) : (
+        ) : s.image ? (
           <img
-            src={s.image || logoSpark}
+            src={s.image}
             alt={s.caption}
-            className={`h-full w-full ${s.image ? 'object-cover' : 'object-contain p-20 bg-[#16132b]'}`}
+            className="h-full w-full object-cover"
           />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#5f03ff]/25 via-[#16132b] to-[#0c0a1d] p-8 text-center">
+            <p className="text-sm font-medium text-white/80">{s.caption || 'Short'}</p>
+          </div>
         )}
 
         {/* Mobile bottom creator info & overlay controls */}

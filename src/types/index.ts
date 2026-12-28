@@ -100,6 +100,7 @@ export interface FooterLink {
 export interface StoryItem {
   id: string;
   name: string;
+  username?: string;
   location: string;
   count: string;
   time: string;
@@ -141,6 +142,8 @@ export interface FeedPost {
   id: string;
   authorId?: string;
   author: string;
+  username?: string;
+  location?: string;
   verified: boolean;
   avatar: string;
   timeAgo: string;

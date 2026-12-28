@@ -88,14 +88,20 @@ export function VisionBrowseView({ videos }: VisionBrowseViewProps) {
             onClick={() => videos.setWatchingVideo(v)}
             className="group cursor-pointer"
           >
-            <div className="relative aspect-video overflow-hidden rounded-[15px] bg-slate-200 dark:bg-[#1e1d30]">
-              <img
-                src={v.thumbnail || logoSpark}
-                alt={v.title}
-                className={`h-full w-full transition duration-300 group-hover:scale-105 ${
-                  v.thumbnail ? 'object-cover' : 'object-contain p-12 bg-[#f2eefd] dark:bg-[#16132b]'
-                }`}
-              />
+            <div className="relative aspect-video overflow-hidden rounded-[15px] bg-gradient-to-br from-[#5f03ff]/15 to-[#3b82f6]/15 dark:from-[#5f03ff]/20 dark:to-[#16132b]">
+              {v.thumbnail ? (
+                <img
+                  src={v.thumbnail}
+                  alt={v.title}
+                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center p-4 text-center">
+                  <p className="line-clamp-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    {v.title}
+                  </p>
+                </div>
+              )}
               <span className="absolute right-2.5 bottom-2.5 rounded-[6px] bg-black/80 px-2 py-0.5 text-[11px] font-semibold text-white">
                 {v.duration}
               </span>

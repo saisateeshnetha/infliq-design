@@ -67,6 +67,8 @@ function mapApiPost(raw: Record<string, unknown>): FeedPost {
     id: String(raw.id || ''),
     authorId: String(authorObj.id || raw.author_id || raw.authorId || ''),
     author: String(authorObj.name || authorObj.username || raw.authorName || 'INFLIQ Creator'),
+    username: String(authorObj.username || ''),
+    location: String(raw.location || ''),
     verified: Boolean(authorObj.isVerified ?? authorObj.verified ?? raw.verified),
     avatar: resolveMediaUrl(String(authorObj.avatar || raw.authorAvatar || ''), true),
     timeAgo: String(
@@ -220,6 +222,7 @@ export function useFeedController() {
             id: String(s.id || ''),
             authorId: String(authorObj.id || s.author_id || s.authorId || s.user_id || s.userId || ''),
             name: String(authorObj.name || authorObj.username || 'Story'),
+            username: String(authorObj.username || ''),
             location: String(s.location || 'Live'),
             count: '1 New',
             time:
@@ -279,8 +282,18 @@ export function useFeedController() {
         });
       }
     }
-    return Array.from(groupedMap.values());
-  }, [stories, storiesData]);
+    const grouped = Array.from(groupedMap.values());
+    const myId = authUser?.id;
+    const myName = authUser?.name?.trim().toLowerCase();
+    const myUsername = authUser?.username?.trim().toLowerCase();
+    const isOwn = (st: StoryItem) =>
+      Boolean(myId && st.authorId === myId) ||
+      Boolean(myName && st.name.trim().toLowerCase() === myName) ||
+      Boolean(myUsername && st.name.trim().toLowerCase() === myUsername);
+    const ownStories = grouped.filter(isOwn);
+    const otherStories = grouped.filter((st) => !isOwn(st));
+    return [...ownStories, ...otherStories];
+  }, [authUser, stories, storiesData]);
 
   const mergedRequests = useMemo(() => {
     const apiReqs = Array.isArray(incomingReqData?.requests)

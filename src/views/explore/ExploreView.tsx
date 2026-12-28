@@ -139,13 +139,21 @@ export function ExploreView({
                       />
                     </>
                   )}
-                  <div
-                    className={`relative overflow-hidden rounded-[16px] border-[3px] border-white bg-white shadow-xl dark:border-[#1e1d30] ${
-                      pin.id === 'gp-6' ? 'h-[92px] w-[132px]' : 'h-[112px] w-[90px] sm:h-[124px] sm:w-[98px]'
-                    }`}
-                    style={{ transform: `rotate(${pin.rotate || '0deg'})` }}
-                  >
-                    <img src={pin.image} alt={pin.title} className="h-full w-full object-cover" />
+                    <div
+                      className={`relative overflow-hidden rounded-[16px] border-[3px] border-white bg-gradient-to-br from-[#5f03ff]/20 to-[#1e1d30] shadow-xl dark:border-[#1e1d30] ${
+                        pin.id === 'gp-6' ? 'h-[92px] w-[132px]' : 'h-[112px] w-[90px] sm:h-[124px] sm:w-[98px]'
+                      }`}
+                      style={{ transform: `rotate(${pin.rotate || '0deg'})` }}
+                    >
+                      {pin.image ? (
+                        <img src={pin.image} alt={pin.title} className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="flex h-full w-full items-end p-2">
+                          <span className="line-clamp-2 text-[9px] font-semibold text-white">
+                            {pin.title}
+                          </span>
+                        </div>
+                      )}
                     <div
                       className={`absolute top-1.5 ${
                         pin.badgeRight ? 'right-1.5 rotate-12' : 'left-1.5'
@@ -191,8 +199,16 @@ export function ExploreView({
                 style={{ left: pin.x, top: pin.y }}
                 className="group absolute -translate-x-1/2 -translate-y-1/2 transition hover:z-30 hover:scale-105 cursor-pointer"
               >
-                <div className="relative h-[126px] w-[90px] sm:h-[144px] sm:w-[102px] overflow-hidden rounded-[22px] border-[3px] border-white shadow-xl dark:border-[#1e1d30]">
-                  <img src={pin.image} alt={pin.author} className="h-full w-full object-cover" />
+                <div className="relative h-[126px] w-[90px] sm:h-[144px] sm:w-[102px] overflow-hidden rounded-[22px] border-[3px] border-white bg-gradient-to-br from-[#5f03ff]/25 to-[#16132b] shadow-xl dark:border-[#1e1d30]">
+                  {pin.image ? (
+                    <img src={pin.image} alt={pin.author} className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center p-2 text-center">
+                      <span className="line-clamp-3 text-[10px] font-medium text-white/85">
+                        {pin.caption || pin.author}
+                      </span>
+                    </div>
+                  )}
                   <span className="absolute top-2 right-2">
                     <VerifiedBadge size={18} />
                   </span>

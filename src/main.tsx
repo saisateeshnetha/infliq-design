@@ -35,13 +35,34 @@ createRoot(document.getElementById('root')!).render(
             <App />
           </BrowserRouter>
           <Toaster
-            position="top-center"
+            position="bottom-center"
+            gutter={8}
+            containerStyle={{ bottom: 24 }}
             toastOptions={{
-              duration: 2400,
+              duration: 2200,
               style: {
-                borderRadius: '14px',
+                borderRadius: '9999px',
+                background: 'rgba(24, 24, 27, 0.94)',
+                backdropFilter: 'blur(12px)',
+                color: '#ffffff',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                boxShadow: '0 10px 30px rgba(0, 0, 0, 0.28)',
+                padding: '10px 18px',
                 fontSize: '13px',
-                fontWeight: 600,
+                fontWeight: 500,
+                maxWidth: '420px',
+              },
+              success: {
+                iconTheme: {
+                  primary: '#22c55e',
+                  secondary: '#18181b',
+                },
+              },
+              error: {
+                iconTheme: {
+                  primary: '#fb7185',
+                  secondary: '#18181b',
+                },
               },
             }}
           />

@@ -74,71 +74,122 @@ export function ForgotPasswordView({
           </p>
         </div>
 
-        <form onSubmit={auth.handleResetSubmit} className="space-y-3.5">
-          <div className="flex h-[54px] items-center gap-2 rounded-[15px] border border-slate-300 bg-white pl-4 pr-2 dark:border-slate-700 dark:bg-[#111827]">
-            <Mail className="h-5 w-5 shrink-0 text-slate-400" />
-            <input
-              type="text"
-              value={auth.resetTarget}
-              onChange={(e) => auth.setResetTarget(e.target.value)}
-              placeholder="Email or Mobile"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-            <button
-              type="button"
-              disabled={auth.isSendingResetCode}
-              onClick={auth.handleSendResetCode}
-              className="shrink-0 rounded-lg bg-[#5f03ff]/10 px-3 py-1.5 text-xs font-semibold text-[#5f03ff] hover:bg-[#5f03ff]/20 disabled:opacity-50 dark:bg-[#5f03ff]/20 dark:text-[#b78aff] cursor-pointer"
+        <form onSubmit={auth.handleResetSubmit} className="space-y-3.5" noValidate>
+          <div>
+            <div
+              className={`flex h-[54px] items-center gap-2 rounded-[15px] border bg-white pl-4 pr-2 transition dark:bg-[#111827] ${
+                auth.resetFieldErrors.target
+                  ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+              }`}
             >
-              {auth.isSendingResetCode ? 'Sending...' : auth.resetCodeSent ? 'Resend' : 'Send Code'}
-            </button>
+              <Mail className="h-5 w-5 shrink-0 text-slate-400" />
+              <input
+                type="text"
+                value={auth.resetTarget}
+                onChange={(e) => auth.setResetTarget(e.target.value)}
+                placeholder="Email or Mobile"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+              <button
+                type="button"
+                disabled={auth.isSendingResetCode}
+                onClick={auth.handleSendResetCode}
+                className="shrink-0 rounded-lg bg-[#5f03ff]/10 px-3 py-1.5 text-xs font-semibold text-[#5f03ff] hover:bg-[#5f03ff]/20 disabled:opacity-50 dark:bg-[#5f03ff]/20 dark:text-[#b78aff] cursor-pointer"
+              >
+                {auth.isSendingResetCode ? 'Sending...' : auth.resetCodeSent ? 'Resend' : 'Send Code'}
+              </button>
+            </div>
+            {auth.resetFieldErrors.target && (
+              <p className="mt-1 text-xs font-medium text-rose-600">{auth.resetFieldErrors.target}</p>
+            )}
           </div>
-          <label className="flex h-[54px] items-center gap-3 rounded-[15px] border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-[#111827]">
-            <Mail className="h-5 w-5 text-slate-400" />
-            <input
-              type="text"
-              value={auth.resetCode}
-              onChange={(e) => auth.setResetCode(e.target.value)}
-              placeholder="Enter Code"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-          </label>
-          <label className="flex h-[54px] items-center gap-3 rounded-[15px] border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-[#111827]">
-            <KeyRound className="h-5 w-5 text-slate-400" />
-            <input
-              type={showPwd ? 'text' : 'password'}
-              value={auth.resetPassword}
-              onChange={(e) => auth.setResetPassword(e.target.value)}
-              placeholder="Enter new password"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPwd((v) => !v)}
-              aria-label={showPwd ? 'Hide password' : 'Show password'}
-              className="text-slate-400 hover:text-[#5f03ff] cursor-pointer"
+
+          <div>
+            <label
+              className={`flex h-[54px] items-center gap-3 rounded-[15px] border bg-white px-4 transition dark:bg-[#111827] ${
+                auth.resetFieldErrors.code
+                  ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+              }`}
             >
-              {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </label>
-          <label className="flex h-[54px] items-center gap-3 rounded-[15px] border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-[#111827]">
-            <KeyRound className="h-5 w-5 text-slate-400" />
-            <input
-              type={showConfirmPwd ? 'text' : 'password'}
-              value={auth.resetConfirm}
-              onChange={(e) => auth.setResetConfirm(e.target.value)}
-              placeholder="Confirm password"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirmPwd((v) => !v)}
-              aria-label={showConfirmPwd ? 'Hide confirm password' : 'Show confirm password'}
-              className="text-slate-400 hover:text-[#5f03ff] cursor-pointer"
+              <Mail className="h-5 w-5 text-slate-400" />
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={auth.resetCode}
+                onChange={(e) => auth.setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="Enter Code"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+            </label>
+            {auth.resetFieldErrors.code && (
+              <p className="mt-1 text-xs font-medium text-rose-600">{auth.resetFieldErrors.code}</p>
+            )}
+          </div>
+
+          <div>
+            <label
+              className={`flex h-[54px] items-center gap-3 rounded-[15px] border bg-white px-4 transition dark:bg-[#111827] ${
+                auth.resetFieldErrors.password
+                  ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+              }`}
             >
-              {showConfirmPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </label>
+              <KeyRound className="h-5 w-5 text-slate-400" />
+              <input
+                type={showPwd ? 'text' : 'password'}
+                value={auth.resetPassword}
+                onChange={(e) => auth.setResetPassword(e.target.value)}
+                placeholder="Enter new password"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPwd((v) => !v)}
+                aria-label={showPwd ? 'Hide password' : 'Show password'}
+                className="text-slate-400 hover:text-[#5f03ff] cursor-pointer"
+              >
+                {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </label>
+            {auth.resetFieldErrors.password && (
+              <p className="mt-1 text-xs font-medium text-rose-600">{auth.resetFieldErrors.password}</p>
+            )}
+          </div>
+
+          <div>
+            <label
+              className={`flex h-[54px] items-center gap-3 rounded-[15px] border bg-white px-4 transition dark:bg-[#111827] ${
+                auth.resetFieldErrors.confirmPassword
+                  ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
+                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+              }`}
+            >
+              <KeyRound className="h-5 w-5 text-slate-400" />
+              <input
+                type={showConfirmPwd ? 'text' : 'password'}
+                value={auth.resetConfirm}
+                onChange={(e) => auth.setResetConfirm(e.target.value)}
+                placeholder="Confirm password"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPwd((v) => !v)}
+                aria-label={showConfirmPwd ? 'Hide confirm password' : 'Show confirm password'}
+                className="text-slate-400 hover:text-[#5f03ff] cursor-pointer"
+              >
+                {showConfirmPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </label>
+            {auth.resetFieldErrors.confirmPassword && (
+              <p className="mt-1 text-xs font-medium text-rose-600">
+                {auth.resetFieldErrors.confirmPassword}
+              </p>
+            )}
+          </div>
 
           <button
             type="submit"

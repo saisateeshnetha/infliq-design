@@ -103,6 +103,8 @@ export function RegisterView({ auth, isDark, onToggleTheme, onBackToLogin }: Reg
               <Smartphone className="h-5 w-5 shrink-0 text-slate-400" />
               <input
                 type="tel"
+                inputMode="tel"
+                maxLength={18}
                 value={auth.regMobile}
                 onChange={(e) => auth.setRegMobile(e.target.value)}
                 placeholder="Mobile Number"
@@ -133,8 +135,10 @@ export function RegisterView({ auth, isDark, onToggleTheme, onBackToLogin }: Reg
               <KeyRound className="h-5 w-5 text-slate-400" />
               <input
                 type="text"
+                inputMode="numeric"
+                maxLength={6}
                 value={auth.regOtp}
-                onChange={(e) => auth.setRegOtp(e.target.value)}
+                onChange={(e) => auth.setRegOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 placeholder="OTP (e.g. 123456)"
                 className="w-full bg-transparent text-sm outline-none"
               />

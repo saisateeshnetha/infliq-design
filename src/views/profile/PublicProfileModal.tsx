@@ -4,15 +4,17 @@
  */
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { X, MapPin, ArrowLeft, Share2, MessageCircle, Grid3X3, Play, Search } from 'lucide-react';
-import logoBlack from '../../assets/logo-black.svg';
+import { X, MapPin, ArrowLeft, Share2, MessageCircle, Grid3X3, Play, Search, MoreVertical, ShieldBan, VolumeX, Flag, Link2, Sparkles } from 'lucide-react';
 import { resolveMediaUrl } from '../../lib/mediaUrl';
 import {
+  useBlockUserMutation,
   useGetFeedPostsQuery,
   useGetFollowersListQuery,
   useGetFollowingListQuery,
   useGetPublicUserQuery,
   useGetSocialStatsQuery,
+  useMuteUserMutation,
+  useSubmitContentReportMutation,
   useSyncFollowProfileMutation,
 } from '../../services/infliqApi';
 import { useAppSelector } from '../../store/hooks';
@@ -53,6 +55,10 @@ export function PublicProfileModal({
   const [followDrawer, setFollowDrawer] = useState<'followers' | 'following' | null>(null);
   const [drawerSearch, setDrawerSearch] = useState('');
   const [drawerSort, setDrawerSort] = useState<'Default' | 'Name'>('Default');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [activeHighlight, setActiveHighlight] = useState<{ title: string; image: string; caption?: string } | null>(null);
 
   const { data: userData, isLoading } = useGetPublicUserQuery(userId || '', { skip: !userId });
   const { data: statsData } = useGetSocialStatsQuery(userId || '', { skip: !userId });
@@ -70,6 +76,9 @@ export function PublicProfileModal({
     skip: !userId || followDrawer !== 'following',
   });
   const [syncFollow] = useSyncFollowProfileMutation();
+  const [blockUser] = useBlockUserMutation();
+  const [muteUser] = useMuteUserMutation();
+  const [submitReport] = useSubmitContentReportMutation();
 
   if (!userId) return null;
 
@@ -94,6 +103,25 @@ export function PublicProfileModal({
       }));
   const posts = allItems.filter((p) => String(p.type || '').toLowerCase() !== 'short' && String(p.type || '').toLowerCase() !== 'story');
   const shorts = allItems.filter((p) => String(p.type || '').toLowerCase() === 'short');
+  const storyHighlights = allItems
+    .filter((p) => Array.isArray(p.media) && (p.media as Array<Record<string, unknown>>).length > 0)
+    .slice(0, 6)
+    .map((p, idx) => {
+      const media = p.media as Array<Record<string, unknown>>;
+      const first = media[0];
+      const cover = resolveMediaUrl(
+        String(first?.thumbnail_url || first?.thumbnailUrl || first?.cdn_url || first?.cdnUrl || first?.url || ''),
+        false
+      );
+      const rawTitle = String(p.caption || '').trim().split(/\s+/).slice(0, 2).join(' ');
+      return {
+        id: String(p.id || idx),
+        title: rawTitle || `Highlight ${idx + 1}`,
+        image: cover,
+        caption: String(p.caption || ''),
+      };
+    })
+    .filter((h) => Boolean(h.image));
 
   const myFollowingIds = new Set(
     (Array.isArray(myFollowingData?.following) ? myFollowingData.following : []).map((u) =>
@@ -162,7 +190,7 @@ export function PublicProfileModal({
         raw.created_at || raw.createdAt
           ? new Date(String(raw.created_at || raw.createdAt)).toLocaleDateString()
           : 'Recently',
-      images: images.length > 0 ? images : [logoBlack],
+      images,
       videoUrl,
       media: mediaList.map((m) => ({
         kind: (isVid(m) ? 'video' : 'image') as 'image' | 'video',
@@ -210,7 +238,7 @@ export function PublicProfileModal({
           {displayName}
         </h2>
 
-        <div className="flex items-center justify-end gap-2">
+        <div className="relative flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => {
@@ -224,6 +252,91 @@ export function PublicProfileModal({
           >
             <Share2 className="h-4 w-4" />
           </button>
+          {!isSelf && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((o) => !o)}
+                aria-label="More profile options"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 text-black hover:bg-slate-50 dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+              >
+                <MoreVertical className="h-4 w-4" />
+              </button>
+              {menuOpen && (
+                <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-11 z-30 w-48 rounded-[16px] border border-black/10 bg-white p-1.5 text-xs shadow-xl dark:border-white/15 dark:bg-[#1e1d30]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const handle = user?.username || userId;
+                      void navigator.clipboard?.writeText(`${window.location.origin}/${encodeURIComponent(handle)}`);
+                      toast.success('Profile link copied');
+                      setMenuOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    <Link2 className="h-3.5 w-3.5" />
+                    <span>Copy profile link</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const next = !isMuted;
+                      setIsMuted(next);
+                      setMenuOpen(false);
+                      try {
+                        await muteUser({ targetUserId: userId, unmute: !next }).unwrap();
+                      } catch {
+                        // optimistic feedback
+                      }
+                      toast.success(next ? `Muted ${displayName}` : `Unmuted ${displayName}`);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    <VolumeX className="h-3.5 w-3.5" />
+                    <span>{isMuted ? 'Unmute user' : 'Mute user'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const next = !isBlocked;
+                      setIsBlocked(next);
+                      setMenuOpen(false);
+                      try {
+                        await blockUser({ targetUserId: userId, unblock: !next }).unwrap();
+                      } catch {
+                        // optimistic feedback
+                      }
+                      toast.success(next ? `Blocked ${displayName}` : `Unblocked ${displayName}`);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left font-semibold text-[#e11d48] hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
+                  >
+                    <ShieldBan className="h-3.5 w-3.5" />
+                    <span>{isBlocked ? 'Unblock user' : 'Block user'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setMenuOpen(false);
+                      try {
+                        await submitReport({
+                          targetType: 'user',
+                          targetId: userId,
+                          reason: 'Reported from public profile',
+                        }).unwrap();
+                      } catch {
+                        // ignore
+                      }
+                      toast.success('Profile reported');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left font-semibold text-[#e11d48] hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
+                  >
+                    <Flag className="h-3.5 w-3.5" />
+                    <span>Report user</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           {variant === 'modal' && (
             <button
               type="button"
@@ -365,6 +478,32 @@ export function PublicProfileModal({
               </div>
             )}
           </section>
+
+          {storyHighlights.length > 0 && (
+            <section className="mt-4">
+              <div className="no-scrollbar flex items-center gap-4 overflow-x-auto pb-1">
+                {storyHighlights.map((hl) => (
+                  <button
+                    key={hl.id}
+                    type="button"
+                    onClick={() => setActiveHighlight(hl)}
+                    className="group flex w-16 shrink-0 flex-col items-center gap-1.5 cursor-pointer"
+                  >
+                    <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#5f03ff]/40 bg-white p-0.5 transition group-hover:scale-105 dark:border-[#b794ff]/50 dark:bg-[#1e1d30]">
+                      <img
+                        src={hl.image}
+                        alt={hl.title}
+                        className="h-full w-full rounded-full object-cover"
+                      />
+                    </span>
+                    <span className="w-full truncate text-center text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                      {hl.title}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
 
           {followDrawer ? (
             <section className="mt-5 rounded-3xl border border-black/5 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-[#1e1d30]">
@@ -541,13 +680,19 @@ export function PublicProfileModal({
                         onClick={() => openItemModal(p)}
                         className="group relative aspect-square overflow-hidden rounded-xl sm:rounded-2xl bg-[#f2eefd] dark:bg-[#141226] cursor-pointer"
                       >
-                        <img
-                          src={img || logoBlack}
-                          alt={String(p.caption || '')}
-                          className={`h-full w-full transition duration-300 group-hover:scale-105 ${
-                            img ? 'object-cover' : 'object-contain p-5'
-                          }`}
-                        />
+                        {img ? (
+                          <img
+                            src={img}
+                            alt={String(p.caption || '')}
+                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#5f03ff]/10 to-[#3b82f6]/10 p-3 text-center">
+                            <p className="line-clamp-3 text-xs font-medium text-slate-600 dark:text-slate-300">
+                              {String(p.caption || 'Post')}
+                            </p>
+                          </div>
+                        )}
                       </button>
                     );
                   })}
@@ -556,6 +701,37 @@ export function PublicProfileModal({
             </>
           )}
         </>
+      )}
+
+      {activeHighlight && (
+        <div
+          onClick={() => setActiveHighlight(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-[infliq-pop-in_0.16s_ease-out] w-full max-w-[380px] overflow-hidden rounded-[28px] bg-[#141226] text-white shadow-2xl border border-white/15"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-[#b794ff]" />
+                <span className="text-sm font-semibold">{activeHighlight.title}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveHighlight(null)}
+                aria-label="Close highlight"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <img src={activeHighlight.image} alt={activeHighlight.title} className="max-h-[420px] w-full object-cover" />
+            {activeHighlight.caption && (
+              <p className="p-4 text-xs text-slate-200">{activeHighlight.caption}</p>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

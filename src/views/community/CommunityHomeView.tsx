@@ -3,7 +3,8 @@
  * Community module view component (CommunityHomeView).
  */
 import { useState } from 'react';
-import { MoreVertical, Orbit, X } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { MoreVertical, Orbit, Plus, X } from 'lucide-react';
 import logoSpark from '../../assets/logo-black.svg';
 import { resolveMediaUrl } from '../../lib/mediaUrl';
 import { useGetCommunityMembersQuery } from '../../services/infliqApi';
@@ -22,6 +23,10 @@ export function CommunityHomeView({
   suggestedProfiles = [],
 }: CommunityHomeViewProps) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newCategory, setNewCategory] = useState('Creators');
+  const [newDesc, setNewDesc] = useState('');
   const [membersTarget, setMembersTarget] = useState<{ id: string; name: string } | null>(null);
   const { data: membersData } = useGetCommunityMembersQuery(membersTarget?.id || '', {
     skip: !membersTarget?.id,
@@ -32,6 +37,17 @@ export function CommunityHomeView({
 
   return (
     <div className="mx-auto w-full max-w-[776px] space-y-6 px-3 py-4 sm:px-5">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-lg font-bold text-black dark:text-white">Communities</h1>
+        <button
+          type="button"
+          onClick={() => setCreateOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#5f03ff] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#4900cc] cursor-pointer"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Create Community
+        </button>
+      </div>
       {community.featured.length === 0 && (
         <EmptyState
           title="No communities yet"
@@ -80,12 +96,18 @@ export function CommunityHomeView({
             </div>
           </div>
 
-          <div className="h-[220px] sm:h-[260px] overflow-hidden rounded-[20px]">
-            <img
-              src={group.image || logoSpark}
-              alt={group.name}
-              className={`h-full w-full ${group.image ? 'object-cover' : 'object-contain p-12 bg-[#f2eefd] dark:bg-[#16132b]'}`}
-            />
+          <div className="h-[220px] sm:h-[260px] overflow-hidden rounded-[20px] bg-gradient-to-br from-[#5f03ff]/15 to-[#3b82f6]/15 dark:from-[#5f03ff]/20 dark:to-[#16132b]">
+            {group.image ? (
+              <img
+                src={group.image}
+                alt={group.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center">
+                <Orbit className="h-10 w-10 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
+              </div>
+            )}
           </div>
 
           <p className="mt-4 text-[14px] leading-relaxed text-[#222222] dark:text-slate-300">
@@ -146,6 +168,106 @@ export function CommunityHomeView({
           View All Groups
         </button>
       </div>
+
+      {createOpen && (
+        <div
+          onClick={() => setCreateOpen(false)}
+          className="animate-[infliq-fade-in_0.16s_ease-out] fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[440px] rounded-[24px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]"
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-black/10 pb-3 dark:border-white/10">
+              <h3 className="text-base font-bold text-black dark:text-white">Create Community</h3>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                aria-label="Close create community modal"
+                className="rounded-full p-1 text-slate-500 hover:bg-black/5 dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const name = newName.trim();
+                if (name.length < 2) {
+                  toast.error('Community name must be at least 2 characters');
+                  return;
+                }
+                try {
+                  await community
+                    .createCommunity({
+                      name,
+                      category: newCategory,
+                      description: newDesc.trim() || undefined,
+                    })
+                    .unwrap();
+                  toast.success('Community created');
+                  setNewName('');
+                  setNewDesc('');
+                  setCreateOpen(false);
+                } catch {
+                  toast.error('Unable to create community');
+                }
+              }}
+              className="space-y-3.5"
+            >
+              <label className="block">
+                <span className="text-xs font-semibold text-black dark:text-slate-200">
+                  Community Name
+                </span>
+                <input
+                  type="text"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. Indie Filmmakers"
+                  className="mt-1.5 h-11 w-full rounded-xl border border-black/15 bg-white px-3.5 text-sm outline-none focus:border-[#5f03ff] dark:border-white/15 dark:bg-[#141226] dark:text-white"
+                />
+              </label>
+              <label className="block">
+                <span className="text-xs font-semibold text-black dark:text-slate-200">
+                  Category
+                </span>
+                <select
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  className="mt-1.5 h-11 w-full rounded-xl border border-black/15 bg-white px-3.5 text-sm outline-none focus:border-[#5f03ff] dark:border-white/15 dark:bg-[#141226] dark:text-white"
+                >
+                  {['Creators', 'Tech', 'Design', 'Gaming', 'Music', 'Business', 'Sports'].map(
+                    (cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    )
+                  )}
+                </select>
+              </label>
+              <label className="block">
+                <span className="text-xs font-semibold text-black dark:text-slate-200">
+                  Description
+                </span>
+                <textarea
+                  rows={3}
+                  value={newDesc}
+                  onChange={(e) => setNewDesc(e.target.value)}
+                  placeholder="What is this community about?"
+                  className="mt-1.5 w-full rounded-xl border border-black/15 bg-white p-3.5 text-sm outline-none focus:border-[#5f03ff] dark:border-white/15 dark:bg-[#141226] dark:text-white"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={community.isCreatingCommunity}
+                className="h-11 w-full rounded-xl bg-[#5f03ff] text-sm font-semibold text-white transition hover:bg-[#4900cc] disabled:opacity-60 cursor-pointer"
+              >
+                {community.isCreatingCommunity ? 'Creating...' : 'Create Community'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {membersTarget && (
         <div

@@ -458,6 +458,7 @@ export default function App() {
                 isDark={isDark}
                 onToggleTheme={toggleTheme}
                 onBackToApp={() => nav.navigate(auth.isAuthenticated ? ROUTES.PROFILE : ROUTES.LOGIN)}
+                onOpenProfile={openUserProfile}
                 onLogout={() => void auth.handleLogout()}
               />
             }

@@ -197,8 +197,14 @@ export function CommunityDirectoryView({
               key={c.id}
               className="overflow-hidden rounded-[22px] border border-[#e5e5ea] bg-white p-3.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-[#1e1d30]"
             >
-              <div className="relative h-[132px] overflow-hidden rounded-[16px]">
-                <img src={c.image || logoSpark} alt={c.name} className={`h-full w-full ${c.image ? 'object-cover' : 'object-contain p-10 bg-[#f2eefd] dark:bg-[#16132b]'}`} />
+              <div className="relative h-[132px] overflow-hidden rounded-[16px] bg-gradient-to-br from-[#5f03ff]/15 to-[#3b82f6]/15 dark:from-[#5f03ff]/20 dark:to-[#16132b]">
+                {c.image ? (
+                  <img src={c.image} alt={c.name} className="h-full w-full object-cover" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center">
+                    <Orbit className="h-8 w-8 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={() => community.toggleBookmarkDirectory(c.id)}

@@ -121,9 +121,10 @@ interface SettingsPanelsProps {
   ctrl: ReturnType<typeof useProfileSettingsController>;
   isDark: boolean;
   onToggleTheme?: () => void;
+  onOpenProfile?: (userId: string, handle?: string) => void;
 }
 
-export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
+export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsProps) {
   const {
     settingsSection,
     setSettingsSection,
@@ -859,34 +860,47 @@ export function SettingsPanels({ ctrl, isDark }: SettingsPanelsProps) {
 
           <div className="divide-y divide-[#ececf1] dark:divide-white/10">
             {filteredFollowing.map((acc) => (
-              <div key={acc.id} className="flex items-center justify-between py-4">
-                <div className="flex items-center gap-3.5">
+              <div key={acc.id} className="flex items-center justify-between gap-3 py-4">
+                <button
+                  type="button"
+                  onClick={() => onOpenProfile?.(acc.id, acc.handle || acc.name)}
+                  className="flex min-w-0 items-center gap-3.5 text-left transition hover:opacity-80 cursor-pointer"
+                >
                   <img
                     src={acc.avatar}
                     alt={acc.name}
-                    className="h-12 w-12 rounded-full object-cover"
+                    className="h-12 w-12 shrink-0 rounded-full object-cover"
                   />
-                  <div>
-                    <p className="flex items-center gap-1.5 text-[14.5px] font-bold text-black dark:text-white">
-                      <span>{acc.name}</span>
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 truncate text-[14.5px] font-bold text-black dark:text-white">
+                      <span className="truncate">{acc.name}</span>
                       {acc.verified && <VerifiedBadge size={16} />}
                     </p>
-                    <p className="text-[12px] text-[#737373] dark:text-slate-400">
+                    <p className="truncate text-[12px] text-[#737373] dark:text-slate-400">
                       {acc.handle} · {acc.bio}
                     </p>
                   </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => toggleFollowAccount(acc.id)}
-                  className={`h-[40px] rounded-full px-8 text-[13px] font-semibold cursor-pointer ${
-                    acc.following
-                      ? 'border border-[#d0d5dd] text-black dark:border-white/20 dark:text-white'
-                      : 'bg-[#5f03ff] text-white'
-                  }`}
-                >
-                  {acc.following ? 'Following' : 'Follow'}
                 </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onOpenProfile?.(acc.id, acc.handle || acc.name)}
+                    className="hidden sm:inline-flex h-[40px] items-center rounded-full border border-[#d0d5dd] px-4 text-[12.5px] font-semibold text-black transition hover:bg-black/5 dark:border-white/20 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    View profile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleFollowAccount(acc.id)}
+                    className={`h-[40px] rounded-full px-6 sm:px-8 text-[13px] font-semibold cursor-pointer ${
+                      acc.following
+                        ? 'border border-[#d0d5dd] text-black dark:border-white/20 dark:text-white'
+                        : 'bg-[#5f03ff] text-white'
+                    }`}
+                  >
+                    {acc.following ? 'Following' : 'Follow'}
+                  </button>
+                </div>
               </div>
             ))}
           </div>

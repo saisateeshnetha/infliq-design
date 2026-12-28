@@ -44,6 +44,13 @@ export interface RegisterFieldErrors {
   confirmPassword?: string;
 }
 
+export interface ResetFieldErrors {
+  target?: string;
+  code?: string;
+  password?: string;
+  confirmPassword?: string;
+}
+
 function isValidPhoneDigits(raw: string): boolean {
   const trimmed = raw.trim();
   if (!/^\+?[\d\s()-]{6,20}$/.test(trimmed)) return false;
@@ -143,6 +150,7 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
   const [otpSent, setOtpSent] = useState(false);
   const [loginFieldErrors, setLoginFieldErrors] = useState<LoginFieldErrors>({});
   const [registerFieldErrors, setRegisterFieldErrors] = useState<RegisterFieldErrors>({});
+  const [resetFieldErrors, setResetFieldErrors] = useState<ResetFieldErrors>({});
 
   const [resetTarget, setResetTarget] = useState('');
   const [resetCodeSent, setResetCodeSent] = useState(false);
@@ -390,7 +398,10 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
   const handleSendResetCode = useCallback(async () => {
     const target = (resetTarget || identifier).trim();
     if (!target || target.length < 3) {
-      toast.error('Enter your email, username, or mobile number first.');
+      setResetFieldErrors((prev) => ({
+        ...prev,
+        target: 'Enter your email or mobile number',
+      }));
       return;
     }
     try {
@@ -400,29 +411,46 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
         target,
       }).unwrap();
       setResetCodeSent(true);
+      setResetFieldErrors((prev) => ({ ...prev, target: undefined }));
       toast.success(res.message || 'Reset code sent');
     } catch (error) {
-      reportError(error, 'Failed to send reset code.');
+      const apiErr = extractApiError(error, 'Failed to send reset code.');
+      setResetFieldErrors((prev) => ({ ...prev, target: apiErr.message }));
+      toast.error(apiErr.message);
     }
   }, [forgotPasswordMutation, identifier, resetTarget]);
 
   const handleResetSubmit = useCallback(
     async (event?: FormEvent) => {
       if (event) event.preventDefault();
+      const target = (resetTarget || identifier).trim();
+      const nextErrors: ResetFieldErrors = {};
+      if (!target || target.length < 3) {
+        nextErrors.target = 'Enter your email or mobile number';
+      }
+      if (!/^\d{4,6}$/.test(resetCode.trim())) {
+        nextErrors.code = 'Enter the 4–6 digit verification code';
+      }
+      if (resetPassword.length < 8) {
+        nextErrors.password = 'Password must be at least 8 characters';
+      }
+      if (!resetConfirm || resetConfirm !== resetPassword) {
+        nextErrors.confirmPassword = 'Passwords do not match';
+      }
+      if (Object.keys(nextErrors).length > 0) {
+        setResetFieldErrors(nextErrors);
+        return;
+      }
       const validation = validateWithSchema(resetPasswordSchema, {
         code: resetCode,
         password: resetPassword,
         confirmPassword: resetConfirm,
       });
       if (!validation.success) {
-        toast.error(validation.error);
+        setResetFieldErrors({ password: validation.error });
         return;
       }
-      const target = (resetTarget || identifier).trim();
-      if (!target || target.length < 3) {
-        toast.error('Enter your email, username, or mobile number first.');
-        return;
-      }
+      setResetFieldErrors({});
       try {
         await resetMutation({
           identifier: target,
@@ -529,15 +557,28 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
     handleSendRegisterOtp,
     handleRegisterSubmit,
     resetTarget,
-    setResetTarget,
+    setResetTarget: (val: string) => {
+      setResetFieldErrors((prev) => ({ ...prev, target: undefined }));
+      setResetTarget(val);
+    },
+    resetFieldErrors,
     resetCodeSent,
     handleSendResetCode,
     resetCode,
-    setResetCode,
+    setResetCode: (val: string) => {
+      setResetFieldErrors((prev) => ({ ...prev, code: undefined }));
+      setResetCode(val);
+    },
     resetPassword,
-    setResetPassword,
+    setResetPassword: (val: string) => {
+      setResetFieldErrors((prev) => ({ ...prev, password: undefined }));
+      setResetPassword(val);
+    },
     resetConfirm,
-    setResetConfirm,
+    setResetConfirm: (val: string) => {
+      setResetFieldErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+      setResetConfirm(val);
+    },
     resetSuccess,
     setResetSuccess,
     handleResetSubmit,

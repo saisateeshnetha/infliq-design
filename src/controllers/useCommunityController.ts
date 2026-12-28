@@ -5,6 +5,7 @@
 import { useCallback, useMemo } from 'react';
 import { resolveMediaUrl } from '../lib/mediaUrl';
 import {
+  useCreateCommunityMutation,
   useGetCommunitiesQuery,
   useGetMyCommunitiesQuery,
   useSyncJoinCommunityMutation,
@@ -29,7 +30,7 @@ function mapApiCommunity(raw: Record<string, unknown>, joinedIds: Set<string>): 
     country: String(raw.country || raw.region || 'Global'),
     members: Array.isArray(raw.members) ? raw.members.map(String) : [],
     extraCount: String(count !== undefined ? `+${count}` : '0'),
-    image: resolveMediaUrl(String(raw.cover_url || raw.coverImage || raw.image || ''), true),
+    image: resolveMediaUrl(String(raw.cover_url || raw.coverImage || raw.image || ''), false),
     joined: Boolean(raw.isMember ?? raw.joined ?? joinedIds.has(id)),
     bookmarked: Boolean(raw.bookmarked ?? false),
     description: String(raw.description || ''),
@@ -47,6 +48,7 @@ export function useCommunityController() {
   const { data: myCommunitiesData } = useGetMyCommunitiesQuery(undefined, { skip: !isAuthenticated });
 
   const [syncJoin] = useSyncJoinCommunityMutation();
+  const [createCommunityMutation, { isLoading: isCreatingCommunity }] = useCreateCommunityMutation();
 
   const mergedDirectory = useMemo(() => {
     const myIds = new Set(
@@ -115,5 +117,8 @@ export function useCommunityController() {
     toggleJoinFeatured: handleJoinFeatured,
     toggleJoinDirectory: handleJoinDirectory,
     toggleBookmarkDirectory: handleBookmarkDirectory,
+    createCommunity: (payload: { name: string; category: string; description?: string }) =>
+      createCommunityMutation(payload),
+    isCreatingCommunity,
   };
 }

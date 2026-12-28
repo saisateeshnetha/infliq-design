@@ -177,13 +177,20 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
                 }
               }}
             />
-          ) : (
+          ) : v.thumbnail ? (
             <img
-              src={v.thumbnail || logoSpark}
+              src={v.thumbnail}
               alt={v.title}
               onClick={() => setIsPlaying((p) => !p)}
               className="h-full w-full cursor-pointer object-cover"
             />
+          ) : (
+            <div
+              onClick={() => setIsPlaying((p) => !p)}
+              className="flex h-full w-full cursor-pointer items-center justify-center bg-gradient-to-br from-[#5f03ff]/25 to-[#0c0a1d] p-8 text-center"
+            >
+              <p className="text-base font-semibold text-white/85">{v.title}</p>
+            </div>
           )}
           {captionsOn && (
             <div className="pointer-events-none absolute inset-x-0 bottom-16 flex justify-center px-4">
@@ -607,8 +614,16 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
               onClick={() => videos.setWatchingVideo(item)}
               className="flex w-full gap-3 text-left transition hover:opacity-85 cursor-pointer"
             >
-              <div className="relative h-[86px] w-[152px] sm:h-[106px] sm:w-[188px] shrink-0 overflow-hidden rounded-[12px] bg-black">
-                <img src={item.thumbnail || logoSpark} alt={item.title} className={`h-full w-full ${item.thumbnail ? 'object-cover' : 'object-contain p-4 bg-[#f2eefd] dark:bg-[#16132b]'}`} />
+              <div className="relative h-[86px] w-[152px] sm:h-[106px] sm:w-[188px] shrink-0 overflow-hidden rounded-[12px] bg-gradient-to-br from-[#5f03ff]/15 to-[#16132b]">
+                {item.thumbnail ? (
+                  <img src={item.thumbnail} alt={item.title} className="h-full w-full object-cover" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center p-2 text-center">
+                    <span className="line-clamp-2 text-[11px] font-medium text-white/75">
+                      {item.title}
+                    </span>
+                  </div>
+                )}
                 <span className="absolute right-1.5 bottom-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                   {item.duration}
                 </span>

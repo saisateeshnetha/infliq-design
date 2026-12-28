@@ -94,7 +94,7 @@ export function useExploreController() {
               ? String(first.thumbnail_url || first.thumbnailUrl || '')
               : String(first.cdn_url || first.cdnUrl || first.url || first.thumbnail_url || first.thumbnailUrl || '');
           })(),
-          true
+          false
         ),
         description: String(p.caption || ''),
       };
@@ -124,7 +124,7 @@ export function useExploreController() {
               ? String(first.thumbnail_url || first.thumbnailUrl || '')
               : String(first.cdn_url || first.cdnUrl || first.url || first.thumbnail_url || first.thumbnailUrl || '');
           })(),
-          true
+          false
         ),
         caption: String(p.caption || ''),
         x: `${20 + ((idx * 19) % 60)}%`,
