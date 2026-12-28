@@ -72,8 +72,11 @@ export function ShortsView({ videos }: ShortsViewProps) {
           id: String(c.id || ''),
           author: String(author.name || author.username || 'User'),
           avatar: String(author.avatar || ''),
-          time: c.createdAt ? new Date(String(c.createdAt)).toLocaleDateString() : 'Just now',
-          text: String(c.text || ''),
+          time:
+            c.created_at || c.createdAt
+              ? new Date(String(c.created_at || c.createdAt)).toLocaleDateString()
+              : 'Just now',
+          text: String(c.body || c.text || ''),
           likes: Number(c.likesCount ?? 0),
           replies: Number(c.repliesCount ?? 0),
         };

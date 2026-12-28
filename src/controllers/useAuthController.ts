@@ -13,6 +13,7 @@ import {
   useRegisterMutation,
   useResetPasswordMutation,
   useSendOtpMutation,
+  useVerifyFirebasePhoneMutation,
 } from '../services/infliqApi';
 import { baseApi } from '../services/baseApi';
 import { normalizeApiError, reportError } from '../lib/errorHandler';
@@ -65,6 +66,7 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
   const [resetMutation, { isLoading: isResetting }] = useResetPasswordMutation();
   const [logoutMutation, { isLoading: isLoggingOut }] = useLogoutMutation();
   const [refreshMutation] = useRefreshTokenMutation();
+  const [verifyFirebasePhoneMutation] = useVerifyFirebasePhoneMutation();
 
   const { data: meResponse } = useGetMeQuery(undefined, {
     skip: !isAuthenticated || !accessToken,
@@ -149,7 +151,7 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
 
   const handleLogout = useCallback(async () => {
     try {
-      await logoutMutation().unwrap();
+      await logoutMutation(refreshToken ? { refreshToken } : undefined).unwrap();
     } catch {
       // Clear local session regardless of network outcome
     }
@@ -157,7 +159,7 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
     dispatch(baseApi.util.resetApiState());
     toast.success('Signed out safely');
     onLogoutSuccess?.();
-  }, [dispatch, logoutMutation, onLogoutSuccess]);
+  }, [dispatch, logoutMutation, onLogoutSuccess, refreshToken]);
 
   const handleSendRegisterOtp = useCallback(async () => {
     const target = regMobile.trim() || regEmail.trim();
@@ -258,9 +260,8 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
       try {
         await resetMutation({
           identifier: target,
-          target,
           code: validation.data.code,
-          password: validation.data.password,
+          newPassword: validation.data.password,
         }).unwrap();
         setResetSuccess(true);
         toast.success('Password updated');
@@ -269,6 +270,22 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
       }
     },
     [identifier, resetCode, resetConfirm, resetMutation, resetPassword, resetTarget]
+  );
+
+  const handleFirebasePhoneVerify = useCallback(
+    async (payload: { idToken: string; username?: string; name?: string }) => {
+      try {
+        const res = await verifyFirebasePhoneMutation(payload).unwrap();
+        dispatch(setCredentials({ ...res, rememberMe }));
+        toast.success(`Welcome, ${res.user.name || res.user.username}`);
+        onLoginSuccess?.();
+        return res;
+      } catch (error) {
+        reportError(error, 'Firebase phone verification failed.');
+        return null;
+      }
+    },
+    [dispatch, onLoginSuccess, rememberMe, verifyFirebasePhoneMutation]
   );
 
   return {
@@ -296,6 +313,7 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
     handleLoginSubmit,
     handleRefreshSession,
     handleLogout,
+    handleFirebasePhoneVerify,
     regName,
     setRegName,
     regEmail,

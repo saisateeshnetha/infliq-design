@@ -126,7 +126,10 @@ export function useVideosController() {
             ),
             duration: String(v.duration || '0:00'),
             views: String(v.viewsCount ? `${v.viewsCount} views` : '0 views'),
-            age: v.createdAt ? new Date(String(v.createdAt)).toLocaleDateString() : 'Just now',
+            age:
+              v.created_at || v.createdAt
+                ? new Date(String(v.created_at || v.createdAt)).toLocaleDateString()
+                : 'Just now',
             category: String(v.category || 'All'),
             description: String(v.caption || ''),
             subscribers: String(author.followersCount ? `${author.followersCount} followers` : ''),

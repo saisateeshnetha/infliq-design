@@ -45,7 +45,7 @@ export async function refreshAccessToken(): Promise<string | null> {
     }
 
     try {
-      const res = await axios.post<{ accessToken: string; expiresAt?: number }>(
+      const res = await axios.post<{ accessToken: string; refreshToken?: string; expiresAt?: number }>(
         `${ENV.apiBaseUrl}/api/auth/refresh`,
         { refreshToken: session.refreshToken }
       );
@@ -53,6 +53,7 @@ export async function refreshAccessToken(): Promise<string | null> {
         savePersistedSession({
           ...session,
           accessToken: res.data.accessToken,
+          refreshToken: res.data.refreshToken ?? session.refreshToken,
           expiresAt: res.data.expiresAt ?? Date.now() + 3600_000,
         });
         return res.data.accessToken;

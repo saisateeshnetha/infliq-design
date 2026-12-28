@@ -7,7 +7,6 @@ import { resolveMediaUrl } from '../lib/mediaUrl';
 import {
   useGetCommunitiesQuery,
   useGetMyCommunitiesQuery,
-  useSyncBookmarkCommunityMutation,
   useSyncJoinCommunityMutation,
 } from '../services/infliqApi';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -48,7 +47,6 @@ export function useCommunityController() {
   const { data: myCommunitiesData } = useGetMyCommunitiesQuery(undefined, { skip: !isAuthenticated });
 
   const [syncJoin] = useSyncJoinCommunityMutation();
-  const [syncBookmark] = useSyncBookmarkCommunityMutation();
 
   const mergedDirectory = useMemo(() => {
     const myIds = new Set(
@@ -100,9 +98,8 @@ export function useCommunityController() {
   const handleBookmarkDirectory = useCallback(
     (id: string) => {
       dispatch(toggleBookmarkDirectory(id));
-      void syncBookmark({ communityId: id });
     },
-    [dispatch, syncBookmark]
+    [dispatch]
   );
 
   return {

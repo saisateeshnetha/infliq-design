@@ -68,7 +68,8 @@ export function useExploreController() {
     >;
     const apiPins: ExplorePin[] = raw.map((p, idx) => {
       const media = Array.isArray(p.media) ? (p.media as Array<Record<string, unknown>>) : [];
-      const dt = p.createdAt ? new Date(String(p.createdAt)) : new Date();
+      const rawDate = p.created_at || p.createdAt;
+      const dt = rawDate ? new Date(String(rawDate)) : new Date();
       return {
         id: String(p.id || `gp-${idx}`),
         month: dt.toLocaleString('en-US', { month: 'short' }).toUpperCase(),

@@ -81,9 +81,10 @@ const authSlice = createSlice({
     },
     setRefreshedAccessToken(
       state,
-      action: PayloadAction<{ accessToken: string; expiresAt?: number }>
+      action: PayloadAction<{ accessToken: string; refreshToken?: string; expiresAt?: number }>
     ) {
       state.accessToken = action.payload.accessToken;
+      state.refreshToken = action.payload.refreshToken ?? state.refreshToken;
       state.expiresAt = action.payload.expiresAt ?? Date.now() + 3600_000;
       savePersistedSession({
         accessToken: state.accessToken,

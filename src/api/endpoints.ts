@@ -44,7 +44,9 @@ export const API_ENDPOINTS = {
     REQUEST_ACCEPT: (requestId: string) => `/api/social/requests/${requestId}/accept`,
     REQUEST_REJECT: (requestId: string) => `/api/social/requests/${requestId}/reject`,
     PRIVACY: '/api/social/privacy',
+    BLOCK: (targetUserId: string) => `/api/social/block/${targetUserId}`,
     BLOCKED: '/api/social/blocked',
+    MUTE: (targetUserId: string) => `/api/social/mute/${targetUserId}`,
     MUTED: '/api/social/muted',
   },
   COMMUNITY: {

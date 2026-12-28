@@ -81,7 +81,8 @@ export interface ResetPasswordRequest {
   identifier?: string;
   target?: string;
   code: string;
-  password: string;
+  newPassword: string;
+  password?: string;
 }
 
 export interface NavItem {

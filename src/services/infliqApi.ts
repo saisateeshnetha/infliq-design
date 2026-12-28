@@ -93,10 +93,11 @@ export const infliqApi = baseApi.injectEndpoints({
       query: (userId) => API_ENDPOINTS.USERS.BY_ID(userId),
       providesTags: ['Profile'],
     }),
-    logout: builder.mutation<{ success?: boolean; loggedOut?: boolean }, void>({
-      query: () => ({
+    logout: builder.mutation<{ success?: boolean; loggedOut?: boolean }, { refreshToken?: string } | void>({
+      query: (body) => ({
         url: API_ENDPOINTS.AUTH.LOGOUT,
         method: 'POST',
+        body: body?.refreshToken ? { refreshToken: body.refreshToken } : undefined,
       }),
     }),
     refreshToken: builder.mutation<{ accessToken: string; refreshToken?: string; expiresAt?: number }, { refreshToken: string }>({
@@ -143,7 +144,7 @@ export const infliqApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Feed'],
     }),
-    updateFeedPost: builder.mutation<unknown, { postId: string; caption?: string; archived?: boolean }>({
+    updateFeedPost: builder.mutation<unknown, { postId: string; caption?: string; isArchived?: boolean }>({
       query: ({ postId, ...body }) => ({
         url: API_ENDPOINTS.POSTS.BY_ID(postId),
         method: 'PATCH',
@@ -175,7 +176,7 @@ export const infliqApi = baseApi.injectEndpoints({
       query: ({ postId, text, parentId }) => ({
         url: API_ENDPOINTS.ENGAGEMENT.COMMENTS(postId),
         method: 'POST',
-        body: { text, parentId },
+        body: { body: text, parentId },
       }),
       invalidatesTags: ['Feed'],
     }),
@@ -268,12 +269,6 @@ export const infliqApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Community'],
     }),
-    syncBookmarkCommunity: builder.mutation<unknown, { communityId: string }>({
-      query: ({ communityId }) => ({
-        url: API_ENDPOINTS.ENGAGEMENT.SAVE(communityId),
-        method: 'POST',
-      }),
-    }),
 
     // ================= CREATION =================
     publishStudioPost: builder.mutation<
@@ -295,6 +290,7 @@ export const infliqApi = baseApi.injectEndpoints({
           body: {
             type: typeMap[body.postKind] || 'post',
             caption: body.caption,
+            location: body.location || '',
             visibility: 'public',
             mediaIds: body.mediaIds ?? (body.mediaId ? [body.mediaId] : []),
           },
@@ -468,9 +464,12 @@ export const infliqApi = baseApi.injectEndpoints({
       query: (postId) => API_ENDPOINTS.ENGAGEMENT.LIKES(postId),
       providesTags: ['Feed'],
     }),
-    getPostMetrics: builder.query<{ success?: boolean; metrics?: Record<string, unknown> }, void>({
-      query: () => API_ENDPOINTS.ENGAGEMENT.METRICS,
-      providesTags: ['Feed'],
+    getPostMetrics: builder.mutation<{ success?: boolean; metrics?: Record<string, unknown> }, { postIds: string[] }>({
+      query: (body) => ({
+        url: API_ENDPOINTS.ENGAGEMENT.METRICS,
+        method: 'POST',
+        body,
+      }),
     }),
     submitContentReport: builder.mutation<unknown, { targetType: string; targetId?: string; reason: string }>({
       query: (body) => ({
@@ -497,6 +496,20 @@ export const infliqApi = baseApi.injectEndpoints({
     getMutedUsers: builder.query<{ success?: boolean; muted?: unknown[] }, void>({
       query: () => API_ENDPOINTS.SOCIAL.MUTED,
       providesTags: ['Profile'],
+    }),
+    blockUser: builder.mutation<unknown, { targetUserId: string; unblock?: boolean }>({
+      query: ({ targetUserId, unblock }) => ({
+        url: API_ENDPOINTS.SOCIAL.BLOCK(targetUserId),
+        method: unblock ? 'DELETE' : 'POST',
+      }),
+      invalidatesTags: ['Profile', 'Feed'],
+    }),
+    muteUser: builder.mutation<unknown, { targetUserId: string; unmute?: boolean }>({
+      query: ({ targetUserId, unmute }) => ({
+        url: API_ENDPOINTS.SOCIAL.MUTE(targetUserId),
+        method: unmute ? 'DELETE' : 'POST',
+      }),
+      invalidatesTags: ['Profile', 'Feed'],
     }),
   }),
 });
@@ -539,7 +552,6 @@ export const {
   useGetMyCommunitiesQuery,
   useCreateCommunityMutation,
   useSyncJoinCommunityMutation,
-  useSyncBookmarkCommunityMutation,
   usePublishStudioPostMutation,
   useGetIncomingRequestsQuery,
   useGetEngagementActivityQuery,
@@ -560,12 +572,14 @@ export const {
   useRevokeSessionMutation,
   useRevokeAllOtherSessionsMutation,
   useGetPostLikesQuery,
-  useGetPostMetricsQuery,
+  useGetPostMetricsMutation,
   useSubmitContentReportMutation,
   useGetOutgoingRequestsQuery,
   useSendFollowRequestMutation,
   useGetBlockedUsersQuery,
   useGetMutedUsersQuery,
+  useBlockUserMutation,
+  useMuteUserMutation,
   useGetSocialPrivacyQuery,
   useUpdateSocialPrivacyMutation,
   useGetVerificationStatusQuery,

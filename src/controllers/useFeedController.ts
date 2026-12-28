@@ -50,7 +50,9 @@ function mapApiPost(raw: Record<string, unknown>): FeedPost {
     avatar: resolveMediaUrl(String(authorObj.avatar || raw.authorAvatar || ''), true),
     timeAgo: String(
       raw.timeAgo ||
-        (raw.createdAt ? new Date(String(raw.createdAt)).toLocaleDateString() : 'Just now')
+        (raw.created_at || raw.createdAt
+          ? new Date(String(raw.created_at || raw.createdAt)).toLocaleDateString()
+          : 'Just now')
     ),
     layout:
       images.length >= 5
@@ -145,7 +147,13 @@ export function useFeedController() {
             name: String(authorObj.name || authorObj.username || 'Story'),
             location: String(s.location || 'Live'),
             count: '1 New',
-            time: s.createdAt ? new Date(String(s.createdAt)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now',
+            time:
+              s.created_at || s.createdAt
+                ? new Date(String(s.created_at || s.createdAt)).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+                : 'Just now',
             image: resolveMediaUrl(
               String(
                 media[0]?.cdn_url ||

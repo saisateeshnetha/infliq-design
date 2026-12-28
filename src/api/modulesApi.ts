@@ -20,7 +20,7 @@ export const feedRestApi = {
   getPost: (postId: string) => httpClient.get(API_ENDPOINTS.POSTS.BY_ID(postId)),
   createPost: (body: { type?: string; caption: string; visibility?: string; mediaIds?: string[]; hashtags?: string[] }) =>
     httpClient.post(API_ENDPOINTS.POSTS.BASE, body),
-  updatePost: (postId: string, body: { caption?: string; archived?: boolean; hashtags?: string[] }) =>
+  updatePost: (postId: string, body: { caption?: string; isArchived?: boolean; hashtags?: string[] }) =>
     httpClient.patch(API_ENDPOINTS.POSTS.BY_ID(postId), body),
   deletePost: (postId: string) => httpClient.delete(API_ENDPOINTS.POSTS.BY_ID(postId)),
   incrementView: (postId: string) => httpClient.post(API_ENDPOINTS.POSTS.VIEW(postId)),
@@ -39,7 +39,7 @@ export const feedRestApi = {
   listComments: (postId: string, params?: { sort?: 'top' | 'newest'; parentId?: string }) =>
     httpClient.get(API_ENDPOINTS.ENGAGEMENT.COMMENTS(postId), { params }),
   addComment: (postId: string, text: string, parentId?: string) =>
-    httpClient.post(API_ENDPOINTS.ENGAGEMENT.COMMENTS(postId), { text, parentId }),
+    httpClient.post(API_ENDPOINTS.ENGAGEMENT.COMMENTS(postId), { body: text, parentId }),
   likeComment: (commentId: string, liked?: boolean) =>
     liked
       ? httpClient.delete(API_ENDPOINTS.ENGAGEMENT.COMMENT_LIKE(commentId))
@@ -119,6 +119,7 @@ export const creationRestApi = {
     return httpClient.post(API_ENDPOINTS.POSTS.BASE, {
       type: typeMap[body.postKind] || 'post',
       caption: body.caption,
+      location: body.location || '',
       visibility: 'public',
       mediaIds: body.mediaIds ?? (body.mediaId ? [body.mediaId] : []),
     });

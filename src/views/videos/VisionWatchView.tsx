@@ -85,9 +85,12 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
           return {
             id: String(c.id || ''),
             author: String(author.name || author.username || 'User'),
-            time: c.createdAt ? new Date(String(c.createdAt)).toLocaleDateString() : 'Just now',
+            time:
+              c.created_at || c.createdAt
+                ? new Date(String(c.created_at || c.createdAt)).toLocaleDateString()
+                : 'Just now',
             avatar: String(author.avatar || ''),
-            text: String(c.text || ''),
+            text: String(c.body || c.text || ''),
             likes: Number(c.likesCount ?? 0),
           };
         })

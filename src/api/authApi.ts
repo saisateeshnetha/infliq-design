@@ -67,9 +67,22 @@ export const authRestApi = {
     );
     return data;
   },
-  async logout(): Promise<{ success?: boolean; loggedOut?: boolean }> {
+  async logout(refreshToken?: string): Promise<{ success?: boolean; loggedOut?: boolean }> {
     const { data } = await httpClient.post<{ success?: boolean; loggedOut?: boolean }>(
-      API_ENDPOINTS.AUTH.LOGOUT
+      API_ENDPOINTS.AUTH.LOGOUT,
+      refreshToken ? { refreshToken } : undefined
+    );
+    return data;
+  },
+  async verifyFirebasePhone(payload: {
+    idToken: string;
+    username?: string;
+    name?: string;
+    email?: string;
+  }): Promise<LoginResponse> {
+    const { data } = await httpClient.post<LoginResponse>(
+      API_ENDPOINTS.AUTH.FIREBASE_VERIFY_PHONE,
+      payload
     );
     return data;
   },

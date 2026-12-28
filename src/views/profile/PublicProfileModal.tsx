@@ -130,7 +130,10 @@ export function PublicProfileModal({
       author: String(user?.name || user?.username || 'Creator'),
       verified: Boolean(user?.isVerified || user?.verified),
       avatar: resolveMediaUrl(user?.avatar, true),
-      timeAgo: raw.createdAt ? new Date(String(raw.createdAt)).toLocaleDateString() : 'Recently',
+      timeAgo:
+        raw.created_at || raw.createdAt
+          ? new Date(String(raw.created_at || raw.createdAt)).toLocaleDateString()
+          : 'Recently',
       images: images.length > 0 ? images : [logoBlack],
       caption: String(raw.caption || ''),
       hashtags: [],
