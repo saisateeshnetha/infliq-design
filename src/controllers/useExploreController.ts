@@ -5,10 +5,13 @@
 import { useCallback, useMemo } from 'react';
 import { resolveMediaUrl } from '../lib/mediaUrl';
 import {
+  useBookEventMutation,
   useBookExploreEventMutation,
+  useGetEventsQuery,
   useGetExploreFeedQuery,
   useGetFollowingListQuery,
   useGetGlobalPulseFeedQuery,
+  useGetTrendingHashtagsQuery,
   useShareExplorePostMutation,
 } from '../services/infliqApi';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -58,8 +61,13 @@ export function useExploreController() {
   const { data: followingData } = useGetFollowingListQuery(authUserId, {
     skip: !isAuthenticated || !authUserId,
   });
+  const { data: eventsData } = useGetEventsQuery(undefined, { skip: !isAuthenticated });
+  const { data: trendingHashtagsData } = useGetTrendingHashtagsQuery(undefined, {
+    skip: !isAuthenticated,
+  });
 
   const [bookEventMutation] = useBookExploreEventMutation();
+  const [bookApiEvent] = useBookEventMutation();
   const [sharePostMutation] = useShareExplorePostMutation();
 
   const mergedPulsePins = useMemo(() => {
@@ -99,9 +107,31 @@ export function useExploreController() {
         description: String(p.caption || ''),
       };
     });
-    const seen = new Set(apiPins.map((x) => x.id));
-    return [...apiPins, ...globalPulsePins.filter((x) => !seen.has(x.id))];
-  }, [exploreData, globalPulseData, globalPulsePins]);
+    const apiEvents: ExplorePin[] = Array.isArray(eventsData?.events)
+      ? (eventsData.events as Array<Record<string, unknown>>).map((ev, idx) => {
+          const dt = ev.startDate || ev.date ? new Date(String(ev.startDate || ev.date)) : new Date();
+          return {
+            id: String(ev.id || `ev-${idx}`),
+            month: dt.toLocaleString('en-US', { month: 'short' }).toUpperCase(),
+            day: String(dt.getDate()),
+            title: String(ev.title || ev.name || 'Event'),
+            city: String(ev.city || ev.location || 'Global'),
+            address: String(ev.address || ev.location || 'Global'),
+            price: ev.price ? String(ev.price) : 'Free',
+            x: `${20 + ((idx * 17) % 60)}%`,
+            y: `${25 + ((idx * 23) % 50)}%`,
+            rotate: '0deg',
+            count: Number(ev.attendeesCount ?? 0),
+            avatars: [],
+            image: resolveMediaUrl(String(ev.coverUrl || ev.image || ''), false),
+            description: String(ev.description || ''),
+          };
+        })
+      : [];
+    const combinedApi = [...apiEvents, ...apiPins];
+    const seen = new Set(combinedApi.map((x) => x.id));
+    return [...combinedApi, ...globalPulsePins.filter((x) => !seen.has(x.id))];
+  }, [eventsData, exploreData, globalPulseData, globalPulsePins]);
 
   const mergedVerifiedPins = useMemo(() => {
     if (activeTab !== 'verified') return verifiedPins;
@@ -137,26 +167,43 @@ export function useExploreController() {
 
   const mergedHashtags = useMemo(() => {
     const raw = (exploreData?.posts ?? []) as Array<Record<string, unknown>>;
-    const counts = new Map<string, number>();
+    const counts = new Map<string, { count: number; category: string }>();
     for (const p of raw) {
       const tags = String(p.caption || '').match(/#[a-zA-Z0-9_]+/g) || [];
+      const cat = String(p.category || 'Trending');
       for (const t of tags) {
-        counts.set(t, (counts.get(t) ?? 0) + 1);
+        const prev = counts.get(t);
+        counts.set(t, { count: (prev?.count ?? 0) + 1, category: prev?.category || cat });
       }
     }
-    const apiTags: HashtagTrend[] = Array.from(counts.entries()).map(([tag, n], i) => ({
+    const apiTags: HashtagTrend[] = Array.from(counts.entries()).map(([tag, info], i) => ({
       rank: i + 1,
       tag,
-      category: 'Trending',
-      tagGroup: 'Trending',
+      category: info.category,
+      tagGroup: info.category,
       subtitle: 'Trending on INFLIQ',
-      views: `${n} posts`,
+      views: `${info.count} posts`,
       growth: '+12%',
-      color: '#5f03ff',
+      color: 'bg-[#5f03ff]',
     }));
-    const seen = new Set(apiTags.map((x) => x.tag));
-    return [...apiTags, ...hashtags.filter((x) => !seen.has(x.tag))];
-  }, [exploreData, hashtags]);
+    const trendingApiTags: HashtagTrend[] = Array.isArray(trendingHashtagsData?.hashtags)
+      ? (trendingHashtagsData.hashtags as Array<Record<string, unknown>>).map((h, i) => ({
+          rank: i + 1,
+          tag: String(h.tag || h.name || '#INFLIQ').startsWith('#')
+            ? String(h.tag || h.name || '#INFLIQ')
+            : `#${String(h.tag || h.name || 'INFLIQ')}`,
+          category: String(h.category || 'Trending'),
+          tagGroup: String(h.category || 'Trending'),
+          subtitle: 'Trending on INFLIQ',
+          views: `${Number(h.postsCount ?? h.count ?? 0)} posts`,
+          growth: '+12%',
+          color: 'bg-[#5f03ff]',
+        }))
+      : [];
+    const mergedApiTags = [...trendingApiTags, ...apiTags];
+    const seen = new Set(mergedApiTags.map((x) => x.tag));
+    return [...mergedApiTags, ...hashtags.filter((x) => !seen.has(x.tag))];
+  }, [exploreData, hashtags, trendingHashtagsData]);
 
   const mergedShareFriends = useMemo(() => {
     const raw = (followingData?.following ?? []) as Array<Record<string, unknown>>;
@@ -181,10 +228,11 @@ export function useExploreController() {
     (eventId: string | null) => {
       dispatch(setBookedEventId(eventId));
       if (eventId) {
+        void bookApiEvent({ id: eventId });
         void bookEventMutation({ eventId });
       }
     },
-    [bookEventMutation, dispatch]
+    [bookApiEvent, bookEventMutation, dispatch]
   );
 
   const sendShare = useCallback(() => {

@@ -47,7 +47,7 @@ export function NewPostTypeModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-[infliq-pop-in_0.2s_ease-out] w-full md:max-w-[420px] rounded-t-[36px] md:rounded-[42px] bg-white px-8 pt-6 pb-8 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]"
+        className="animate-[infliq-pop-in_0.2s_ease-out] w-full md:max-w-[420px] rounded-t-[36px] md:rounded-[42px] bg-white px-8 pt-6 pb-8 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]"
       >
         <div className="mx-auto mb-3 h-1 w-12 rounded-full bg-slate-300 md:hidden dark:bg-slate-700" />
         <div className="mb-1 flex justify-end">

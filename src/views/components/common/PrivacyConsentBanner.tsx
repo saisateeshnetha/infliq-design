@@ -31,7 +31,7 @@ export function PrivacyConsentBanner() {
     <aside
       role="dialog"
       aria-label="Privacy and cookie preferences"
-      className="animate-[infliq-pop-in_0.2s_ease-out] fixed bottom-20 md:bottom-5 left-4 right-4 md:right-auto md:max-w-[420px] z-50 rounded-[18px] border border-black/10 bg-white/95 p-4 shadow-xl backdrop-blur-md dark:border-white/15 dark:bg-[#1e1d30]/95"
+      className="animate-[infliq-pop-in_0.2s_ease-out] fixed bottom-20 md:bottom-5 left-4 right-4 md:right-auto md:max-w-[420px] z-50 rounded-[18px] border border-black/10 bg-white/95 p-4 shadow-xl backdrop-blur-md dark:border-white/15 dark:bg-[#111827]/95"
     >
       <div className="flex items-start gap-3">
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#5f03ff] dark:text-[#b794ff]" />

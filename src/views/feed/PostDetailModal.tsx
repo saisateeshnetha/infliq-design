@@ -5,8 +5,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Lightbox from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';
+import toast from 'react-hot-toast';
 import { X, ChevronLeft, ChevronRight, MoreHorizontal, Maximize2 } from 'lucide-react';
-import logoBlack from '../../assets/logo-black.svg';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import { resolveMediaUrl } from '../../lib/mediaUrl';
 import { FIGMA_ICONS } from '../../models/MediaModel';
 import {
@@ -27,6 +28,11 @@ interface PostDetailModalProps {
   onChangeComment: (val: string) => void;
   onAddComment: (postId: string) => void;
   onToggleLike: (postId: string) => void;
+  hasPrevPost?: boolean;
+  hasNextPost?: boolean;
+  onPrevPost?: () => void;
+  onNextPost?: () => void;
+  onOpenProfile?: (userId: string, username?: string) => void;
   onClose: () => void;
 }
 
@@ -36,13 +42,17 @@ export function PostDetailModal({
   onChangeComment,
   onAddComment,
   onToggleLike,
+  hasPrevPost = false,
+  hasNextPost = false,
+  onPrevPost,
+  onNextPost,
+  onOpenProfile,
   onClose,
 }: PostDetailModalProps) {
   const authUser = useAppSelector((s) => s.auth.user);
   const [imageIndex, setImageIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [likedComments, setLikedComments] = useState<Record<string, boolean>>({});
-  const [copiedNotice, setCopiedNotice] = useState(false);
   const [replyingTo, setReplyingTo] = useState<{ id: string; author: string } | null>(null);
   const [repliesByParentId, setRepliesByParentId] = useState<Record<string, NonNullable<FeedPost['comments']>>>({});
   const [expandedReplies, setExpandedReplies] = useState<Record<string, boolean>>({});
@@ -60,10 +70,12 @@ export function PostDetailModal({
     if (!post) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowLeft' && hasPrevPost) onPrevPost?.();
+      if (e.key === 'ArrowRight' && hasNextPost) onNextPost?.();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [post, onClose]);
+  }, [hasNextPost, hasPrevPost, onClose, onNextPost, onPrevPost, post]);
 
   if (!post) return null;
 
@@ -107,144 +119,214 @@ export function PostDetailModal({
   ];
 
   return (
-    <div className="animate-[infliq-fade-in_0.18s_ease-out] fixed inset-0 z-50 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden bg-[#f7f7f7] dark:bg-[#0c0a1d]">
-      {/* Close Button Top Left */}
+    <div
+      onClick={onClose}
+      className="animate-[infliq-fade-in_0.18s_ease-out] fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-6 md:p-10 backdrop-blur-xs"
+    >
+      {/* Close Button Top Right */}
       <button
         type="button"
         onClick={onClose}
         aria-label="Close post view"
-        className="absolute top-6 left-6 z-20 inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-black shadow-md transition hover:scale-105 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+        className="fixed top-4 right-4 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-black/80 cursor-pointer"
       >
         <X className="h-5 w-5" />
       </button>
 
-      {/* Left Photo Stage */}
-      <div className="relative flex flex-1 items-center justify-center p-6 md:p-14">
-        {images.length > 1 && (
-          <button
-            type="button"
-            onClick={prevImg}
-            aria-label="Previous image"
-            className="absolute left-6 z-10 inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-sm transition hover:bg-neutral-50 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-        )}
+      {/* Previous Post Button (Outer Left) */}
+      {hasPrevPost && onPrevPost && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onPrevPost();
+          }}
+          aria-label="Previous post"
+          className="hidden md:inline-flex fixed left-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-lg transition hover:scale-105 cursor-pointer"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+      )}
 
-        <div className="relative">
+      {/* Next Post Button (Outer Right) */}
+      {hasNextPost && onNextPost && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onNextPost();
+          }}
+          aria-label="Next post"
+          className="hidden md:inline-flex fixed right-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-lg transition hover:scale-105 cursor-pointer"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      )}
+
+      {/* Centered Instagram Split Modal */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="animate-[infliq-pop-in_0.18s_ease-out] grid h-[92vh] md:h-[86vh] max-h-[820px] w-full max-w-[1060px] grid-cols-1 md:grid-cols-[1.15fr_1fr] overflow-hidden rounded-[16px] bg-white shadow-2xl dark:border dark:border-white/15 dark:bg-[#141226]"
+      >
+        {/* Left Media Stage */}
+        <div className="relative flex min-h-[260px] md:min-h-0 items-center justify-center overflow-hidden bg-black">
+          {images.length > 1 && imageIndex > 0 && (
+            <button
+              type="button"
+              onClick={prevImg}
+              aria-label="Previous image"
+              className="absolute left-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-black shadow transition hover:bg-white cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+          )}
+
           {videoSrc ? (
             <video
+              key={post.id}
               src={videoSrc}
               poster={videoMedia?.thumbnail_url || images[0] || undefined}
               controls
+              autoPlay
               muted
               playsInline
               preload="metadata"
-              className="max-h-[45vh] md:max-h-[80vh] w-full max-w-[780px] rounded-[24px] border-4 border-white bg-black object-cover shadow-[0_8px_36px_rgba(0,0,0,0.08)] dark:border-[#1e1d30]"
+              className="h-full max-h-full w-full object-contain bg-black"
             />
-          ) : (
+          ) : images[imageIndex] ? (
             <>
               <img
                 src={images[imageIndex]}
                 alt=""
                 onClick={() => setLightboxOpen(true)}
-                className="max-h-[45vh] md:max-h-[80vh] w-full max-w-[780px] rounded-[24px] border-4 border-white object-cover shadow-[0_8px_36px_rgba(0,0,0,0.08)] dark:border-[#1e1d30] cursor-zoom-in"
+                className="h-full max-h-full w-full object-contain cursor-zoom-in"
               />
               <button
                 type="button"
                 onClick={() => setLightboxOpen(true)}
                 aria-label="Open fullscreen gallery"
-                className="absolute right-4 bottom-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs transition hover:bg-black/75 cursor-pointer"
+                className="absolute right-3 bottom-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs transition hover:bg-black/80 cursor-pointer"
               >
-                <Maximize2 className="h-4 w-4" />
+                <Maximize2 className="h-3.5 w-3.5" />
               </button>
             </>
+          ) : (
+            <div className="flex h-full w-full items-center justify-center p-8 text-center text-white/80">
+              <p className="max-w-sm text-sm">{post.caption || 'Post'}</p>
+            </div>
+          )}
+
+          {images.length > 1 && (
+            <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+              {images.map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`h-1.5 rounded-full transition-all ${
+                    idx === imageIndex ? 'w-4 bg-white' : 'w-1.5 bg-white/45'
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+
+          <Lightbox
+            open={lightboxOpen}
+            close={() => setLightboxOpen(false)}
+            index={imageIndex}
+            slides={images.map((src) => ({ src }))}
+          />
+
+          {images.length > 1 && imageIndex < images.length - 1 && (
+            <button
+              type="button"
+              onClick={nextImg}
+              aria-label="Next image"
+              className="absolute right-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-black shadow transition hover:bg-white cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
           )}
         </div>
 
-        <Lightbox
-          open={lightboxOpen}
-          close={() => setLightboxOpen(false)}
-          index={imageIndex}
-          slides={images.map((src) => ({ src }))}
-        />
-
-        {images.length > 1 && (
-          <button
-            type="button"
-            onClick={nextImg}
-            aria-label="Next image"
-            className="absolute right-6 z-10 inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-sm transition hover:bg-neutral-50 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
-        )}
-      </div>
-
-      {/* Right Comments Drawer */}
-      <aside className="flex w-full md:w-[440px] lg:w-[545px] shrink-0 flex-col bg-white shadow-[-4px_0_24px_rgba(0,0,0,0.04)] dark:border-l dark:border-white/10 dark:bg-[#141226]">
-        <div className="px-6 sm:px-7 pt-7 pb-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+        {/* Right Comments & Actions Drawer */}
+        <aside className="flex min-h-0 flex-col border-l border-black/10 bg-white dark:border-white/10 dark:bg-[#141226]">
+          <div className="flex items-center justify-between border-b border-black/10 px-5 py-3.5 dark:border-white/10">
+            <button
+              type="button"
+              onClick={() => onOpenProfile?.(post.authorId || post.author, post.author)}
+              className="flex min-w-0 items-center gap-3 text-left cursor-pointer transition hover:opacity-85"
+            >
               <img
-                src={post.avatar}
+                src={post.avatar || defaultAvatar}
                 alt={post.author}
-                className="h-11 w-11 rounded-full object-cover"
+                className="h-9 w-9 shrink-0 rounded-full object-cover bg-[#f2eefd]"
               />
-              <span className="text-[16px] font-semibold text-black dark:text-white">
-                {post.author}
-              </span>
-              {post.verified && <VerifiedBadge size={18} />}
-            </div>
-            <div className="relative flex items-center gap-2">
-              {copiedNotice && (
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-                  Link copied
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => setCopiedNotice((v) => !v)}
-                aria-label="Post actions"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
-              >
-                <MoreHorizontal className="h-5 w-5 text-black dark:text-slate-300" />
-              </button>
-            </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="truncate text-sm font-semibold text-black dark:text-white">
+                    {post.author}
+                  </span>
+                  {post.verified && <VerifiedBadge size={15} />}
+                </div>
+                {post.location && (
+                  <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                    {post.location}
+                  </p>
+                )}
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(
+                  `${window.location.origin}/feed?post=${encodeURIComponent(post.id)}`
+                );
+                toast.success('Post link copied');
+              }}
+              aria-label="Copy post link"
+              title="Copy link"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+            >
+              <MoreHorizontal className="h-5 w-5 text-black dark:text-slate-300" />
+            </button>
           </div>
 
-          <p className="mt-4 text-[14px] leading-relaxed text-[#222222] dark:text-slate-200">
-            {post.caption}
-          </p>
-          <div className="mt-2.5 flex flex-wrap gap-3">
-            {post.hashtags.map((tag) => (
-              <span
-                key={tag}
-                className="text-[13.5px] font-medium text-[#5f03ff] dark:text-[#a78bfa]"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
+          <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            {/* Author Caption as top comment block (Instagram style) */}
+            {(post.caption || post.hashtags.length > 0) && (
+              <div className="flex items-start gap-3 pb-3 border-b border-black/5 dark:border-white/10">
+                <img
+                  src={post.avatar || defaultAvatar}
+                  alt={post.author}
+                  className="h-8 w-8 shrink-0 rounded-full object-cover bg-[#f2eefd]"
+                />
+                <div className="min-w-0 text-[13px] leading-relaxed text-[#222222] dark:text-slate-200">
+                  <span className="mr-1.5 font-semibold text-black dark:text-white">
+                    {post.author}
+                  </span>
+                  {post.caption}
+                  {post.hashtags.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-2">
+                      {post.hashtags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="text-xs font-medium text-[#5f03ff] dark:text-[#a78bfa]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
-          <div className="mt-4">
-            <EngagementBar
-              layout="horizontal"
-              likes={post.likes}
-              liked={post.liked}
-              commentsCount={post.commentsCount}
-              reposts={post.reposts}
-              shares={post.shares}
-              onLike={() => onToggleLike(post.id)}
-              onComment={() => inputRef.current?.focus()}
-            />
-          </div>
-        </div>
-
-        <div className="mx-6 sm:mx-7 border-t border-dashed border-[#d9d9d9] dark:border-white/15" />
-
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 sm:px-7 py-6">
-          {mergedComments.map((c) => {
+            {mergedComments.length === 0 ? (
+              <p className="py-6 text-center text-xs text-slate-400">
+                No comments yet. Start the conversation.
+              </p>
+            ) : (
+              mergedComments.map((c) => {
             const cLiked = !!likedComments[c.id];
             const cReplies = repliesByParentId[c.id] || [];
             const isExpanded = !!expandedReplies[c.id];
@@ -253,7 +335,7 @@ export function PostDetailModal({
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
                     <img
-                      src={c.avatar || logoBlack}
+                      src={c.avatar || defaultAvatar}
                       alt={c.author}
                       className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                     />
@@ -347,7 +429,7 @@ export function PostDetailModal({
                     {cReplies.map((rep) => (
                       <div key={rep.id} className="flex items-start gap-2.5">
                         <img
-                          src={rep.avatar || logoBlack}
+                          src={rep.avatar || defaultAvatar}
                           alt={rep.author}
                           className="h-7 w-7 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                         />
@@ -366,7 +448,25 @@ export function PostDetailModal({
                 )}
               </div>
             );
-          })}
+          })
+          )}
+        </div>
+
+        {/* Sticky Bottom Engagement + Comment Input */}
+        <div className="border-t border-black/10 px-5 pt-3 pb-2 dark:border-white/10">
+          <EngagementBar
+            layout="horizontal"
+            likes={post.likes}
+            liked={post.liked}
+            commentsCount={post.commentsCount}
+            reposts={post.reposts}
+            shares={post.shares}
+            onLike={() => onToggleLike(post.id)}
+            onComment={() => inputRef.current?.focus()}
+          />
+          <p className="mt-1.5 text-xs font-bold text-black dark:text-white">
+            {post.likes.toLocaleString()} {post.likes === 1 ? 'like' : 'likes'}
+          </p>
         </div>
 
         {replyingTo && (
@@ -396,7 +496,7 @@ export function PostDetailModal({
                   {
                     id: `rep-${Date.now()}`,
                     author: authUser?.name || authUser?.username || 'You',
-                    avatar: authUser?.avatar || logoBlack,
+                    avatar: authUser?.avatar || defaultAvatar,
                     time: 'Just now',
                     text: trimmed,
                     likes: 0,
@@ -418,30 +518,31 @@ export function PostDetailModal({
             onAddComment(post.id);
             window.setTimeout(() => void refetchComments(), 300);
           }}
-          className="flex items-center gap-3 border-t border-black/10 px-6 py-4 dark:border-white/10"
+          className="flex items-center gap-3 border-t border-black/10 px-5 py-3 dark:border-white/10"
         >
           <img
-            src={authUser?.avatar || logoBlack}
+            src={authUser?.avatar || defaultAvatar}
             alt=""
-            className="h-10 w-10 rounded-full object-cover bg-[#f2eefd]"
+            className="h-8 w-8 rounded-full object-cover bg-[#f2eefd]"
           />
           <input
             ref={inputRef}
             type="text"
             value={commentInput}
             onChange={(e) => onChangeComment(e.target.value)}
-            placeholder="Type Comment"
-            className="flex-1 bg-transparent text-[14px] text-black outline-none placeholder:text-[#737373] dark:text-white"
+            placeholder="Add a comment..."
+            className="flex-1 bg-transparent text-[13px] text-black outline-none placeholder:text-[#737373] dark:text-white"
           />
           <button
             type="submit"
-            className="inline-flex h-[40px] items-center gap-2 rounded-[10px] bg-[#5f03ff] px-4 text-[13.5px] font-semibold text-white transition hover:bg-[#4900cc] cursor-pointer"
+            disabled={!commentInput.trim()}
+            className="text-xs font-bold text-[#5f03ff] transition hover:text-[#4900cc] disabled:opacity-40 dark:text-[#b794ff] cursor-pointer"
           >
-            <FigmaIcon src={FIGMA_ICONS.sendFilled} mode="mask" className="h-4 w-4 text-white" />
-            <span>Send</span>
+            Post
           </button>
         </form>
       </aside>
+      </div>
     </div>
   );
 }

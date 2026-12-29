@@ -4,7 +4,7 @@
  */
 import { useCallback } from 'react';
 import toast from 'react-hot-toast';
-import logoBlack from '../assets/logo-black.svg';
+import defaultAvatar from '../assets/default-avatar.svg';
 import { ENV } from '../config/env';
 import { reportError } from '../lib/errorHandler';
 import {
@@ -62,7 +62,7 @@ export function useCreationController() {
       captionCheck.data.caption || state.overlayText.trim() || `Shared a new ${state.postKind} on INFLIQ`;
     const mediaSrc = state.selectedMedia.src;
     const authorName = authUser?.name || authUser?.username || 'INFLIQ User';
-    const authorAvatar = authUser?.avatar || logoBlack;
+    const authorAvatar = authUser?.avatar || defaultAvatar;
 
     const tempId = `${state.postKind === 'short' ? 'sh' : state.postKind === 'story' ? 'st' : 'p'}-${Date.now()}`;
 

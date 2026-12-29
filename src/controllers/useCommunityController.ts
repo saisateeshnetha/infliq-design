@@ -5,9 +5,12 @@
 import { useCallback, useMemo } from 'react';
 import { resolveMediaUrl } from '../lib/mediaUrl';
 import {
+  useBookmarkCommunityMutation,
   useCreateCommunityMutation,
+  useGetBookmarkedCommunitiesQuery,
   useGetCommunitiesQuery,
   useGetMyCommunitiesQuery,
+  useGlobalSearchQuery,
   useSyncJoinCommunityMutation,
 } from '../services/infliqApi';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -21,18 +24,33 @@ import {
 } from '../store/slices/communitySlice';
 import type { CommunityItem } from '../types';
 
-function mapApiCommunity(raw: Record<string, unknown>, joinedIds: Set<string>): CommunityItem {
+function mapApiCommunity(
+  raw: Record<string, unknown>,
+  joinedIds: Set<string>,
+  bookmarkedSet: Set<string>
+): CommunityItem {
   const id = String(raw.id || '');
   const count = raw.members_count ?? raw.membersCount;
+  const rawMembers = Array.isArray(raw.members) ? raw.members : [];
+  const members = rawMembers
+    .map((m) => {
+      if (typeof m === 'string') return resolveMediaUrl(m, false);
+      if (m && typeof m === 'object') {
+        const obj = m as Record<string, unknown>;
+        return resolveMediaUrl(String(obj.avatar || obj.url || ''), true);
+      }
+      return '';
+    })
+    .filter(Boolean);
   return {
     id,
     name: String(raw.name || 'Community'),
     country: String(raw.country || raw.region || 'Global'),
-    members: Array.isArray(raw.members) ? raw.members.map(String) : [],
+    members,
     extraCount: String(count !== undefined ? `+${count}` : '0'),
     image: resolveMediaUrl(String(raw.cover_url || raw.coverImage || raw.image || ''), false),
     joined: Boolean(raw.isMember ?? raw.joined ?? joinedIds.has(id)),
-    bookmarked: Boolean(raw.bookmarked ?? false),
+    bookmarked: Boolean(raw.bookmarked ?? false) || bookmarkedSet.has(id),
     description: String(raw.description || ''),
   };
 }
@@ -40,14 +58,22 @@ function mapApiCommunity(raw: Record<string, unknown>, joinedIds: Set<string>): 
 export function useCommunityController() {
   const dispatch = useAppDispatch();
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
-  const { viewMode, featured, directory, countryFilter, searchTerm } = useAppSelector(
-    (s) => s.community
-  );
+  const { viewMode, featured, directory, bookmarkedIds, countryFilter, searchTerm } =
+    useAppSelector((s) => s.community);
 
+  const trimmedSearch = searchTerm.trim();
   const { data: communitiesData } = useGetCommunitiesQuery(undefined, { skip: !isAuthenticated });
   const { data: myCommunitiesData } = useGetMyCommunitiesQuery(undefined, { skip: !isAuthenticated });
+  const { data: bookmarkedCommunitiesData } = useGetBookmarkedCommunitiesQuery(undefined, {
+    skip: !isAuthenticated,
+  });
+  const { data: searchData } = useGlobalSearchQuery(
+    { q: trimmedSearch, type: 'communities' },
+    { skip: !isAuthenticated || trimmedSearch.length < 2 }
+  );
 
   const [syncJoin] = useSyncJoinCommunityMutation();
+  const [bookmarkCommunity] = useBookmarkCommunityMutation();
   const [createCommunityMutation, { isLoading: isCreatingCommunity }] = useCreateCommunityMutation();
 
   const mergedDirectory = useMemo(() => {
@@ -56,14 +82,42 @@ export function useCommunityController() {
         (c) => String((c as Record<string, unknown>).id || '')
       )
     );
+    const bookmarkedSet = new Set([
+      ...bookmarkedIds,
+      ...(Array.isArray(bookmarkedCommunitiesData?.communities)
+        ? bookmarkedCommunitiesData.communities.map((c) =>
+            String((c as Record<string, unknown>).id || '')
+          )
+        : []),
+    ]);
     const apiList = Array.isArray(communitiesData?.communities)
       ? (communitiesData.communities as Array<Record<string, unknown>>).map((c) =>
-          mapApiCommunity(c, myIds)
+          mapApiCommunity(c, myIds, bookmarkedSet)
         )
       : [];
+    const rawSearchCommunities = Array.isArray(searchData?.communities)
+      ? searchData.communities
+      : Array.isArray(searchData?.results?.communities)
+        ? searchData.results.communities
+        : [];
+    const searchList = (rawSearchCommunities as Array<Record<string, unknown>>).map((c) =>
+      mapApiCommunity(c, myIds, bookmarkedSet)
+    );
     const seen = new Set(apiList.map((c) => c.id));
-    return [...apiList, ...directory.filter((c) => !seen.has(c.id))];
-  }, [communitiesData, directory, myCommunitiesData]);
+    const combined = [...apiList];
+    for (const item of searchList) {
+      if (!seen.has(item.id)) {
+        seen.add(item.id);
+        combined.push(item);
+      }
+    }
+    return [
+      ...combined,
+      ...directory
+        .filter((c) => !seen.has(c.id))
+        .map((c) => ({ ...c, bookmarked: c.bookmarked || bookmarkedSet.has(c.id) })),
+    ];
+  }, [bookmarkedCommunitiesData, bookmarkedIds, communitiesData, directory, myCommunitiesData, searchData]);
 
   const mergedFeatured = useMemo(() => {
     const seen = new Set(featured.map((c) => c.id));
@@ -99,9 +153,11 @@ export function useCommunityController() {
 
   const handleBookmarkDirectory = useCallback(
     (id: string) => {
+      const target = mergedDirectory.find((c) => c.id === id);
       dispatch(toggleBookmarkDirectory(id));
+      void bookmarkCommunity({ communityId: id, remove: Boolean(target?.bookmarked) });
     },
-    [dispatch]
+    [bookmarkCommunity, dispatch, mergedDirectory]
   );
 
   return {

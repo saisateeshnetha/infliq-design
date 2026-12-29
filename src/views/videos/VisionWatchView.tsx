@@ -20,7 +20,7 @@ import {
   Mail,
   ListFilter,
 } from 'lucide-react';
-import logoSpark from '../../assets/logo-black.svg';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import { FIGMA_ICONS } from '../../models/MediaModel';
 import {
   useDeleteFeedPostMutation,
@@ -36,6 +36,7 @@ import { VerifiedBadge } from '../components/VerifiedBadge';
 
 interface VisionWatchViewProps {
   videos: ReturnType<typeof useVideosController>;
+  onOpenProfile?: (userId: string, username?: string) => void;
 }
 
 function formatTime(totalSeconds: number): string {
@@ -45,7 +46,7 @@ function formatTime(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function VisionWatchView({ videos }: VisionWatchViewProps) {
+export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps) {
   const authUser = useAppSelector((s) => s.auth.user);
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -157,7 +158,7 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
               playing={isPlaying}
               muted={isMuted}
               playbackRate={playbackRate}
-              light={v.thumbnail}
+              light={v.thumbnail || false}
               width="100%"
               height="100%"
               onDurationChange={(e) => {
@@ -187,7 +188,7 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
           ) : (
             <div
               onClick={() => setIsPlaying((p) => !p)}
-              className="flex h-full w-full cursor-pointer items-center justify-center bg-gradient-to-br from-[#5f03ff]/25 to-[#0c0a1d] p-8 text-center"
+              className="flex h-full w-full cursor-pointer items-center justify-center bg-gradient-to-br from-[#5f03ff]/25 to-[#0b0f1a] p-8 text-center"
             >
               <p className="text-base font-semibold text-white/85">{v.title}</p>
             </div>
@@ -315,20 +316,26 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
         {/* Creator & Actions */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3.5">
-            <img src={v.avatar || logoSpark} alt={v.creator} className="h-10 w-10 rounded-full object-cover bg-[#f2eefd]" />
-            <div>
-              <p className="flex items-center gap-1.5 text-[14.5px] font-bold text-black dark:text-white">
-                <span>{v.creator}</span>
-                {v.verified && <VerifiedBadge size={15} />}
-              </p>
-              <p className="text-[12px] text-[#737373] dark:text-slate-400">{v.subscribers}</p>
-            </div>
+            <button
+              type="button"
+              onClick={() => onOpenProfile?.(v.creatorId || v.creator, v.creator)}
+              className="flex items-center gap-3.5 text-left cursor-pointer transition hover:opacity-85"
+            >
+              <img src={v.avatar || defaultAvatar} alt={v.creator} className="h-10 w-10 rounded-full object-cover bg-[#f2eefd]" />
+              <div>
+                <p className="flex items-center gap-1.5 text-[14.5px] font-bold text-black dark:text-white">
+                  <span>{v.creator}</span>
+                  {v.verified && <VerifiedBadge size={15} />}
+                </p>
+                <p className="text-[12px] text-[#737373] dark:text-slate-400">{v.subscribers}</p>
+              </div>
+            </button>
             <button
               type="button"
               onClick={() => videos.toggleSubscribe(v.creator)}
               className={`ml-3 h-[38px] rounded-full px-7 text-[13px] font-semibold transition cursor-pointer ${
                 isSubscribed
-                  ? 'bg-[#efefef] text-black dark:bg-[#1e1d30] dark:text-white'
+                  ? 'bg-[#efefef] text-black dark:bg-[#111827] dark:text-white'
                   : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'
               }`}
             >
@@ -347,7 +354,7 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
               className={`inline-flex h-[38px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition cursor-pointer ${
                 likedVideo
                   ? 'bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff]'
-                  : 'bg-[#f4f4f6] text-black hover:bg-black/10 dark:bg-[#1e1d30] dark:text-white'
+                  : 'bg-[#f4f4f6] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white'
               }`}
             >
               <ThumbsUp className={`h-4 w-4 ${likedVideo ? 'fill-[#5f03ff]' : 'fill-black dark:fill-white'}`} />{' '}
@@ -362,7 +369,7 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
                 toast.success('Video link copied');
                 window.setTimeout(() => setShareCopied(false), 2000);
               }}
-              className="inline-flex h-[38px] items-center gap-2 rounded-full bg-[#f4f4f6] px-4 text-[13px] font-semibold text-black hover:bg-black/10 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+              className="inline-flex h-[38px] items-center gap-2 rounded-full bg-[#f4f4f6] px-4 text-[13px] font-semibold text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white cursor-pointer"
             >
               <FigmaIcon src={FIGMA_ICONS.visionShare} mode="mask" className="h-4 w-4" />{' '}
               {shareCopied ? 'Copied' : 'Share'}
@@ -373,7 +380,7 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
               className={`inline-flex h-[38px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold cursor-pointer ${
                 isSaved
                   ? 'bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff]'
-                  : 'bg-[#f4f4f6] text-black hover:bg-black/10 dark:bg-[#1e1d30] dark:text-white'
+                  : 'bg-[#f4f4f6] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white'
               }`}
             >
               <FigmaIcon src={FIGMA_ICONS.visionSave} mode="mask" className="h-4 w-4" />{' '}
@@ -384,12 +391,12 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
                 type="button"
                 onClick={() => setMoreMenuOpen((o) => !o)}
                 aria-label="More options"
-                className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#f4f4f6] text-black hover:bg-black/10 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+                className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#f4f4f6] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white cursor-pointer"
               >
                 <MoreVertical className="h-4 w-4" />
               </button>
               {moreMenuOpen && (
-                <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-[44px] z-20 w-44 rounded-[14px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#1e1d30]">
+                <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-[44px] z-20 w-44 rounded-[14px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#111827]">
                   <button
                     type="button"
                     onClick={() => {
@@ -444,7 +451,7 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
         </div>
 
         {/* Description Card */}
-        <div className="rounded-[16px] bg-[#f4f4f6] p-4 text-[13px] dark:bg-[#1e1d30]">
+        <div className="rounded-[16px] bg-[#f4f4f6] p-4 text-[13px] dark:bg-[#111827]">
           <p className="font-bold text-black dark:text-white">
             {v.views} · {v.age}
           </p>
@@ -494,7 +501,7 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
                   id: `vw-${Date.now()}`,
                   author: authUser?.name || authUser?.username || 'You',
                   time: 'Just now',
-                  avatar: authUser?.avatar || logoSpark,
+                  avatar: authUser?.avatar || defaultAvatar,
                   text: val,
                   likes: 0,
                 },
@@ -506,11 +513,11 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
             className="flex items-center gap-3"
           >
             <img
-              src={authUser?.avatar || logoSpark}
+              src={authUser?.avatar || defaultAvatar}
               alt={authUser?.name || authUser?.username || 'You'}
               className="h-9 w-9 shrink-0 rounded-full object-cover bg-[#f2eefd]"
             />
-            <div className="flex flex-1 items-center gap-2.5 rounded-[12px] border border-[#e5e5ea] bg-white px-4 py-3 focus-within:border-[#5f03ff] dark:border-white/15 dark:bg-[#1e1d30]">
+            <div className="flex flex-1 items-center gap-2.5 rounded-[12px] border border-[#e5e5ea] bg-white px-4 py-3 focus-within:border-[#5f03ff] dark:border-white/15 dark:bg-[#111827]">
               <Mail className="h-4 w-4 shrink-0 text-[#475467] dark:text-slate-400" />
               <input
                 type="text"
@@ -526,7 +533,7 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
             <div key={c.id} className="flex items-start justify-between gap-3 pt-1">
               <div className="flex items-start gap-3">
                 <img
-                  src={c.avatar || logoSpark}
+                  src={c.avatar || defaultAvatar}
                   alt={c.author}
                   className="h-9 w-9 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                 />
@@ -577,7 +584,7 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
             className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer ${
               upNextFilter === 'all'
                 ? 'bg-[#efeff2] font-semibold text-black dark:bg-[#5f03ff] dark:text-white'
-                : 'bg-[#f4f4f6] text-[#4a4a4a] dark:bg-[#1e1d30] dark:text-slate-300'
+                : 'bg-[#f4f4f6] text-[#4a4a4a] dark:bg-[#111827] dark:text-slate-300'
             }`}
           >
             All
@@ -588,7 +595,7 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
             className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer ${
               upNextFilter === 'creator'
                 ? 'bg-[#efeff2] font-semibold text-black dark:bg-[#5f03ff] dark:text-white'
-                : 'bg-[#f4f4f6] text-[#4a4a4a] dark:bg-[#1e1d30] dark:text-slate-300'
+                : 'bg-[#f4f4f6] text-[#4a4a4a] dark:bg-[#111827] dark:text-slate-300'
             }`}
           >
             From {v.creator}
@@ -599,7 +606,7 @@ export function VisionWatchView({ videos }: VisionWatchViewProps) {
             className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer ${
               upNextFilter === 'category'
                 ? 'bg-[#efeff2] font-semibold text-black dark:bg-[#5f03ff] dark:text-white'
-                : 'bg-[#f4f4f6] text-[#4a4a4a] dark:bg-[#1e1d30] dark:text-slate-300'
+                : 'bg-[#f4f4f6] text-[#4a4a4a] dark:bg-[#111827] dark:text-slate-300'
             }`}
           >
             {v.category}

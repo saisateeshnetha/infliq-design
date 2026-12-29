@@ -26,7 +26,7 @@ import {
   Plus,
   Minus,
 } from 'lucide-react';
-import logoBlack from '../../assets/logo-black.svg';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import { MEDIA } from '../../models/MediaModel';
 import { useAppSelector } from '../../store/hooks';
 import type { ExplorePin } from '../../types';
@@ -100,19 +100,19 @@ export function EventDetailModal({
   const currentImg = stack[deckIndex % stack.length];
 
   return (
-    <div className="animate-[infliq-fade-in_0.18s_ease-out] fixed inset-0 z-50 flex flex-col bg-white dark:bg-[#0c0a1d]">
+    <div className="animate-[infliq-fade-in_0.18s_ease-out] fixed inset-0 z-50 flex flex-col bg-white dark:bg-[#0b0f1a]">
       {/* Top Bar: Close X | Segmented Pill Filter | Avatar */}
       <div className="relative z-20 flex items-center justify-between px-4 sm:px-6 pt-4 sm:pt-5 pb-2">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close event details"
-          className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-black shadow-md transition hover:scale-105 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+          className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-black shadow-md transition hover:scale-105 dark:bg-[#111827] dark:text-white cursor-pointer"
         >
           <X className="h-5 w-5" />
         </button>
 
-        <div className="hidden sm:flex items-center divide-x divide-[#e4e4ec] rounded-[12px] border border-[#d0d5dd] bg-white px-2 py-1.5 shadow-sm dark:divide-white/10 dark:border-white/15 dark:bg-[#1e1d30]">
+        <div className="hidden sm:flex items-center divide-x divide-[#e4e4ec] rounded-[12px] border border-[#d0d5dd] bg-white px-2 py-1.5 shadow-sm dark:divide-white/10 dark:border-white/15 dark:bg-[#111827]">
           <div className="flex items-center gap-2 px-3 py-1 text-[13px] font-medium text-black dark:text-white">
             <span>San Francisco Bay Area</span>
             <MapPin className="h-4 w-4 text-[#737373]" />
@@ -146,7 +146,7 @@ export function EventDetailModal({
         </div>
 
         <img
-          src={authUser?.avatar || logoBlack}
+          src={authUser?.avatar || defaultAvatar}
           alt={authUser?.name || authUser?.username || 'You'}
           className="h-[42px] w-[42px] rounded-full object-cover"
         />
@@ -175,7 +175,7 @@ export function EventDetailModal({
               <div className="pointer-events-none absolute -top-6 inset-x-0 h-16 rounded-t-[26px] border-t-[3px] border-x-[3px] border-white bg-[#a3b1c6] shadow transition-transform duration-300" />
               <div className="pointer-events-none absolute -top-3 inset-x-0 h-16 rounded-t-[26px] border-t-[3px] border-x-[3px] border-white bg-[#50a8e8] shadow transition-transform duration-300" />
 
-              <div className="relative overflow-hidden rounded-[26px] border-[4px] border-white bg-white shadow-2xl dark:border-[#1e1d30]">
+              <div className="relative overflow-hidden rounded-[26px] border-[4px] border-white bg-white shadow-2xl dark:border-[#111827]">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
                     key={deckIndex}
@@ -230,7 +230,7 @@ export function EventDetailModal({
               type="button"
               onClick={cycleUp}
               aria-label="Previous card in deck"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#e5e5ea] bg-white text-black shadow-sm hover:bg-neutral-50 dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#e5e5ea] bg-white text-black shadow-sm hover:bg-neutral-50 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
             >
               <ChevronUp className="h-4 w-4" />
             </button>
@@ -238,14 +238,14 @@ export function EventDetailModal({
               type="button"
               onClick={cycleDown}
               aria-label="Next card in deck"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#e5e5ea] bg-white text-black shadow-sm hover:bg-neutral-50 dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#e5e5ea] bg-white text-black shadow-sm hover:bg-neutral-50 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
             >
               <ChevronDown className="h-4 w-4" />
             </button>
           </div>
 
           {/* Map Zoom Dock bottom-right of left column */}
-          <div className="hidden md:flex absolute right-4 bottom-4 z-20 flex-col overflow-hidden rounded-[10px] border border-[#e5e5ea] bg-white shadow-sm dark:border-white/15 dark:bg-[#1e1d30]">
+          <div className="hidden md:flex absolute right-4 bottom-4 z-20 flex-col overflow-hidden rounded-[10px] border border-[#e5e5ea] bg-white shadow-sm dark:border-white/15 dark:bg-[#111827]">
             <button
               type="button"
               onClick={() => setMapZoom(1)}
@@ -329,13 +329,13 @@ export function EventDetailModal({
 
             <div>
               <h3 className="mb-2.5 text-[15px] font-bold text-black dark:text-white">More</h3>
-              <div className="max-w-[300px] rounded-[12px] border border-[#e5e5ea] bg-white px-4 py-3 text-[13px] font-medium text-black dark:border-white/15 dark:bg-[#1e1d30] dark:text-white">
+              <div className="max-w-[300px] rounded-[12px] border border-[#e5e5ea] bg-white px-4 py-3 text-[13px] font-medium text-black dark:border-white/15 dark:bg-[#111827] dark:text-white">
                 Terms and conditions
               </div>
             </div>
 
             {/* Bordered Venue & Booking Card */}
-            <div className="rounded-[20px] border border-[#e5e5ea] bg-white p-5 dark:border-white/15 dark:bg-[#1e1d30]">
+            <div className="rounded-[20px] border border-[#e5e5ea] bg-white p-5 dark:border-white/15 dark:bg-[#111827]">
               <div className="space-y-4">
                 <div className="flex items-center gap-3.5">
                   <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-[#e5e5ea] dark:border-white/15">

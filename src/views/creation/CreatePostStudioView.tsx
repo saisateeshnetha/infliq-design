@@ -31,7 +31,7 @@ import {
   Music,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import logoBlack from '../../assets/logo-black.svg';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import { FIGMA_ICONS, MEDIA } from '../../models/MediaModel';
 import { uploadFileToS3 } from '../../services/s3UploadService';
 import { useAppSelector } from '../../store/hooks';
@@ -63,13 +63,13 @@ function StudioHeaderRight({ isDark, onToggleTheme, onOpenNotifications }: Studi
         type="button"
         onClick={onOpenNotifications}
         aria-label="Notifications"
-        className="relative inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[#efefef] text-black dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+        className="relative inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[#efefef] text-black dark:bg-[#111827] dark:text-white cursor-pointer"
       >
         <FigmaIcon src={FIGMA_ICONS.notifBell} mode="mask" className="h-[20px] w-[18px]" />
         <span className="absolute top-[9px] right-[10px] h-2 w-2 rounded-full bg-[#ff049f]" />
       </button>
       <img
-        src={authUser?.avatar || logoBlack}
+        src={authUser?.avatar || defaultAvatar}
         alt={authUser?.name || authUser?.username || 'Profile'}
         className="h-[42px] w-[42px] rounded-full object-cover bg-[#f2eefd]"
       />
@@ -180,7 +180,7 @@ export function CreatePostStudioView({
   /* ================= STEP 1: DROPZONE ================= */
   if (creation.step === 'dropzone') {
     return (
-      <div className="min-h-screen bg-[#f6f6f7] text-black transition-colors dark:bg-[#0c0a1d] dark:text-white">
+      <div className="min-h-screen bg-[#f6f6f7] text-black transition-colors dark:bg-[#0b0f1a] dark:text-white">
         <header className="flex items-center justify-between px-6 py-5">
           <button type="button" onClick={onClose} className="cursor-pointer">
             <BrandMark variant="header" isDark={isDark} />
@@ -195,7 +195,7 @@ export function CreatePostStudioView({
         <div className="flex min-h-[calc(100vh-110px)] items-center justify-center px-4 pb-12">
           <div
             {...getRootProps()}
-            className={`flex h-[500px] sm:h-[563px] w-full max-w-[563px] flex-col items-center justify-center rounded-[32px] border border-dashed p-10 text-center shadow-xs transition dark:bg-[#1e1d30] ${
+            className={`flex h-[500px] sm:h-[563px] w-full max-w-[563px] flex-col items-center justify-center rounded-[32px] border border-dashed p-10 text-center shadow-xs transition dark:bg-[#111827] ${
               isDragActive
                 ? 'border-[#5f03ff] bg-[#f2eefd]'
                 : 'border-[#c8c8cc] bg-white dark:border-white/15'
@@ -240,7 +240,7 @@ export function CreatePostStudioView({
 
   /* ================= STEP 2 + STEP 3 MODAL OVERLAY ================= */
   return (
-    <div className="relative min-h-screen bg-[#f6f6f7] text-black transition-colors dark:bg-[#0c0a1d] dark:text-white">
+    <div className="relative min-h-screen bg-[#f6f6f7] text-black transition-colors dark:bg-[#0b0f1a] dark:text-white">
       {/* Studio Top Bar matching create_post_2.png */}
       <header className="flex items-center justify-between px-6 py-4">
         <div className="flex items-center gap-3.5">
@@ -248,7 +248,7 @@ export function CreatePostStudioView({
             type="button"
             onClick={onClose}
             aria-label="Exit studio"
-            className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-black shadow-xs transition hover:scale-105 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+            className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-black shadow-xs transition hover:scale-105 dark:bg-[#111827] dark:text-white cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -284,7 +284,7 @@ export function CreatePostStudioView({
         {/* LEFT COLUMN: Filters + Import Media */}
         <div className="space-y-4">
           {/* Filters Panel (12 filters Aura..Halo) */}
-          <section className="rounded-[24px] bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#1e1d30]">
+          <section className="rounded-[24px] bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]">
             <div className="mb-3 flex items-center gap-2">
               <FigmaIcon src={FIGMA_ICONS.studioFilters} mode="mask" className="h-4 w-4" />
               <h2 className="text-[13.5px] font-bold text-black dark:text-white">Filters</h2>
@@ -328,7 +328,7 @@ export function CreatePostStudioView({
           </section>
 
           {/* Import Media Panel */}
-          <section className="rounded-[24px] bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#1e1d30]">
+          <section className="rounded-[24px] bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ImagePlus className="h-4 w-4 text-black dark:text-white" />
@@ -382,7 +382,7 @@ export function CreatePostStudioView({
         {/* CENTER COLUMN: Checkerboard Preview Canvas + Audio Trimmer + Share Button */}
         <div className="flex flex-col gap-4">
           {/* Canvas Card */}
-          <div className="relative flex flex-1 min-h-[420px] items-center justify-center overflow-hidden rounded-[24px] bg-white p-6 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#1e1d30]">
+          <div className="relative flex flex-1 min-h-[420px] items-center justify-center overflow-hidden rounded-[24px] bg-white p-6 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]">
             {/* Subtle checkerboard dot/square canvas texture */}
             <div
               className="pointer-events-none absolute inset-4 rounded-[18px] opacity-40 dark:opacity-15"
@@ -477,7 +477,7 @@ export function CreatePostStudioView({
           </div>
 
           {/* Audio Card + Waveform + Share Button */}
-          <section className="relative rounded-[24px] bg-white px-5 pt-4 pb-12 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#1e1d30]">
+          <section className="relative rounded-[24px] bg-white px-5 pt-4 pb-12 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]">
             <div className="mb-3.5 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FigmaIcon src={FIGMA_ICONS.studioAudio} mode="mask" className="h-4 w-4" />
@@ -592,7 +592,7 @@ export function CreatePostStudioView({
         {/* RIGHT COLUMN: Text Inspector + Image Edit */}
         <div className="space-y-4">
           {/* Text Controls Card */}
-          <section className="rounded-[24px] bg-white p-4 space-y-3.5 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#1e1d30]">
+          <section className="rounded-[24px] bg-white p-4 space-y-3.5 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]">
             <div className="flex items-center gap-2">
               <FigmaIcon src={FIGMA_ICONS.studioText} mode="mask" className="h-4 w-4" />
               <h2 className="text-[13.5px] font-bold text-black dark:text-white">Text</h2>
@@ -729,7 +729,7 @@ export function CreatePostStudioView({
                     setTextBlendMode(e.target.value as 'normal' | 'multiply' | 'screen' | 'overlay')
                   }
                   aria-label="Text blend mode"
-                  className="rounded-[10px] border border-[#e5e5ea] bg-transparent px-3 py-2 text-[12px] text-[#555555] outline-none dark:border-white/15 dark:bg-[#1e1d30] dark:text-slate-300 cursor-pointer"
+                  className="rounded-[10px] border border-[#e5e5ea] bg-transparent px-3 py-2 text-[12px] text-[#555555] outline-none dark:border-white/15 dark:bg-[#111827] dark:text-slate-300 cursor-pointer"
                 >
                   <option value="normal">Normal</option>
                   <option value="multiply">Multiply</option>
@@ -773,7 +773,7 @@ export function CreatePostStudioView({
           </section>
 
           {/* Image Edit Sliders Card */}
-          <section className="rounded-[24px] bg-white p-4 space-y-3.5 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#1e1d30]">
+          <section className="rounded-[24px] bg-white p-4 space-y-3.5 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]">
             <div className="flex items-center gap-2">
               <FigmaIcon src={FIGMA_ICONS.studioImageEdit} mode="mask" className="h-4 w-4" />
               <h2 className="text-[13.5px] font-bold text-black dark:text-white">Image Edit</h2>
@@ -859,12 +859,12 @@ export function CreatePostStudioView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[920px] max-h-[92vh] overflow-y-auto rounded-[32px] sm:rounded-[40px] bg-white p-6 sm:p-8 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]"
+            className="animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[920px] max-h-[92vh] overflow-y-auto rounded-[32px] sm:rounded-[40px] bg-white p-6 sm:p-8 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]"
           >
             <div className="mb-5 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <img
-                  src={authUser?.avatar || logoBlack}
+                  src={authUser?.avatar || defaultAvatar}
                   alt={authUser?.name || authUser?.username || 'Profile'}
                   className="h-11 w-11 rounded-full object-cover bg-[#f2eefd]"
                 />
@@ -971,7 +971,7 @@ export function CreatePostStudioView({
                   <select
                     value={selectedMusic}
                     onChange={(e) => setSelectedMusic(e.target.value)}
-                    className="w-full bg-transparent outline-none dark:bg-[#1e1d30]"
+                    className="w-full bg-transparent outline-none dark:bg-[#111827]"
                   >
                     <option value="None">No background audio</option>
                     <option value="Sunset Lo-Fi">Sunset Lo-Fi — Chill Beats</option>
@@ -990,7 +990,7 @@ export function CreatePostStudioView({
                   <select
                     value={postFormat}
                     onChange={(e) => setPostFormat(e.target.value as 'post' | 'video' | 'short')}
-                    className="h-[46px] flex-1 rounded-[12px] border border-[#d0d5dd] bg-transparent px-3 text-[13px] outline-none dark:border-white/15 dark:bg-[#1e1d30]"
+                    className="h-[46px] flex-1 rounded-[12px] border border-[#d0d5dd] bg-transparent px-3 text-[13px] outline-none dark:border-white/15 dark:bg-[#111827]"
                   >
                     <option value="post">Feed Post (Image)</option>
                     <option value="video">Vision Video</option>
@@ -1001,7 +1001,7 @@ export function CreatePostStudioView({
                     onChange={(e) =>
                       setActiveFilterEngine(e.target.value as 'css' | 'fabric' | 'konva' | 'pixi')
                     }
-                    className="h-[46px] flex-1 rounded-[12px] border border-[#d0d5dd] bg-transparent px-3 text-[13px] outline-none dark:border-white/15 dark:bg-[#1e1d30]"
+                    className="h-[46px] flex-1 rounded-[12px] border border-[#d0d5dd] bg-transparent px-3 text-[13px] outline-none dark:border-white/15 dark:bg-[#111827]"
                   >
                     <option value="css">CSS Filter</option>
                     <option value="fabric">Fabric.js</option>

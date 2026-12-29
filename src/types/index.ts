@@ -11,6 +11,7 @@ export type RouteId =
   | 'messages'
   | 'notifications'
   | 'profile'
+  | 'popular-profiles'
   | 'settings'
   | 'go-live'
   | 'create-studio';
@@ -261,6 +262,7 @@ export interface ShareFriend {
 
 export interface ShortItem {
   id: string;
+  creatorId?: string;
   creator: string;
   verified: boolean;
   avatar: string;
@@ -289,6 +291,7 @@ export interface ShortComment {
 export interface VisionVideo {
   id: string;
   title: string;
+  creatorId?: string;
   creator: string;
   verified?: boolean;
   subscribers: string;

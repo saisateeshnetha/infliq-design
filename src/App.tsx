@@ -70,6 +70,11 @@ const NotificationsAllView = lazyWithRetry(() =>
 const ProfileView = lazyWithRetry(() =>
   import('./views/profile/ProfileView').then((m) => ({ default: m.ProfileView }))
 );
+const PopularProfilesView = lazyWithRetry(() =>
+  import('./views/profile/PopularProfilesView').then((m) => ({
+    default: m.PopularProfilesView,
+  }))
+);
 const NewPostTypeModal = lazyWithRetry(() =>
   import('./views/creation/NewPostTypeModal').then((m) => ({ default: m.NewPostTypeModal }))
 );
@@ -118,7 +123,7 @@ function PublicUserProfileRoute({
   followingList: Array<{ id: string; name: string; handle: string; avatar?: string }>;
   followersList: Array<{ id: string; name: string; handle: string; avatar?: string }>;
   onClose: () => void;
-  onOpenPost: (post: import('./types').FeedPost) => void;
+  onOpenPost: (post: import('./types').FeedPost, collection?: import('./types').FeedPost[]) => void;
   onSelectUser: (uid: string, uname?: string) => void;
   onMessageUser: (uid: string, profile?: { name: string; avatar?: string }) => void;
 }) {
@@ -209,6 +214,7 @@ export default function App() {
   const messaging = useMessagingController();
   const profile = useProfileSettingsController();
   const [viewingProfileId, setViewingProfileId] = useState<string | null>(null);
+  const [postModalCollection, setPostModalCollection] = useState<import('./types').FeedPost[]>([]);
   const [publicDocTitle, setPublicDocTitle] = useState<string | null>(null);
   const routerNavigate = useNavigate();
   const location = useLocation();
@@ -321,10 +327,7 @@ export default function App() {
       onToggleFollow={feed.toggleFollowProfile}
       onOpenProfile={openUserProfile}
       onViewAllRequests={() => routerNavigate(`${ROUTE_PATHS.notifications}?tab=requests`)}
-      onViewAllProfiles={() => {
-        explore.setActiveTab('verified');
-        nav.navigate(ROUTES.EXPLORE);
-      }}
+      onViewAllProfiles={() => nav.navigate(ROUTES.POPULAR_PROFILES)}
     />
   ) : null;
 
@@ -486,6 +489,8 @@ export default function App() {
                       avatar: post.avatar,
                       image: post.images[0] || post.avatar,
                       caption: post.caption,
+                      hashtags: post.hashtags,
+                      location: post.location,
                       x: '50%',
                       y: '50%',
                     })
@@ -515,7 +520,10 @@ export default function App() {
                 />
               }
             />
-            <Route path={ROUTE_PATHS.videos} element={<VideosHubView videos={videos} />} />
+            <Route
+              path={ROUTE_PATHS.videos}
+              element={<VideosHubView videos={videos} onOpenProfile={openUserProfile} />}
+            />
             <Route
               path={ROUTE_PATHS.community}
               element={
@@ -581,6 +589,7 @@ export default function App() {
                       ].map((c) => [c.id, c])
                     ).values()
                   )}
+                  onOpenProfile={openUserProfile}
                   onBack={() => nav.navigate(ROUTES.FEED)}
                 />
               }
@@ -620,7 +629,21 @@ export default function App() {
                     nav.navigate(ROUTES.SETTINGS);
                   }}
                   onOpenUserProfile={openUserProfile}
-                  onOpenPost={(post) => feed.setActivePostModal(post)}
+                  onOpenPost={(post, collection) => {
+                    setPostModalCollection(collection ?? []);
+                    feed.setActivePostModal(post);
+                  }}
+                />
+              }
+            />
+            <Route
+              path={ROUTE_PATHS['popular-profiles']}
+              element={
+                <PopularProfilesView
+                  profiles={feed.popularProfiles}
+                  onBack={() => nav.navigate(ROUTES.FEED)}
+                  onToggleFollow={feed.toggleFollowProfile}
+                  onOpenProfile={openUserProfile}
                 />
               }
             />
@@ -635,7 +658,10 @@ export default function App() {
                   followingList={profile.followingList}
                   followersList={profile.followersList}
                   onClose={() => nav.navigate(ROUTES.FEED)}
-                  onOpenPost={(post) => feed.setActivePostModal(post)}
+                  onOpenPost={(post, collection) => {
+                    setPostModalCollection(collection ?? []);
+                    feed.setActivePostModal(post);
+                  }}
                   onSelectUser={openUserProfile}
                   onMessageUser={(uid, prof) => {
                     messaging.openChatWithUser({
@@ -674,14 +700,40 @@ export default function App() {
         onClose={() => nav.setShowNewPostTypeModal(false)}
       />
 
-      <PostDetailModal
-        post={feed.activePostModal}
-        commentInput={feed.commentInput}
-        onChangeComment={feed.setCommentInput}
-        onAddComment={feed.addComment}
-        onToggleLike={feed.toggleLikePost}
-        onClose={() => feed.setActivePostModal(null)}
-      />
+      {(() => {
+        const activeIdx = feed.activePostModal
+          ? postModalCollection.findIndex((p) => p.id === feed.activePostModal?.id)
+          : -1;
+        return (
+          <PostDetailModal
+            key={feed.activePostModal?.id || 'post-modal'}
+            post={feed.activePostModal}
+            commentInput={feed.commentInput}
+            onChangeComment={feed.setCommentInput}
+            onAddComment={feed.addComment}
+            onToggleLike={feed.toggleLikePost}
+            hasPrevPost={activeIdx > 0}
+            hasNextPost={activeIdx >= 0 && activeIdx < postModalCollection.length - 1}
+            onPrevPost={() => {
+              if (activeIdx > 0) feed.setActivePostModal(postModalCollection[activeIdx - 1]);
+            }}
+            onNextPost={() => {
+              if (activeIdx >= 0 && activeIdx < postModalCollection.length - 1) {
+                feed.setActivePostModal(postModalCollection[activeIdx + 1]);
+              }
+            }}
+            onOpenProfile={(uid, uname) => {
+              feed.setActivePostModal(null);
+              setPostModalCollection([]);
+              openUserProfile(uid, uname);
+            }}
+            onClose={() => {
+              feed.setActivePostModal(null);
+              setPostModalCollection([]);
+            }}
+          />
+        );
+      })()}
 
       <StoryViewerModal
         stories={feed.stories}
@@ -732,6 +784,33 @@ export default function App() {
         onChangeNote={explore.setShareNote}
         shareSent={explore.shareSent}
         onSend={explore.sendShare}
+        onPrevPin={
+          explore.verifiedPins.length > 1
+            ? () => {
+                const idx = explore.verifiedPins.findIndex(
+                  (p) => p.id === explore.selectedVerifiedPin?.id
+                );
+                if (idx >= 0) {
+                  const prevIdx =
+                    (idx - 1 + explore.verifiedPins.length) % explore.verifiedPins.length;
+                  explore.setSelectedVerifiedPin(explore.verifiedPins[prevIdx]);
+                }
+              }
+            : undefined
+        }
+        onNextPin={
+          explore.verifiedPins.length > 1
+            ? () => {
+                const idx = explore.verifiedPins.findIndex(
+                  (p) => p.id === explore.selectedVerifiedPin?.id
+                );
+                if (idx >= 0) {
+                  const nextIdx = (idx + 1) % explore.verifiedPins.length;
+                  explore.setSelectedVerifiedPin(explore.verifiedPins[nextIdx]);
+                }
+              }
+            : undefined
+        }
         onClose={() => explore.setSelectedVerifiedPin(null)}
       />
 
@@ -740,7 +819,10 @@ export default function App() {
       <PublicProfileModal
         userId={viewingProfileId}
         onClose={() => setViewingProfileId(null)}
-        onOpenPost={(post) => feed.setActivePostModal(post)}
+        onOpenPost={(post, collection) => {
+                    setPostModalCollection(collection ?? []);
+                    feed.setActivePostModal(post);
+                  }}
         onSelectUser={(nextId, uname) => {
           setViewingProfileId(null);
           openUserProfile(nextId, uname);

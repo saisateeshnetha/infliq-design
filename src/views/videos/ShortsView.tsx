@@ -2,18 +2,22 @@
  * @module views/videos/ShortsView.tsx
  * Shorts and Vision video hub view component (ShortsView).
  */
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type WheelEvent } from 'react';
 import { motion } from 'framer-motion';
 import { useSwipeable } from 'react-swipeable';
 import toast from 'react-hot-toast';
 import { ArrowUp, ArrowDown, X, Volume2, VolumeX, Play, MoreVertical } from 'lucide-react';
-import logoSpark from '../../assets/logo-black.svg';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import { FIGMA_ICONS } from '../../models/MediaModel';
 import {
   useDeleteFeedPostMutation,
   useGetPostCommentsQuery,
+  useIncrementPostViewMutation,
+  useShareExplorePostMutation,
   useSubmitContentReportMutation,
+  useSyncCommentLikeMutation,
   useSyncFeedCommentMutation,
+  useSyncRepostMutation,
   useSyncToggleSaveVideoMutation,
 } from '../../services/infliqApi';
 import { attachHlsStream } from '../../services/mediaService';
@@ -28,9 +32,10 @@ import { VerifiedBadge } from '../components/VerifiedBadge';
 
 interface ShortsViewProps {
   videos: ReturnType<typeof useVideosController>;
+  onOpenProfile?: (userId: string, username?: string) => void;
 }
 
-export function ShortsView({ videos }: ShortsViewProps) {
+export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
   const dispatch = useAppDispatch();
   const authUser = useAppSelector((s) => s.auth.user);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -46,6 +51,7 @@ export function ShortsView({ videos }: ShortsViewProps) {
   const [pausedShortId, setPausedShortId] = useState<string | null>(null);
   const commentInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const lastWheelAtRef = useRef<number>(0);
 
   const s = videos.currentShort;
   const isPaused = pausedShortId === s?.id;
@@ -53,7 +59,11 @@ export function ShortsView({ videos }: ShortsViewProps) {
     { postId: s?.id || '' },
     { skip: !s?.id || !commentsOpen }
   );
+  const [incrementShortView] = useIncrementPostViewMutation();
   const [syncComment] = useSyncFeedCommentMutation();
+  const [syncCommentLike] = useSyncCommentLikeMutation();
+  const [shareShortMutation] = useShareExplorePostMutation();
+  const [syncRepostShort] = useSyncRepostMutation();
   const [toggleSaveShort] = useSyncToggleSaveVideoMutation();
   const [deleteShort] = useDeleteFeedPostMutation();
   const [reportShort] = useSubmitContentReportMutation();
@@ -93,13 +103,45 @@ export function ShortsView({ videos }: ShortsViewProps) {
   ];
 
   useEffect(() => {
-    if (!commentsOpen) return;
+    if (!s?.id) return;
+    void incrementShortView({ postId: s.id });
+  }, [incrementShortView, s?.id]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCommentsOpen(false);
+      if (e.key === 'Escape' && commentsOpen) {
+        setCommentsOpen(false);
+        return;
+      }
+      if (commentsOpen) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        videos.nextShort();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        videos.prevShort();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [commentsOpen]);
+  }, [commentsOpen, videos]);
+
+  const handleWheelSwitch = (e: WheelEvent<HTMLDivElement>) => {
+    if (commentsOpen || videos.shorts.length <= 1) return;
+    if (Math.abs(e.deltaY) < 20) return;
+    const now = Date.now();
+    if (now - lastWheelAtRef.current < 420) return;
+    lastWheelAtRef.current = now;
+    if (e.deltaY > 0) {
+      videos.nextShort();
+    } else {
+      videos.prevShort();
+    }
+  };
 
   const reelSwipeHandlers = useSwipeable({
     onSwipedUp: videos.nextShort,
@@ -135,17 +177,17 @@ export function ShortsView({ videos }: ShortsViewProps) {
   };
 
   const handleRepostShort = () => {
-    setRepostedShorts((prev) => {
-      const next = !prev[s.id];
-      toast.success(next ? 'Short reposted' : 'Repost removed');
-      return { ...prev, [s.id]: next };
-    });
+    const next = !repostedShorts[s.id];
+    setRepostedShorts((prev) => ({ ...prev, [s.id]: next }));
+    void syncRepostShort({ postId: s.id, undo: !next });
+    toast.success(next ? 'Short reposted' : 'Repost removed');
   };
 
   const handleShareShort = () => {
     const url = `${window.location.origin}/videos?short=${encodeURIComponent(s.id)}`;
     void navigator.clipboard?.writeText(url);
     setSharedShorts((prev) => ({ ...prev, [s.id]: (prev[s.id] ?? 0) + 1 }));
+    void shareShortMutation({ pinId: s.id, channel: 'copy_link' });
     toast.success('Short link copied');
   };
 
@@ -170,7 +212,10 @@ export function ShortsView({ videos }: ShortsViewProps) {
   };
 
   return (
-    <div className="relative mx-auto flex max-w-[776px] items-center justify-center gap-6 py-1">
+    <div
+      onWheel={handleWheelSwitch}
+      className="relative mx-auto flex max-w-[776px] items-center justify-center gap-6 py-1"
+    >
       {/* Tall Vertical Reel Card matching shorts.png */}
       <motion.div
         key={s.id}
@@ -192,6 +237,16 @@ export function ShortsView({ videos }: ShortsViewProps) {
           </button>
           {shortMenuOpen && (
             <div className="animate-[infliq-pop-in_0.16s_ease-out] mt-1.5 w-48 rounded-[12px] border border-white/15 bg-[#161428] p-1.5 text-xs text-white shadow-xl">
+              <button
+                type="button"
+                onClick={() => {
+                  setShortMenuOpen(false);
+                  onOpenProfile?.(s.creatorId || s.creator, s.creator);
+                }}
+                className="w-full rounded-lg px-3 py-2 text-left hover:bg-white/10 cursor-pointer"
+              >
+                View profile
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -322,7 +377,7 @@ export function ShortsView({ videos }: ShortsViewProps) {
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#5f03ff]/25 via-[#16132b] to-[#0c0a1d] p-8 text-center">
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#5f03ff]/25 via-[#16132b] to-[#0b0f1a] p-8 text-center">
             <p className="text-sm font-medium text-white/80">{s.caption || 'Short'}</p>
           </div>
         )}
@@ -345,9 +400,15 @@ export function ShortsView({ videos }: ShortsViewProps) {
         </div>
         <div className="sm:hidden absolute inset-x-0 bottom-0 p-4 text-white">
           <div className="flex items-center gap-2">
-            <img src={s.avatar || logoSpark} alt={s.creator} className="h-9 w-9 rounded-full border border-white object-cover bg-white" />
-            <span className="text-sm font-semibold">{s.creator}</span>
-            {s.verified && <VerifiedBadge size={16} />}
+            <button
+              type="button"
+              onClick={() => onOpenProfile?.(s.creatorId || s.creator, s.creator)}
+              className="flex items-center gap-2 text-left cursor-pointer hover:opacity-85"
+            >
+              <img src={s.avatar || defaultAvatar} alt={s.creator} className="h-9 w-9 rounded-full border border-white object-cover bg-white" />
+              <span className="text-sm font-semibold">{s.creator}</span>
+              {s.verified && <VerifiedBadge size={16} />}
+            </button>
             {!isOwnShort && (
               <button
                 type="button"
@@ -367,22 +428,29 @@ export function ShortsView({ videos }: ShortsViewProps) {
       {/* Desktop Right Column matching shorts.png */}
       <div className="hidden sm:flex h-[calc(100dvh-176px)] min-h-[480px] max-h-[840px] flex-col items-center justify-between py-2">
         <div className="flex flex-col items-center gap-2">
-          <img
-            src={s.avatar || logoSpark}
-            alt={s.creator}
-            className="h-[52px] w-[52px] rounded-full object-cover bg-white"
-          />
-          <div className="flex items-center gap-1">
-            <span className="text-[13px] font-bold text-black dark:text-white">{s.creator}</span>
-            {s.verified && <VerifiedBadge size={15} />}
-          </div>
+          <button
+            type="button"
+            onClick={() => onOpenProfile?.(s.creatorId || s.creator, s.creator)}
+            className="flex flex-col items-center gap-2 cursor-pointer transition hover:opacity-85"
+            aria-label={`View ${s.creator} profile`}
+          >
+            <img
+              src={s.avatar || defaultAvatar}
+              alt={s.creator}
+              className="h-[52px] w-[52px] rounded-full object-cover bg-white"
+            />
+            <div className="flex items-center gap-1">
+              <span className="text-[13px] font-bold text-black dark:text-white">{s.creator}</span>
+              {s.verified && <VerifiedBadge size={15} />}
+            </div>
+          </button>
           {!isOwnShort && (
             <button
               type="button"
               onClick={() => videos.toggleFollowCreator(s.creator)}
               className={`rounded-full px-4 py-1 text-[12px] font-semibold transition cursor-pointer ${
                 isFollowing
-                  ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-[#1e1d30] dark:text-white'
+                  ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-[#111827] dark:text-white'
                   : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'
               }`}
             >
@@ -409,7 +477,7 @@ export function ShortsView({ videos }: ShortsViewProps) {
           className="relative h-[40px] w-[40px] overflow-hidden rounded-full border-2 border-[#5f03ff]/40 bg-black shadow-md"
           style={{ animation: 'infliq-spin-slow 10s linear infinite' }}
         >
-          <img src={s.discImage || logoSpark} alt="Original audio" className="h-full w-full object-cover bg-white" />
+          <img src={s.discImage || defaultAvatar} alt="Original audio" className="h-full w-full object-cover bg-white" />
           <span className="absolute inset-0 m-auto h-2.5 w-2.5 rounded-full bg-white ring-2 ring-black/40" />
         </div>
       </div>
@@ -420,7 +488,7 @@ export function ShortsView({ videos }: ShortsViewProps) {
           type="button"
           onClick={videos.prevShort}
           aria-label="Previous short"
-          className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-[12px] border border-[#e5e5ea] bg-white text-black shadow-sm transition hover:border-[#5f03ff] dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+          className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-[12px] border border-[#e5e5ea] bg-white text-black shadow-sm transition hover:border-[#5f03ff] dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
         >
           <ArrowUp className="h-4 w-4" />
         </button>
@@ -428,7 +496,7 @@ export function ShortsView({ videos }: ShortsViewProps) {
           type="button"
           onClick={videos.nextShort}
           aria-label="Next short"
-          className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-[12px] border border-[#e5e5ea] bg-white text-black shadow-sm transition hover:border-[#5f03ff] dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+          className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-[12px] border border-[#e5e5ea] bg-white text-black shadow-sm transition hover:border-[#5f03ff] dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
         >
           <ArrowDown className="h-4 w-4" />
         </button>
@@ -450,7 +518,7 @@ export function ShortsView({ videos }: ShortsViewProps) {
               type="button"
               onClick={() => setCommentsOpen(false)}
               aria-label="Close comments"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-sm border border-black/5 hover:bg-black/5 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-sm border border-black/5 hover:bg-black/5 dark:bg-[#111827] dark:text-white cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -463,7 +531,7 @@ export function ShortsView({ videos }: ShortsViewProps) {
                 <div key={c.id} className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
                     <img
-                      src={c.avatar || logoSpark}
+                      src={c.avatar || defaultAvatar}
                       alt={c.author}
                       className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                     />
@@ -495,9 +563,11 @@ export function ShortsView({ videos }: ShortsViewProps) {
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        setLikedComments((prev) => ({ ...prev, [c.id]: !prev[c.id] }))
-                      }
+                      onClick={() => {
+                        const nextLiked = !likedComments[c.id];
+                        setLikedComments((prev) => ({ ...prev, [c.id]: nextLiked }));
+                        void syncCommentLike({ commentId: c.id, unlike: !nextLiked });
+                      }}
                       aria-label="Like comment"
                       className={`cursor-pointer transition hover:text-[#ff049f] ${
                         cLiked ? 'text-[#ff049f]' : ''
@@ -520,7 +590,7 @@ export function ShortsView({ videos }: ShortsViewProps) {
             className="flex items-center gap-3 border-t border-black/10 px-6 py-4 dark:border-white/10"
           >
             <img
-              src={authUser?.avatar || logoSpark}
+              src={authUser?.avatar || defaultAvatar}
               alt={authUser?.name || authUser?.username || 'You'}
               className="h-10 w-10 rounded-full object-cover bg-[#f2eefd]"
             />

@@ -39,7 +39,7 @@ export function LoginView({
   const hasPwdErr = Boolean(auth.loginFieldErrors.password);
 
   return (
-    <div className="min-h-screen bg-white text-black transition-colors dark:bg-[#0c0a1d] dark:text-slate-100">
+    <div className="min-h-screen bg-white text-black transition-colors dark:bg-[#0b0f1a] dark:text-slate-100">
       {/* Floating Theme Toggle on Login */}
       <div className="fixed top-4 right-4 z-50">
         <ThemeToggle isDark={isDark} onToggle={onToggleTheme} compact />
@@ -107,7 +107,7 @@ export function LoginView({
             <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
               <div>
                 <label
-                  className={`block min-h-[54px] rounded-[10px] border bg-[#fcfcfc] px-4 py-1.5 transition dark:bg-[#1e1d30] ${
+                  className={`block min-h-[54px] rounded-[10px] border bg-[#fcfcfc] px-4 py-1.5 transition dark:bg-[#111827] ${
                     hasIdErr
                       ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
                       : 'border-[#a9a9a9] focus-within:border-[#6d26f3] focus-within:ring-3 focus-within:ring-[#c7d2ff] dark:border-white/20 dark:focus-within:border-[#7c3aed] dark:focus-within:ring-[#5f03ff]/30'
@@ -129,7 +129,7 @@ export function LoginView({
 
               <div>
                 <label
-                  className={`block min-h-[54px] rounded-[10px] border bg-[#fcfcfc] px-4 py-1.5 transition dark:bg-[#1e1d30] ${
+                  className={`block min-h-[54px] rounded-[10px] border bg-[#fcfcfc] px-4 py-1.5 transition dark:bg-[#111827] ${
                     hasPwdErr
                       ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
                       : 'border-[#a9a9a9] focus-within:border-[#6d26f3] focus-within:ring-3 focus-within:ring-[#c7d2ff] dark:border-white/20 dark:focus-within:border-[#7c3aed] dark:focus-within:ring-[#5f03ff]/30'
@@ -250,7 +250,7 @@ export function LoginView({
         </header>
 
         <section className="relative z-10 px-4 pb-5">
-          <div className="rounded-[32px] bg-white p-7 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]">
+          <div className="rounded-[32px] bg-white p-7 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]">
             <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
               <div>
                 <label

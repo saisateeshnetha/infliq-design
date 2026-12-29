@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, Mic, MicOff, PhoneOff, RefreshCw, Video, VideoOff, Users } from 'lucide-react';
-import logoBlack from '../../assets/logo-black.svg';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import { notifyComingSoon } from '../../lib/comingSoon';
 import {
   ConnectionState,
@@ -80,7 +80,7 @@ export function VideoCallView({
   return (
     <main className="relative flex min-h-[85vh] w-full flex-col items-center justify-end overflow-hidden rounded-none md:rounded-3xl bg-[#0e0b22] text-white">
       <img
-        src={chat.avatar || logoBlack}
+        src={chat.avatar || defaultAvatar}
         alt={chat.name}
         className={`absolute inset-0 h-full w-full object-cover opacity-35 blur-xs transition-transform duration-300 ${
           flipped ? '-scale-x-100' : ''

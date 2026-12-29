@@ -34,7 +34,7 @@ interface PublicProfileModalProps {
   };
   fallbackPosts?: FeedPost[];
   onClose: () => void;
-  onOpenPost?: (post: FeedPost) => void;
+  onOpenPost?: (post: FeedPost, collection?: FeedPost[]) => void;
   onSelectUser?: (userId: string, username?: string) => void;
   onMessageUser?: (userId: string, profile?: { name: string; avatar?: string }) => void;
 }
@@ -160,8 +160,7 @@ export function PublicProfileModal({
     return resolveMediaUrl(rawUrl, false);
   };
 
-  const openItemModal = (raw: Record<string, unknown>) => {
-    if (!onOpenPost) return;
+  const toFeedPost = (raw: Record<string, unknown>): FeedPost => {
     const mediaList = Array.isArray(raw.media) ? (raw.media as Array<Record<string, unknown>>) : [];
     const isVid = (m: Record<string, unknown>) =>
       String(m.media_type || m.type || '').toLowerCase() === 'video' ||
@@ -180,24 +179,20 @@ export function PublicProfileModal({
         )
       )
       .filter(Boolean);
-    onOpenPost({
+    return {
       id: String(raw.id || ''),
       authorId: userId,
-      author: String(user?.name || user?.username || 'Creator'),
-      verified: Boolean(user?.isVerified || user?.verified),
-      avatar: resolveMediaUrl(user?.avatar, true),
-      timeAgo:
-        raw.created_at || raw.createdAt
-          ? new Date(String(raw.created_at || raw.createdAt)).toLocaleDateString()
-          : 'Recently',
+      author: String(displayName),
+      verified: displayVerified,
+      avatar: displayAvatar,
+      timeAgo: raw.created_at || raw.createdAt
+        ? new Date(String(raw.created_at || raw.createdAt)).toLocaleDateString()
+        : 'Recent',
       images,
       videoUrl,
-      media: mediaList.map((m) => ({
-        kind: (isVid(m) ? 'video' : 'image') as 'image' | 'video',
-        cdn_url: resolveMediaUrl(String(m.cdn_url || m.cdnUrl || m.url || '')),
-        thumbnail_url: resolveMediaUrl(String(m.thumbnail_url || m.thumbnailUrl || '')),
-        hls_url: resolveMediaUrl(String(m.hls_url || '')),
-      })),
+      media: videoUrl
+        ? [{ kind: 'video', cdn_url: videoUrl, thumbnail_url: images[0] }]
+        : undefined,
       caption: String(raw.caption || ''),
       hashtags: [],
       likes: Number(raw.likesCount ?? 0),
@@ -206,8 +201,13 @@ export function PublicProfileModal({
       reposts: Number(raw.repostsCount ?? 0),
       shares: Number(raw.sharesCount ?? 0),
       comments: [],
-    });
-    onClose();
+    };
+  };
+
+  const openItemModal = (raw: Record<string, unknown>) => {
+    if (!onOpenPost) return;
+    const collection = visibleItems.map(toFeedPost);
+    onOpenPost(toFeedPost(raw), collection);
   };
 
   const cardContent = (
@@ -216,7 +216,7 @@ export function PublicProfileModal({
       className={
         variant === 'page'
           ? 'mx-auto w-full max-w-[920px] px-4 py-5 sm:px-6'
-          : 'animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[680px] max-h-[88vh] overflow-y-auto rounded-[28px] bg-[#f7f7fb] p-5 sm:p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#0c0a1d]'
+          : 'animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[680px] max-h-[88vh] overflow-y-auto rounded-[28px] bg-[#f7f7fb] p-5 sm:p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#0b0f1a]'
       }
     >
       {/* Top Profile Bar matching My Profile */}
@@ -227,7 +227,7 @@ export function PublicProfileModal({
               type="button"
               onClick={onClose}
               aria-label="Back"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 text-black hover:bg-slate-50 dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 text-black hover:bg-slate-50 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -248,7 +248,7 @@ export function PublicProfileModal({
             }}
             aria-label="Share profile"
             title="Copy profile link"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 text-black hover:bg-slate-50 dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 text-black hover:bg-slate-50 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
           >
             <Share2 className="h-4 w-4" />
           </button>
@@ -258,12 +258,12 @@ export function PublicProfileModal({
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
                 aria-label="More profile options"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 text-black hover:bg-slate-50 dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 text-black hover:bg-slate-50 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
               >
                 <MoreVertical className="h-4 w-4" />
               </button>
               {menuOpen && (
-                <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-11 z-30 w-48 rounded-[16px] border border-black/10 bg-white p-1.5 text-xs shadow-xl dark:border-white/15 dark:bg-[#1e1d30]">
+                <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-11 z-30 w-48 rounded-[16px] border border-black/10 bg-white p-1.5 text-xs shadow-xl dark:border-white/15 dark:bg-[#111827]">
                   <button
                     type="button"
                     onClick={() => {
@@ -342,7 +342,7 @@ export function PublicProfileModal({
               type="button"
               onClick={onClose}
               aria-label="Close profile"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 text-black hover:bg-slate-50 dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 text-black hover:bg-slate-50 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -351,13 +351,13 @@ export function PublicProfileModal({
       </div>
 
       {isLoading ? (
-        <div className="rounded-3xl border border-black/5 bg-white py-16 text-center text-sm text-slate-500 shadow-xs dark:border-white/10 dark:bg-[#1e1d30]">
+        <div className="rounded-3xl border border-black/5 bg-white py-16 text-center text-sm text-slate-500 shadow-xs dark:border-white/10 dark:bg-[#111827]">
           Loading profile...
         </div>
       ) : (
         <>
           {/* Header Card matching ProfileView */}
-          <section className="rounded-3xl border border-black/5 bg-white p-5 sm:p-6 shadow-xs dark:border-white/10 dark:bg-[#1e1d30]">
+          <section className="rounded-3xl border border-black/5 bg-white p-5 sm:p-6 shadow-xs dark:border-white/10 dark:bg-[#111827]">
             <div className="flex items-center gap-4 sm:gap-6">
               <div
                 className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-full p-[3px]"
@@ -489,7 +489,7 @@ export function PublicProfileModal({
                     onClick={() => setActiveHighlight(hl)}
                     className="group flex w-16 shrink-0 flex-col items-center gap-1.5 cursor-pointer"
                   >
-                    <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#5f03ff]/40 bg-white p-0.5 transition group-hover:scale-105 dark:border-[#b794ff]/50 dark:bg-[#1e1d30]">
+                    <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#5f03ff]/40 bg-white p-0.5 transition group-hover:scale-105 dark:border-[#b794ff]/50 dark:bg-[#111827]">
                       <img
                         src={hl.image}
                         alt={hl.title}
@@ -506,7 +506,7 @@ export function PublicProfileModal({
           )}
 
           {followDrawer ? (
-            <section className="mt-5 rounded-3xl border border-black/5 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-[#1e1d30]">
+            <section className="mt-5 rounded-3xl border border-black/5 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-[#111827]">
               <div className="mb-3 flex items-center justify-between">
                 <h4 className="text-sm font-bold capitalize text-black dark:text-white">
                   {followDrawer}

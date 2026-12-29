@@ -3,6 +3,7 @@
  * Reusable global UI component (UserAvatar).
  */
 import type { ReactNode } from 'react';
+import { DEFAULT_AVATAR_FALLBACK } from '../../../lib/mediaUrl';
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -40,7 +41,7 @@ export function UserAvatar({
 
   const imgEl = (
     <img
-      src={src}
+      src={src || DEFAULT_AVATAR_FALLBACK}
       alt={alt}
       loading="lazy"
       className={`${storyRing ? 'h-full w-full border-2 border-white dark:border-[#111827]' : sizeCls} rounded-full object-cover ${
@@ -61,7 +62,7 @@ export function UserAvatar({
       {online && (
         <span
           aria-label="Online"
-          className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#22c55e] dark:border-[#0c0a1d]"
+          className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#22c55e] dark:border-[#0b0f1a]"
         />
       )}
       {badge}

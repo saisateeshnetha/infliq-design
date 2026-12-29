@@ -9,6 +9,7 @@ export interface CommunitySliceState {
   viewMode: 'home' | 'directory';
   featured: CommunityItem[];
   directory: CommunityItem[];
+  bookmarkedIds: string[];
   countryFilter: string;
   searchTerm: string;
 }
@@ -17,6 +18,7 @@ const initialState: CommunitySliceState = {
   viewMode: 'home',
   featured: [],
   directory: [],
+  bookmarkedIds: [],
   countryFilter: 'All Regions',
   searchTerm: '',
 };
@@ -45,8 +47,14 @@ const communitySlice = createSlice({
       );
     },
     toggleBookmarkDirectory(state, action: PayloadAction<string>) {
+      const id = action.payload;
+      if (state.bookmarkedIds.includes(id)) {
+        state.bookmarkedIds = state.bookmarkedIds.filter((item) => item !== id);
+      } else {
+        state.bookmarkedIds.push(id);
+      }
       state.directory = state.directory.map((c) =>
-        c.id === action.payload ? { ...c, bookmarked: !c.bookmarked } : c
+        c.id === id ? { ...c, bookmarked: !c.bookmarked } : c
       );
     },
   },

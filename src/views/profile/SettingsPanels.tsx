@@ -12,8 +12,12 @@ import {
   Search,
   Eye,
   EyeOff,
+  CheckCircle2,
+  XCircle,
+  Loader2,
 } from 'lucide-react';
-import logoBlack from '../../assets/logo-black.svg';
+import defaultAvatar from '../../assets/default-avatar.svg';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { FIGMA_ICONS } from '../../models/MediaModel';
 import {
   changePasswordSchema,
@@ -23,7 +27,10 @@ import {
   verificationRequestSchema,
 } from '../../schemas/validationSchemas';
 import { uploadFileToS3 } from '../../services/s3UploadService';
-import { useSendTestPushNotificationMutation } from '../../services/infliqApi';
+import {
+  useCheckUsernameQuery,
+  useSendTestPushNotificationMutation,
+} from '../../services/infliqApi';
 import type { useProfileSettingsController } from '../../controllers/useProfileSettingsController';
 import { refreshAccessToken } from '../../lib/httpClient';
 import { useAppTranslation } from '../../lib/i18n';
@@ -143,6 +150,34 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
   } = ctrl;
 
   const [followSearch, setFollowSearch] = useState('');
+
+  const currentUsername = (userProfile.username || '').replace(/^@/, '').trim().toLowerCase();
+  const trimmedFormUsername = personalForm.username.trim().replace(/^@/, '');
+  const isUsernameChanged =
+    trimmedFormUsername.length > 0 && trimmedFormUsername.toLowerCase() !== currentUsername;
+  const debouncedRawUsername = useDebouncedValue(trimmedFormUsername, 350);
+  const debouncedUsername =
+    isUsernameChanged && debouncedRawUsername.length >= 3 ? debouncedRawUsername : '';
+
+  const {
+    data: usernameCheck,
+    isFetching: isCheckingUsername,
+    isError: isUsernameCheckError,
+  } = useCheckUsernameQuery(debouncedUsername, {
+    skip: settingsSection !== 'personal-info' || debouncedUsername.length < 3,
+  });
+
+  const showUsernameStatus =
+    isUsernameChanged &&
+    debouncedUsername.length >= 3 &&
+    debouncedUsername === trimmedFormUsername &&
+    !isUsernameCheckError;
+  const isUsernameAvailable = Boolean(usernameCheck?.valid && usernameCheck?.available);
+  const isUsernameUnavailable =
+    showUsernameStatus &&
+    !isCheckingUsername &&
+    usernameCheck !== undefined &&
+    !isUsernameAvailable;
   const [followTab, setFollowTab] = useState('Following');
   const [faqSearch, setFaqSearch] = useState('');
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
@@ -261,7 +296,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
           <div className="flex items-center justify-between gap-4 border-b border-[#ececf1] pb-5 dark:border-white/10">
             <div className="flex items-center gap-4">
               <img
-                src={userProfile.avatar || logoBlack}
+                src={userProfile.avatar || defaultAvatar}
                 alt={userProfile.name || userProfile.username || 'Profile'}
                 className="h-16 w-16 rounded-full object-cover bg-[#f2eefd]"
               />
@@ -317,25 +352,86 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
                 placeholder: string;
                 icon?: typeof Mail;
               }>
-            ).map((field) => (
-              <label key={field.key} className="block min-w-0">
-                <span className="text-[13px] font-semibold text-black dark:text-white">
-                  {field.label}
-                </span>
-                <div className="mt-1.5 flex h-[52px] items-center gap-2.5 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#1e1d30]">
-                  {field.icon && <field.icon className="h-4 w-4 shrink-0 text-[#475467] dark:text-slate-400" />}
-                  <input
-                    type="text"
-                    value={personalForm[field.key]}
-                    onChange={(e) =>
-                      setPersonalForm((p) => ({ ...p, [field.key]: e.target.value }))
-                    }
-                    placeholder={field.placeholder}
-                    className="min-w-0 w-full bg-transparent text-[13.5px] text-black outline-none placeholder:text-[#737373] dark:text-white"
-                  />
+            ).map((field) => {
+              const isUsernameField = field.key === 'username';
+              const borderClass =
+                isUsernameField && isUsernameUnavailable
+                  ? 'border-rose-500'
+                  : isUsernameField && showUsernameStatus && !isCheckingUsername && isUsernameAvailable
+                    ? 'border-emerald-500'
+                    : 'border-[#d0d5dd] dark:border-white/15';
+              return (
+                <div key={field.key} className="min-w-0">
+                  <label className="block min-w-0">
+                    <span className="text-[13px] font-semibold text-black dark:text-white">
+                      {field.label}
+                    </span>
+                    <div
+                      className={`mt-1.5 flex h-[52px] items-center gap-2.5 rounded-[15px] border px-4 dark:bg-[#111827] ${borderClass}`}
+                    >
+                      {field.icon && (
+                        <field.icon className="h-4 w-4 shrink-0 text-[#475467] dark:text-slate-400" />
+                      )}
+                      <input
+                        type="text"
+                        value={personalForm[field.key]}
+                        onChange={(e) =>
+                          setPersonalForm((p) => ({ ...p, [field.key]: e.target.value }))
+                        }
+                        placeholder={field.placeholder}
+                        className="min-w-0 w-full bg-transparent text-[13.5px] text-black outline-none placeholder:text-[#737373] dark:text-white"
+                      />
+                      {isUsernameField &&
+                        showUsernameStatus &&
+                        (isCheckingUsername ? (
+                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-slate-400" />
+                        ) : usernameCheck ? (
+                          isUsernameAvailable ? (
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                          ) : (
+                            <XCircle className="h-4 w-4 shrink-0 text-rose-500" />
+                          )
+                        ) : null)}
+                    </div>
+                  </label>
+                  {isUsernameField && showUsernameStatus && !isCheckingUsername && usernameCheck && (
+                    isUsernameAvailable ? (
+                      <p className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                        @{usernameCheck.username || debouncedUsername} is available
+                      </p>
+                    ) : (
+                      <div className="mt-1 space-y-1.5">
+                        <p className="text-xs font-medium text-rose-600">
+                          {usernameCheck.valid === false
+                            ? usernameCheck.message || 'Invalid username format'
+                            : 'Username is already taken'}
+                        </p>
+                        {Array.isArray(usernameCheck.suggestions) &&
+                          usernameCheck.suggestions.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                                Try:
+                              </span>
+                              {usernameCheck.suggestions.slice(0, 4).map((suggestion) => (
+                                <button
+                                  key={suggestion}
+                                  type="button"
+                                  onClick={() =>
+                                    setPersonalForm((p) => ({ ...p, username: suggestion }))
+                                  }
+                                  className="rounded-full bg-[#f2eefd] px-2.5 py-0.5 text-[11px] font-semibold text-[#5f03ff] transition hover:bg-[#e5ddfb] dark:bg-[#5f03ff]/20 dark:text-[#b794ff] cursor-pointer"
+                                >
+                                  {suggestion}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                      </div>
+                    )
+                  )}
                 </div>
-              </label>
-            ))}
+              );
+            })}
           </div>
 
           <label className="block">
@@ -351,7 +447,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
               value={personalForm.bio}
               onChange={(e) => setPersonalForm((p) => ({ ...p, bio: e.target.value }))}
               placeholder="Tell people a little about yourself..."
-              className="mt-1.5 w-full rounded-[15px] border border-[#d0d5dd] bg-transparent p-4 text-[13.5px] text-black outline-none placeholder:text-[#737373] dark:border-white/15 dark:bg-[#1e1d30] dark:text-white"
+              className="mt-1.5 w-full rounded-[15px] border border-[#d0d5dd] bg-transparent p-4 text-[13.5px] text-black outline-none placeholder:text-[#737373] dark:border-white/15 dark:bg-[#111827] dark:text-white"
             />
           </label>
 
@@ -385,6 +481,10 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
                 const check = validateWithSchema(personalProfileSchema, personalForm);
                 if (!check.success) {
                   setPersonalError(check.error);
+                  return;
+                }
+                if (isUsernameUnavailable) {
+                  setPersonalError('Please choose an available username before saving.');
                   return;
                 }
                 setPersonalError('');
@@ -422,7 +522,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
                   <span className="text-[13px] font-semibold text-black dark:text-white">
                     {item.label}
                   </span>
-                  <div className="mt-1.5 flex h-[52px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#1e1d30]">
+                  <div className="mt-1.5 flex h-[52px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#111827]">
                     <KeyRound className="h-4 w-4 shrink-0 text-[#475467] dark:text-slate-400" />
                     <input
                       type={item.show ? 'text' : 'password'}
@@ -699,7 +799,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
               onClick={() => setFriendsSubModal((m) => (m === 'tags' ? null : 'tags'))}
             />
             {friendsSubModal === 'tags' && (
-              <div className="my-2 flex flex-wrap gap-2 rounded-[12px] bg-[#f7f7fa] p-3.5 dark:bg-[#1e1d30]">
+              <div className="my-2 flex flex-wrap gap-2 rounded-[12px] bg-[#f7f7fa] p-3.5 dark:bg-[#111827]">
                 {(['everyone', 'following', 'none'] as const).map((opt) => (
                   <button
                     key={opt}
@@ -726,7 +826,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
               onClick={() => setFriendsSubModal((m) => (m === 'close-friends' ? null : 'close-friends'))}
             />
             {friendsSubModal === 'close-friends' && (
-              <div className="my-2 space-y-2 rounded-[12px] bg-[#f7f7fa] p-3.5 dark:bg-[#1e1d30]">
+              <div className="my-2 space-y-2 rounded-[12px] bg-[#f7f7fa] p-3.5 dark:bg-[#111827]">
                 {followingList.length === 0 ? (
                   <p className="text-xs text-[#737373]">Follow people first to add them to Close Friends.</p>
                 ) : (
@@ -752,7 +852,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
               onClick={() => setFriendsSubModal((m) => (m === 'blocked' ? null : 'blocked'))}
             />
             {friendsSubModal === 'blocked' && (
-              <div className="my-2 space-y-2 rounded-[12px] bg-[#f7f7fa] p-3.5 text-xs text-[#737373] dark:bg-[#1e1d30] dark:text-slate-300">
+              <div className="my-2 space-y-2 rounded-[12px] bg-[#f7f7fa] p-3.5 text-xs text-[#737373] dark:bg-[#111827] dark:text-slate-300">
                 {ctrl.blockedUsersList.length === 0 ? (
                   <p>You have not blocked or restricted any accounts.</p>
                 ) : (
@@ -783,7 +883,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
             </p>
           </div>
 
-          <label className="flex h-[50px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#1e1d30]">
+          <label className="flex h-[50px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#111827]">
             <Search className="h-4 w-4 text-[#475467] dark:text-slate-400" />
             <input
               type="text"
@@ -867,9 +967,9 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
                   className="flex min-w-0 items-center gap-3.5 text-left transition hover:opacity-80 cursor-pointer"
                 >
                   <img
-                    src={acc.avatar}
+                    src={acc.avatar || defaultAvatar}
                     alt={acc.name}
-                    className="h-12 w-12 shrink-0 rounded-full object-cover"
+                    className="h-12 w-12 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                   />
                   <div className="min-w-0">
                     <p className="flex items-center gap-1.5 truncate text-[14.5px] font-bold text-black dark:text-white">
@@ -923,7 +1023,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
             </p>
           </div>
 
-          <label className="flex h-[50px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#1e1d30]">
+          <label className="flex h-[50px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#111827]">
             <Search className="h-4 w-4 text-[#475467] dark:text-slate-400" />
             <input
               type="text"
@@ -997,7 +1097,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
             </p>
           </div>
 
-          <label className="flex h-[50px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#1e1d30]">
+          <label className="flex h-[50px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#111827]">
             <Search className="h-4 w-4 text-[#475467] dark:text-slate-400" />
             <input
               type="text"
@@ -1038,7 +1138,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
               .map((topic) => (
               <div
                 key={topic.title}
-                className="flex flex-col justify-between rounded-[16px] border border-[#e5e5ea] bg-white p-6 dark:border-white/10 dark:bg-[#1e1d30]"
+                className="flex flex-col justify-between rounded-[16px] border border-[#e5e5ea] bg-white p-6 dark:border-white/10 dark:bg-[#111827]"
               >
                 <div>
                   <p className="text-[15.5px] font-bold text-black dark:text-white">
@@ -1117,7 +1217,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
                   setReportProblemOpen(false);
                   showSaved('Problem report submitted — thank you!');
                 }}
-                className="mb-4 space-y-3 rounded-[14px] border border-[#e5e5ea] bg-[#fafafa] p-4 dark:border-white/10 dark:bg-[#1e1d30]"
+                className="mb-4 space-y-3 rounded-[14px] border border-[#e5e5ea] bg-[#fafafa] p-4 dark:border-white/10 dark:bg-[#111827]"
               >
                 <textarea
                   rows={3}
@@ -1222,7 +1322,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
           </div>
 
           {aboutDocModal && (
-            <div className="rounded-[16px] border border-black/10 bg-[#fafafa] p-5 dark:border-white/10 dark:bg-[#1e1d30]">
+            <div className="rounded-[16px] border border-black/10 bg-[#fafafa] p-5 dark:border-white/10 dark:bg-[#111827]">
               <div className="flex items-center justify-between">
                 <p className="text-[15px] font-bold text-black dark:text-white">{aboutDocModal.title}</p>
                 <button
@@ -1303,7 +1403,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
           </div>
 
           {/* Proof Upload Application Form */}
-          <div className="space-y-4 rounded-[18px] border border-[#ececf1] bg-[#fafafa] p-5 dark:border-white/10 dark:bg-[#1e1d30]">
+          <div className="space-y-4 rounded-[18px] border border-[#ececf1] bg-[#fafafa] p-5 dark:border-white/10 dark:bg-[#111827]">
             <h3 className="text-[15px] font-bold text-black dark:text-white">
               Submit Identity Proof
             </h3>
@@ -1472,7 +1572,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
               onClick={() => setToolsSubPanel((p) => (p === 'activity' ? null : 'activity'))}
             />
             {toolsSubPanel === 'activity' && (
-              <div className="my-2 rounded-[14px] bg-[#f7f7fa] p-4 text-xs text-[#444] dark:bg-[#1e1d30] dark:text-slate-300">
+              <div className="my-2 rounded-[14px] bg-[#f7f7fa] p-4 text-xs text-[#444] dark:bg-[#111827] dark:text-slate-300">
                 Posts created: <span className="font-bold">{ctrl.myPosts.length}</span> · Saved items:{' '}
                 <span className="font-bold">{ctrl.savedPosts.length}</span> · Followers:{' '}
                 <span className="font-bold">{userProfile.stats.followers}</span>
@@ -1485,7 +1585,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
               onClick={() => setToolsSubPanel((p) => (p === 'saved' ? null : 'saved'))}
             />
             {toolsSubPanel === 'saved' && (
-              <div className="my-2 rounded-[14px] bg-[#f7f7fa] p-4 text-xs text-[#444] dark:bg-[#1e1d30] dark:text-slate-300">
+              <div className="my-2 rounded-[14px] bg-[#f7f7fa] p-4 text-xs text-[#444] dark:bg-[#111827] dark:text-slate-300">
                 {ctrl.savedPosts.length === 0 && ctrl.archivedPosts.length === 0
                   ? 'No saved or archived posts yet. Bookmark or archive posts from the Feed to access them here.'
                   : `You have ${ctrl.savedPosts.length} saved post(s) and ${ctrl.archivedPosts.length} archived post(s) synced with your account.`}
@@ -1510,7 +1610,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
               onClick={() => setToolsSubPanel((p) => (p === 'account-type' ? null : 'account-type'))}
             />
             {toolsSubPanel === 'account-type' && (
-              <div className="my-2 flex flex-wrap gap-2 rounded-[14px] bg-[#f7f7fa] p-4 dark:bg-[#1e1d30]">
+              <div className="my-2 flex flex-wrap gap-2 rounded-[14px] bg-[#f7f7fa] p-4 dark:bg-[#111827]">
                 {(['personal', 'creator', 'business'] as const).map((kind) => (
                   <button
                     key={kind}
@@ -1568,7 +1668,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
             </p>
           </div>
 
-          <label className="flex h-[50px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#1e1d30]">
+          <label className="flex h-[50px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#111827]">
             <Search className="h-4 w-4 text-[#475467] dark:text-slate-400" />
             <input
               type="text"

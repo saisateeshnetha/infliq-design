@@ -7,7 +7,7 @@ import EmojiPicker, { type EmojiClickData } from 'emoji-picker-react';
 import { Virtuoso } from 'react-virtuoso';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Search, Phone, Video, Paperclip, Send, Smile, Mic, Square, SquarePen, X } from 'lucide-react';
-import logoBlack from '../../assets/logo-black.svg';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import type { useMessagingController } from '../../controllers/useMessagingController';
 import { notifyComingSoon } from '../../lib/comingSoon';
 import { createMediaStreamRecorder } from '../../services/mediaService';
@@ -31,12 +31,14 @@ interface SuggestedContact {
 interface MessagesInboxViewProps {
   messaging: ReturnType<typeof useMessagingController>;
   suggestedContacts?: SuggestedContact[];
+  onOpenProfile?: (userId: string, username?: string) => void;
   onBack: () => void;
 }
 
 export function MessagesInboxView({
   messaging,
   suggestedContacts = [],
+  onOpenProfile,
   onBack,
 }: MessagesInboxViewProps) {
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -119,7 +121,7 @@ export function MessagesInboxView({
   }
 
   return (
-    <div className="mx-auto grid h-[calc(100dvh-120px)] md:h-[calc(100dvh-82px)] max-w-[1280px] grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[320px_1fr] xl:grid-cols-[360px_1fr] overflow-hidden bg-white dark:bg-[#0c0a1d]">
+    <div className="mx-auto grid h-[calc(100dvh-120px)] md:h-[calc(100dvh-82px)] max-w-[1280px] grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[320px_1fr] xl:grid-cols-[360px_1fr] overflow-hidden bg-white dark:bg-[#0b0f1a]">
       {/* Left Conversation List */}
       <aside
         className={`flex min-h-0 h-full min-w-0 flex-col overflow-hidden border-r border-black/10 p-4 dark:border-white/10 ${
@@ -131,7 +133,7 @@ export function MessagesInboxView({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 dark:bg-[#1e1d30] cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 dark:bg-[#111827] cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -145,14 +147,14 @@ export function MessagesInboxView({
             }}
             aria-label="New chat"
             title="New chat"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200 dark:bg-[#1e1d30] dark:text-slate-200 dark:hover:bg-[#2a2845] cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200 dark:bg-[#111827] dark:text-slate-200 dark:hover:bg-[#2a2845] cursor-pointer"
           >
             <SquarePen className="h-4 w-4" />
           </button>
         </div>
 
         {/* Search */}
-        <label className="mb-4 flex h-11 items-center gap-2 rounded-2xl border border-black/10 bg-[#f7f7fa] px-3.5 dark:border-white/10 dark:bg-[#1e1d30]">
+        <label className="mb-4 flex h-11 items-center gap-2 rounded-2xl border border-black/10 bg-[#f7f7fa] px-3.5 dark:border-white/10 dark:bg-[#111827]">
           <Search className="h-4 w-4 text-slate-400" />
           <input
             type="text"
@@ -210,7 +212,7 @@ export function MessagesInboxView({
                     className="flex w-full items-center gap-3 rounded-2xl p-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
                   >
                     <img
-                      src={contact.avatar || logoBlack}
+                      src={contact.avatar || defaultAvatar}
                       alt={contact.name}
                       className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                     />
@@ -244,7 +246,7 @@ export function MessagesInboxView({
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <img src={c.avatar || logoBlack} alt={c.name} className="h-11 w-11 shrink-0 rounded-full object-cover bg-[#f2eefd]" />
+                  <img src={c.avatar || defaultAvatar} alt={c.name} className="h-11 w-11 shrink-0 rounded-full object-cover bg-[#f2eefd]" />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-black dark:text-white">
                       {c.name}
@@ -286,10 +288,10 @@ export function MessagesInboxView({
                         avatar: contact.avatar,
                       })
                     }
-                    className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 py-2 text-xs font-semibold text-black shadow-xs transition hover:border-[#5f03ff] hover:text-[#5f03ff] dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 py-2 text-xs font-semibold text-black shadow-xs transition hover:border-[#5f03ff] hover:text-[#5f03ff] dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
                   >
                     <img
-                      src={contact.avatar || logoBlack}
+                      src={contact.avatar || defaultAvatar}
                       alt={contact.name}
                       className="h-5 w-5 rounded-full object-cover"
                     />
@@ -308,21 +310,30 @@ export function MessagesInboxView({
                   type="button"
                   onClick={() => messaging.setMobileThreadOpen(false)}
                   aria-label="Back to conversations"
-                  className="inline-flex lg:hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-[#1e1d30] cursor-pointer"
+                  className="inline-flex lg:hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-[#111827] cursor-pointer"
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </button>
-                <img
-                  src={messaging.activeChat.avatar || logoBlack}
-                  alt={messaging.activeChat.name}
-                  className="h-10 w-10 rounded-full object-cover bg-[#f2eefd]"
-                />
-                <div>
-                  <p className="text-sm font-bold text-black dark:text-white">
-                    {messaging.activeChat.name}
-                  </p>
-                  <p className="text-[11px] text-emerald-500">Active now</p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    messaging.activeChat &&
+                    onOpenProfile?.(messaging.activeChat.id, messaging.activeChat.name)
+                  }
+                  className="flex min-w-0 items-center gap-3 text-left cursor-pointer transition hover:opacity-85"
+                >
+                  <img
+                    src={messaging.activeChat.avatar || defaultAvatar}
+                    alt={messaging.activeChat.name}
+                    className="h-10 w-10 rounded-full object-cover bg-[#f2eefd]"
+                  />
+                  <div>
+                    <p className="text-sm font-bold text-black dark:text-white">
+                      {messaging.activeChat.name}
+                    </p>
+                    <p className="text-[11px] text-emerald-500">Active now</p>
+                  </div>
+                </button>
               </div>
 
               <div className="flex items-center gap-2">
@@ -369,7 +380,7 @@ export function MessagesInboxView({
               {messaging.activeChat.messages.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center text-center">
                   <img
-                    src={messaging.activeChat.avatar || logoBlack}
+                    src={messaging.activeChat.avatar || defaultAvatar}
                     alt={messaging.activeChat.name}
                     className="mb-3 h-14 w-14 rounded-full object-cover bg-[#f2eefd] shadow-xs"
                   />
@@ -394,7 +405,7 @@ export function MessagesInboxView({
                       >
                         {!isMe && (
                           <img
-                            src={messaging.activeChat?.avatar || logoBlack}
+                            src={messaging.activeChat?.avatar || defaultAvatar}
                             alt=""
                             className="h-7 w-7 rounded-full object-cover bg-[#f2eefd]"
                           />
@@ -530,7 +541,7 @@ export function MessagesInboxView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[400px] rounded-[24px] bg-white p-5 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]"
+            className="animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[400px] rounded-[24px] bg-white p-5 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]"
           >
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-base font-bold text-black dark:text-white">New Message</h3>
@@ -576,7 +587,7 @@ export function MessagesInboxView({
                     className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
                   >
                     <img
-                      src={contact.avatar || logoBlack}
+                      src={contact.avatar || defaultAvatar}
                       alt={contact.name}
                       className="h-9 w-9 rounded-full object-cover bg-[#f2eefd]"
                     />

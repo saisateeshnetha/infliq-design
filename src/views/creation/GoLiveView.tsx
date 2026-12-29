@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import toast from "react-hot-toast";
 import { X, Volume2, VolumeX, Heart, Video, VideoOff, RefreshCw, Share2, Circle, Square } from "lucide-react";
-import logoBlack from "../../assets/logo-black.svg";
+import defaultAvatar from "../../assets/default-avatar.svg";
 import { FIGMA_ICONS } from "../../models/MediaModel";
 import { useAppSelector } from "../../store/hooks";
 import type { useCreationController } from "../../controllers/useCreationController";
@@ -316,7 +316,7 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between px-6 py-5">
         <div className="pointer-events-auto flex items-center gap-3">
           <img
-            src={authUser?.avatar || logoBlack}
+            src={authUser?.avatar || defaultAvatar}
             alt={authUser?.name || authUser?.username || "Host"}
             className="h-10 w-10 rounded-full border border-white/25 object-cover bg-white"
           />
@@ -401,7 +401,7 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-[#110f24] px-6 text-center">
               <img
-                src={authUser?.avatar || logoBlack}
+                src={authUser?.avatar || defaultAvatar}
                 alt={authUser?.name || authUser?.username || "Host"}
                 className="h-24 w-24 rounded-full border-2 border-white/20 object-cover bg-white"
               />

@@ -8,8 +8,9 @@ import { useSwipeable } from 'react-swipeable';
 import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 import { MoreVertical, Plus, LayoutGrid, Smartphone, ChevronLeft, ChevronRight, Heart, MapPin, BarChart3, X } from 'lucide-react';
-import logoSpark from '../../assets/logo-black.svg';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import { resolveMediaUrl } from '../../lib/mediaUrl';
+import { FIGMA_ICONS } from '../../models/MediaModel';
 import { editCaptionSchema, validateWithSchema } from '../../schemas/validationSchemas';
 import {
   useDeleteFeedPostMutation,
@@ -27,6 +28,7 @@ import { removePostById } from '../../store/slices/feedSlice';
 import type { FeedPost, StoryItem } from '../../types';
 import { EngagementBar } from '../components/EngagementBar';
 import { EmptyState } from '../components/common';
+import { FigmaIcon } from '../components/FigmaIcon';
 import { VerifiedBadge } from '../components/VerifiedBadge';
 
 function PostMediaGrid({
@@ -144,7 +146,7 @@ function PostMediaGrid({
             goPrevSlide();
           }}
           aria-label="Previous image"
-          className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black shadow-md opacity-0 transition group-hover:opacity-100 hover:scale-105 hover:bg-white dark:bg-[#1e1d30]/90 dark:text-white cursor-pointer"
+          className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black shadow-md opacity-0 transition group-hover:opacity-100 hover:scale-105 hover:bg-white dark:bg-[#111827]/90 dark:text-white cursor-pointer"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
@@ -158,7 +160,7 @@ function PostMediaGrid({
             goNextSlide();
           }}
           aria-label="Next image"
-          className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black shadow-md opacity-0 transition group-hover:opacity-100 hover:scale-105 hover:bg-white dark:bg-[#1e1d30]/90 dark:text-white cursor-pointer"
+          className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black shadow-md opacity-0 transition group-hover:opacity-100 hover:scale-105 hover:bg-white dark:bg-[#111827]/90 dark:text-white cursor-pointer"
         >
           <ChevronRight className="h-5 w-5" />
         </button>
@@ -299,7 +301,7 @@ function PostCard({
   const displayedCaption = localCaption ?? post.caption;
 
   return (
-    <article className="overflow-hidden rounded-[25px] border border-[#e8e8ee] bg-white p-4 sm:p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:border-white/10 dark:bg-[#1e1d30]">
+    <article className="overflow-hidden rounded-[25px] border border-[#e8e8ee] bg-white p-4 sm:p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:border-white/10 dark:bg-[#111827]">
       {/* Author Row */}
       <div className="mb-3.5 flex items-center justify-between">
         <button
@@ -308,10 +310,10 @@ function PostCard({
           className="flex items-center gap-3 text-left cursor-pointer hover:opacity-80"
         >
           <img
-            src={post.avatar || logoSpark}
+            src={post.avatar || defaultAvatar}
             alt={post.author}
             onError={(e) => {
-              e.currentTarget.src = logoSpark;
+              e.currentTarget.src = defaultAvatar;
             }}
             className="h-11 w-11 rounded-full object-cover bg-[#f2eefd] p-0.5 dark:bg-[#16132b]"
           />
@@ -345,7 +347,7 @@ function PostCard({
             {savedPost && <span>Saved</span>}
           </button>
           {menuOpen && (
-            <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-10 z-20 w-44 rounded-[14px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#1e1d30]">
+            <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-10 z-20 w-44 rounded-[14px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#111827]">
               <button
                 type="button"
                 onClick={() => {
@@ -492,7 +494,11 @@ function PostCard({
         />
         {doubleTapHeart && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <Heart className="h-20 w-20 fill-[#5f03ff] text-white drop-shadow-[0_8px_24px_rgba(95,3,255,0.6)] animate-[infliq-pop-in_0.22s_ease-out]" />
+            <FigmaIcon
+              src={FIGMA_ICONS.fingerLoveActive}
+              mode="mask"
+              className="h-20 w-16 text-[#ff049f] drop-shadow-[0_8px_24px_rgba(255,4,159,0.55)] animate-[infliq-pop-in_0.22s_ease-out]"
+            />
           </div>
         )}
       </div>
@@ -597,7 +603,7 @@ function PostCard({
                 <div className="flex items-start justify-between gap-2 text-xs">
                   <div className="flex items-start gap-2.5">
                     <img
-                      src={c.avatar || logoSpark}
+                      src={c.avatar || defaultAvatar}
                       alt={c.author}
                       className="h-6 w-6 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                     />
@@ -652,7 +658,7 @@ function PostCard({
                         <div key={r.id} className="flex items-start justify-between gap-2 text-xs">
                           <div className="flex items-start gap-2">
                             <img
-                              src={r.avatar || logoSpark}
+                              src={r.avatar || defaultAvatar}
                               alt={r.author}
                               className="h-5 w-5 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                             />
@@ -710,7 +716,7 @@ function PostCard({
               const optimisticItem = {
                 id: `ic-${Date.now()}`,
                 author: authUser?.name || authUser?.username || 'You',
-                avatar: authUser?.avatar || logoSpark,
+                avatar: authUser?.avatar || defaultAvatar,
                 time: 'Just now',
                 text,
                 likes: 0,
@@ -763,7 +769,7 @@ function PostCard({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-[infliq-pop-in_0.18s_ease-out] w-full max-w-[420px] rounded-[28px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]"
+            className="animate-[infliq-pop-in_0.18s_ease-out] w-full max-w-[420px] rounded-[28px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]"
           >
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -885,7 +891,7 @@ export function FeedView({
         <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
           Feed layout
         </span>
-        <div className="inline-flex rounded-full border border-black/10 bg-white p-0.5 dark:border-white/10 dark:bg-[#1e1d30]">
+        <div className="inline-flex rounded-full border border-black/10 bg-white p-0.5 dark:border-white/10 dark:bg-[#111827]">
           <button
             type="button"
             onClick={() => onChangeMobileFeedMode('cards')}
@@ -922,7 +928,7 @@ export function FeedView({
             <button
               type="button"
               onClick={onOpenCreateStory}
-              className="flex h-[128px] w-[99px] flex-col items-center justify-center gap-2 rounded-[25px] bg-white p-2 shadow-[0px_4px_10px_rgba(0,0,0,0.12)] transition hover:ring-2 hover:ring-[#5f03ff]/40 dark:bg-[#1e1d30] cursor-pointer"
+              className="flex h-[128px] w-[99px] flex-col items-center justify-center gap-2 rounded-[25px] bg-white p-2 shadow-[0px_4px_10px_rgba(0,0,0,0.12)] transition hover:ring-2 hover:ring-[#5f03ff]/40 dark:bg-[#111827] cursor-pointer"
             >
               <div className="relative">
                 {authUser?.avatar ? (
@@ -936,7 +942,7 @@ export function FeedView({
                     {(authUser?.name || authUser?.username || 'U').slice(0, 1).toUpperCase()}
                   </div>
                 )}
-                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-white bg-[#5f03ff] text-white dark:border-[#1e1d30]">
+                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-white bg-[#5f03ff] text-white dark:border-[#111827]">
                   <Plus className="h-3.5 w-3.5" />
                 </span>
               </div>
@@ -980,7 +986,7 @@ export function FeedView({
                         }
                   }
                 >
-                  <div className="relative h-full w-full overflow-hidden rounded-[22px] bg-gradient-to-br from-[#5f03ff]/20 via-[#3b82f6]/15 to-[#1e1d30]">
+                  <div className="relative h-full w-full overflow-hidden rounded-[22px] bg-gradient-to-br from-[#5f03ff]/20 via-[#3b82f6]/15 to-[#111827]">
                     {story.image && (
                       <img
                         src={story.image}
@@ -989,7 +995,7 @@ export function FeedView({
                       />
                     )}
                     <img
-                      src={story.avatar || logoSpark}
+                      src={story.avatar || defaultAvatar}
                       alt=""
                       className="absolute top-2 left-2 h-[32px] w-[32px] rounded-full border-2 border-white object-cover bg-white"
                     />
@@ -1011,7 +1017,7 @@ export function FeedView({
           type="button"
           onClick={scrollStoriesPrev}
           aria-label="Scroll stories left"
-          className="hidden md:flex absolute top-1/2 -left-2 z-10 -translate-y-1/2 h-[34px] w-[34px] items-center justify-center rounded-full border border-black/10 bg-white shadow-md opacity-0 transition group-hover:opacity-100 hover:scale-105 dark:border-white/15 dark:bg-[#1e1d30] cursor-pointer"
+          className="hidden md:flex absolute top-1/2 -left-2 z-10 -translate-y-1/2 h-[34px] w-[34px] items-center justify-center rounded-full border border-black/10 bg-white shadow-md opacity-0 transition group-hover:opacity-100 hover:scale-105 dark:border-white/15 dark:bg-[#111827] cursor-pointer"
         >
           <ChevronLeft className="h-4 w-4 text-black/70 dark:text-white" />
         </button>
@@ -1020,7 +1026,7 @@ export function FeedView({
           type="button"
           onClick={scrollStoriesNext}
           aria-label="Scroll stories right"
-          className="hidden md:flex absolute top-1/2 -right-2 z-10 -translate-y-1/2 h-[34px] w-[34px] items-center justify-center rounded-full border border-black/10 bg-white shadow-md opacity-0 transition group-hover:opacity-100 hover:scale-105 dark:border-white/15 dark:bg-[#1e1d30] cursor-pointer"
+          className="hidden md:flex absolute top-1/2 -right-2 z-10 -translate-y-1/2 h-[34px] w-[34px] items-center justify-center rounded-full border border-black/10 bg-white shadow-md opacity-0 transition group-hover:opacity-100 hover:scale-105 dark:border-white/15 dark:bg-[#111827] cursor-pointer"
         >
           <ChevronRight className="h-4 w-4 text-black/70 dark:text-white" />
         </button>
@@ -1028,7 +1034,7 @@ export function FeedView({
 
       {/* Mobile Full-Bleed Option 2 Variant */}
       {mobileFeedMode === 'carousel' && post1 && (
-        <div className="mb-6 block md:hidden overflow-hidden rounded-3xl border border-black/10 bg-white shadow-sm dark:border-white/10 dark:bg-[#1e1d30]">
+        <div className="mb-6 block md:hidden overflow-hidden rounded-3xl border border-black/10 bg-white shadow-sm dark:border-white/10 dark:bg-[#111827]">
           <div className="flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2.5">
               <img

@@ -17,6 +17,7 @@ export const ROUTES: Record<string, RouteId> = {
   MESSAGES: 'messages',
   NOTIFICATIONS: 'notifications',
   PROFILE: 'profile',
+  POPULAR_PROFILES: 'popular-profiles',
   SETTINGS: 'settings',
   GO_LIVE: 'go-live',
   CREATE_STUDIO: 'create-studio',

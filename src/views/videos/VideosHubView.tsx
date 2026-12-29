@@ -28,16 +28,21 @@ function VisionTabIcon() {
 
 interface VideosHubViewProps {
   videos: ReturnType<typeof useVideosController>;
+  onOpenProfile?: (userId: string, username?: string) => void;
 }
 
-export function VideosHubView({ videos }: VideosHubViewProps) {
+export function VideosHubView({ videos, onOpenProfile }: VideosHubViewProps) {
   const isShorts = videos.mode === 'shorts';
 
   return (
-    <div className="w-full px-3 py-2 sm:px-6">
+    <div className="w-full px-3 py-4 sm:px-5">
       {/* Sub-header tabs: Shorts | Vision */}
-      <div className="mb-4 flex items-center justify-between border-b border-black/10 dark:border-white/10">
-        <div className="flex w-full max-w-[540px] items-center justify-around sm:justify-start sm:gap-24 mx-auto md:mx-0 md:pl-14">
+      <div
+        className={`mb-4 flex items-center justify-between border-b border-black/10 dark:border-white/10 ${
+          isShorts ? 'mx-auto max-w-[776px]' : ''
+        }`}
+      >
+        <div className="flex w-full max-w-[540px] items-center justify-around sm:justify-start sm:gap-24 mx-auto md:mx-0">
           <button
             type="button"
             onClick={() => {
@@ -82,11 +87,15 @@ export function VideosHubView({ videos }: VideosHubViewProps) {
       </div>
 
       {isShorts ? (
-        <ShortsView videos={videos} />
+        <ShortsView videos={videos} onOpenProfile={onOpenProfile} />
       ) : videos.watchingVideo ? (
-        <VisionWatchView key={videos.watchingVideo.id} videos={videos} />
+        <VisionWatchView
+          key={videos.watchingVideo.id}
+          videos={videos}
+          onOpenProfile={onOpenProfile}
+        />
       ) : (
-        <VisionBrowseView videos={videos} />
+        <VisionBrowseView videos={videos} onOpenProfile={onOpenProfile} />
       )}
     </div>
   );

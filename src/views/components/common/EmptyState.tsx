@@ -27,7 +27,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className={`flex flex-col items-center justify-center rounded-[24px] border border-dashed border-black/10 bg-white px-6 py-12 text-center dark:border-white/10 dark:bg-[#1e1d30] ${className}`}
+      className={`flex flex-col items-center justify-center rounded-[24px] border border-dashed border-black/10 bg-white px-6 py-12 text-center dark:border-white/10 dark:bg-[#111827] ${className}`}
     >
       <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/20 dark:text-[#b794ff]">
         {icon ?? <SearchX className="h-5 w-5" />}

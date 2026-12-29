@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, MoreVertical } from 'lucide-react';
 import toast from 'react-hot-toast';
-import logoSpark from '../../assets/logo-black.svg';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import type { useVideosController } from '../../controllers/useVideosController';
 import { scoreInterestCategories } from '../../services/aiRecommendationService';
 import { useAuxSessionStore } from '../../store/zustandSessionStore';
@@ -14,9 +14,10 @@ import { VerifiedBadge } from '../components/VerifiedBadge';
 
 interface VisionBrowseViewProps {
   videos: ReturnType<typeof useVideosController>;
+  onOpenProfile?: (userId: string, username?: string) => void;
 }
 
-export function VisionBrowseView({ videos }: VisionBrowseViewProps) {
+export function VisionBrowseView({ videos, onOpenProfile }: VisionBrowseViewProps) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const setAiRecommendation = useAuxSessionStore((s) => s.setAiRecommendation);
 
@@ -51,7 +52,7 @@ export function VisionBrowseView({ videos }: VisionBrowseViewProps) {
               className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition cursor-pointer ${
                 active
                   ? 'bg-[#f2eefd] font-semibold text-[#5f03ff] dark:bg-white dark:text-[#5f03ff]'
-                  : 'bg-[#f2f2f4] text-[#333333] hover:bg-black/10 dark:bg-[#1e1d30] dark:text-slate-200 dark:hover:bg-white/10'
+                  : 'bg-[#f2f2f4] text-[#333333] hover:bg-black/10 dark:bg-[#111827] dark:text-slate-200 dark:hover:bg-white/10'
               }`}
             >
               {active && <Check className="h-3.5 w-3.5" />}
@@ -109,19 +110,36 @@ export function VisionBrowseView({ videos }: VisionBrowseViewProps) {
 
             <div className="mt-3 flex items-start justify-between gap-2.5">
               <div className="flex items-start gap-3">
-                <img
-                  src={v.avatar || logoSpark}
-                  alt={v.creator}
-                  className="mt-0.5 h-9 w-9 shrink-0 rounded-full object-cover bg-[#f2eefd] p-0.5 dark:bg-[#16132b]"
-                />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenProfile?.(v.creatorId || v.creator, v.creator);
+                  }}
+                  aria-label={`View ${v.creator} profile`}
+                  className="mt-0.5 shrink-0 rounded-full cursor-pointer transition hover:opacity-80"
+                >
+                  <img
+                    src={v.avatar || defaultAvatar}
+                    alt={v.creator}
+                    className="h-9 w-9 rounded-full object-cover bg-[#f2eefd] p-0.5 dark:bg-[#16132b]"
+                  />
+                </button>
                 <div>
                   <h3 className="line-clamp-2 text-[14.5px] font-bold leading-snug text-black transition group-hover:text-[#5f03ff] dark:text-white dark:group-hover:text-[#b794ff]">
                     {v.title}
                   </h3>
-                  <p className="mt-1 flex items-center gap-1 text-[12px] text-[#737373] dark:text-slate-400">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenProfile?.(v.creatorId || v.creator, v.creator);
+                    }}
+                    className="mt-1 flex items-center gap-1 text-[12px] text-[#737373] transition hover:text-[#5f03ff] dark:text-slate-400 dark:hover:text-[#b794ff] cursor-pointer"
+                  >
                     <span>{v.creator}</span>
                     {v.verified && <VerifiedBadge size={13} />}
-                  </p>
+                  </button>
                   <p className="text-[12px] text-[#8e8e93]">
                     {v.views} · {v.age}
                   </p>
@@ -137,7 +155,7 @@ export function VisionBrowseView({ videos }: VisionBrowseViewProps) {
                   <MoreVertical className="h-4 w-4" />
                 </button>
                 {openMenuId === v.id && (
-                  <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-8 z-20 w-44 rounded-[12px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#1e1d30]">
+                  <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-8 z-20 w-44 rounded-[12px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#111827]">
                     <button
                       type="button"
                       onClick={() => {

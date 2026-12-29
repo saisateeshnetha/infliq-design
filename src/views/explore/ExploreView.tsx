@@ -23,7 +23,7 @@ function TabIcon({ id, active }: { id: ExploreTabId; active: boolean }) {
     return (
       <span
         className={`inline-flex h-[16px] w-[16px] items-center justify-center rounded-full border ${
-          active ? 'border-[#5f03ff] bg-[#f2eefd]' : 'border-[#a6a6a6]/60 bg-white dark:bg-[#1e1d30]'
+          active ? 'border-[#5f03ff] bg-[#f2eefd]' : 'border-[#a6a6a6]/60 bg-white dark:bg-[#111827]'
         }`}
       >
         <span
@@ -101,17 +101,27 @@ export function ExploreView({
         <div className="relative h-[72vh] min-h-[580px] w-full overflow-hidden rounded-[26px] border border-black/10 bg-[#e6eef3] shadow-sm dark:border-white/10 dark:bg-[#141c2f]">
           <ExploreGoogleMap
             zoomLevel={zoom}
-            markers={globalPulsePins.map((pin, idx) => ({
-              id: pin.id,
-              title: pin.title,
-              lat: 1.43 + idx * 0.004,
-              lng: 103.77 + idx * 0.006,
-              onClick: () => onSelectEvent(pin),
-            }))}
+            markers={
+              activeTab === 'verified'
+                ? verifiedPins.map((pin, idx) => ({
+                    id: pin.id,
+                    title: pin.author,
+                    lat: 1.43 + idx * 0.004,
+                    lng: 103.77 + idx * 0.006,
+                    onClick: () => onSelectVerifiedPin(pin),
+                  }))
+                : globalPulsePins.map((pin, idx) => ({
+                    id: pin.id,
+                    title: pin.title,
+                    lat: 1.43 + idx * 0.004,
+                    lng: 103.77 + idx * 0.006,
+                    onClick: () => onSelectEvent(pin),
+                  }))
+            }
           />
 
           {/* Top-right Date Chip */}
-          <div className="absolute top-4 right-4 z-10 inline-flex items-center gap-2 rounded-[10px] border border-black/15 bg-white/95 px-3.5 py-2 text-[13px] font-semibold text-black shadow-sm dark:border-white/15 dark:bg-[#1e1d30]/95 dark:text-white">
+          <div className="absolute top-4 right-4 z-10 inline-flex items-center gap-2 rounded-[10px] border border-black/15 bg-white/95 px-3.5 py-2 text-[13px] font-semibold text-black shadow-sm dark:border-white/15 dark:bg-[#111827]/95 dark:text-white">
             <span>Today</span>
             <Calendar className="h-4 w-4 text-black dark:text-slate-200" />
           </div>
@@ -140,7 +150,7 @@ export function ExploreView({
                     </>
                   )}
                     <div
-                      className={`relative overflow-hidden rounded-[16px] border-[3px] border-white bg-gradient-to-br from-[#5f03ff]/20 to-[#1e1d30] shadow-xl dark:border-[#1e1d30] ${
+                      className={`relative overflow-hidden rounded-[16px] border-[3px] border-white bg-gradient-to-br from-[#5f03ff]/20 to-[#111827] shadow-xl dark:border-[#111827] ${
                         pin.id === 'gp-6' ? 'h-[92px] w-[132px]' : 'h-[112px] w-[90px] sm:h-[124px] sm:w-[98px]'
                       }`}
                       style={{ transform: `rotate(${pin.rotate || '0deg'})` }}
@@ -199,7 +209,7 @@ export function ExploreView({
                 style={{ left: pin.x, top: pin.y }}
                 className="group absolute -translate-x-1/2 -translate-y-1/2 transition hover:z-30 hover:scale-105 cursor-pointer"
               >
-                <div className="relative h-[126px] w-[90px] sm:h-[144px] sm:w-[102px] overflow-hidden rounded-[22px] border-[3px] border-white bg-gradient-to-br from-[#5f03ff]/25 to-[#16132b] shadow-xl dark:border-[#1e1d30]">
+                <div className="relative h-[126px] w-[90px] sm:h-[144px] sm:w-[102px] overflow-hidden rounded-[22px] border-[3px] border-white bg-gradient-to-br from-[#5f03ff]/25 to-[#16132b] shadow-xl dark:border-[#111827]">
                   {pin.image ? (
                     <img src={pin.image} alt={pin.author} className="h-full w-full object-cover" />
                   ) : (
@@ -222,7 +232,7 @@ export function ExploreView({
             ))}
 
           {/* Bottom-right Zoom Controls */}
-          <div className="absolute right-4 bottom-4 z-10 flex flex-col overflow-hidden rounded-[12px] border border-black/10 bg-white shadow-md dark:border-white/15 dark:bg-[#1e1d30]">
+          <div className="absolute right-4 bottom-4 z-10 flex flex-col overflow-hidden rounded-[12px] border border-black/10 bg-white shadow-md dark:border-white/15 dark:bg-[#111827]">
             <button
               type="button"
               onClick={() => setZoom(1)}
@@ -350,7 +360,7 @@ export function ExploreView({
                     className={`shrink-0 rounded-full px-4 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
                       active
                         ? 'bg-black text-white dark:bg-[#5f03ff]'
-                        : 'bg-[#f2f2f4] text-[#4a4a4a] hover:bg-black/10 dark:bg-[#1e1d30] dark:text-slate-300'
+                        : 'bg-[#f2f2f4] text-[#4a4a4a] hover:bg-black/10 dark:bg-[#111827] dark:text-slate-300'
                     }`}
                   >
                     {chip}
@@ -359,8 +369,13 @@ export function ExploreView({
               })}
             </div>
 
-            <div className="divide-y divide-black/5 rounded-[20px] border border-[#e8e8ee] bg-white dark:divide-white/10 dark:border-white/10 dark:bg-[#1e1d30]">
-              {filteredHashtags.map((item) => (
+            <div className="divide-y divide-black/5 rounded-[20px] border border-[#e8e8ee] bg-white dark:divide-white/10 dark:border-white/10 dark:bg-[#111827]">
+              {filteredHashtags.length === 0 ? (
+                <p className="px-5 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                  No trending hashtags in this category yet.
+                </p>
+              ) : (
+              filteredHashtags.map((item) => (
                 <div
                   key={item.rank}
                   className="flex items-center justify-between px-5 py-3.5"
@@ -370,7 +385,10 @@ export function ExploreView({
                       {item.rank}
                     </span>
                     <span
-                      className={`inline-flex h-[42px] w-[42px] items-center justify-center rounded-[12px] text-[18px] font-bold text-white ${item.color}`}
+                      style={item.color.startsWith('#') ? { backgroundColor: item.color } : undefined}
+                      className={`inline-flex h-[42px] w-[42px] items-center justify-center rounded-[12px] text-[18px] font-bold text-white ${
+                        item.color.startsWith('#') ? '' : item.color
+                      }`}
                     >
                       #
                     </span>
@@ -395,7 +413,8 @@ export function ExploreView({
                     <span className="h-2 w-2 rounded-full bg-black/10 dark:bg-white/20" />
                   </div>
                 </div>
-              ))}
+              ))
+              )}
             </div>
           </div>
         </div>

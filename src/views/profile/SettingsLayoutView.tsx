@@ -81,9 +81,9 @@ export function SettingsLayoutView({
   const { t } = useAppTranslation();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   return (
-    <div className="min-h-screen bg-white text-black transition-colors dark:bg-[#0c0a1d] dark:text-slate-100">
+    <div className="min-h-screen bg-white text-black transition-colors dark:bg-[#0b0f1a] dark:text-slate-100">
       {/* Top Bar matching Settings Figma screens */}
-      <header className="sticky top-0 z-30 flex h-[78px] items-center justify-between bg-white/95 px-6 backdrop-blur dark:bg-[#0c0a1d]/95">
+      <header className="sticky top-0 z-30 flex h-[78px] items-center justify-between bg-white/95 px-6 backdrop-blur dark:bg-[#0b0f1a]/95">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -95,7 +95,7 @@ export function SettingsLayoutView({
               }
             }}
             aria-label="Back"
-            className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-full bg-[#efefef] dark:bg-[#1e1d30] cursor-pointer"
+            className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-full bg-[#efefef] dark:bg-[#111827] cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -111,7 +111,7 @@ export function SettingsLayoutView({
             type="button"
             onClick={onBackToApp}
             aria-label="Back to app notifications"
-            className="relative inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[#efefef] text-black dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+            className="relative inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[#efefef] text-black dark:bg-[#111827] dark:text-white cursor-pointer"
           >
             <FigmaIcon src={FIGMA_ICONS.notifBell} mode="mask" className="h-[20px] w-[18px]" />
             <span className="absolute top-[9px] right-[10px] h-2 w-2 rounded-full bg-[#ff049f]" />
@@ -176,7 +176,7 @@ export function SettingsLayoutView({
                             className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${
                               active
                                 ? 'bg-[#f2eefd] dark:bg-[#5f03ff]/20'
-                                : 'bg-[#f1f1f4] text-[#555555] dark:bg-[#1e1d30] dark:text-slate-300'
+                                : 'bg-[#f1f1f4] text-[#555555] dark:bg-[#111827] dark:text-slate-300'
                             }`}
                           >
                             <SettingIcon name={item.icon} active={active} />

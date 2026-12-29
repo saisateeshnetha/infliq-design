@@ -68,7 +68,7 @@ export function BuzzView({ buzzItems }: BuzzViewProps) {
             className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
               activeCategory === cat || (effectiveCategory === 'All' && cat === 'All')
                 ? 'bg-[#5f03ff] text-white'
-                : 'bg-[#f2f2f4] text-slate-700 hover:bg-black/10 dark:bg-[#1e1d30] dark:text-slate-300 dark:hover:bg-[#2a2845]'
+                : 'bg-[#f2f2f4] text-slate-700 hover:bg-black/10 dark:bg-[#111827] dark:text-slate-300 dark:hover:bg-[#2a2845]'
             }`}
           >
             {cat}

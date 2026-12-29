@@ -41,14 +41,15 @@ const videosSlice = createSlice({
     setVideosMode(state, action: PayloadAction<'shorts' | 'vision'>) {
       state.mode = action.payload;
     },
-    nextShort(state) {
-      if (state.shorts.length === 0) return;
-      state.currentShortIndex = (state.currentShortIndex + 1) % state.shorts.length;
+    nextShort(state, action: PayloadAction<number | undefined>) {
+      const total = action.payload ?? state.shorts.length;
+      if (total <= 0) return;
+      state.currentShortIndex = (state.currentShortIndex + 1) % total;
     },
-    prevShort(state) {
-      if (state.shorts.length === 0) return;
-      state.currentShortIndex =
-        (state.currentShortIndex - 1 + state.shorts.length) % state.shorts.length;
+    prevShort(state, action: PayloadAction<number | undefined>) {
+      const total = action.payload ?? state.shorts.length;
+      if (total <= 0) return;
+      state.currentShortIndex = (state.currentShortIndex - 1 + total) % total;
     },
     toggleLikeShort(state, action: PayloadAction<string>) {
       state.shorts = state.shorts.map((s) =>

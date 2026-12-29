@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { MoreVertical, Orbit, Plus, X } from 'lucide-react';
-import logoSpark from '../../assets/logo-black.svg';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import { resolveMediaUrl } from '../../lib/mediaUrl';
 import { useGetCommunityMembersQuery } from '../../services/infliqApi';
 import type { useCommunityController } from '../../controllers/useCommunityController';
@@ -57,7 +57,7 @@ export function CommunityHomeView({
       {community.featured.map((group) => (
         <article
           key={group.id}
-          className="overflow-hidden rounded-[25px] border border-[#e8e8ee] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:border-white/10 dark:bg-[#1e1d30]"
+          className="overflow-hidden rounded-[25px] border border-[#e8e8ee] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:border-white/10 dark:bg-[#111827]"
         >
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -80,16 +80,39 @@ export function CommunityHomeView({
                 <MoreVertical className="h-4 w-4" />
               </button>
               {openMenuId === group.id && (
-                <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-10 z-20 w-40 rounded-[14px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#1e1d30]">
+                <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-10 z-20 w-44 rounded-[14px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#111827]">
                   <button
                     type="button"
                     onClick={() => {
                       community.toggleJoinFeatured(group.id);
                       setOpenMenuId(null);
                     }}
-                    className="w-full rounded-lg px-3 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
                   >
                     {group.joined ? 'Leave group' : 'Join group'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMembersTarget({ id: group.id, name: group.name });
+                      setOpenMenuId(null);
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    View members
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(
+                        `${window.location.origin}/community?group=${encodeURIComponent(group.id)}`
+                      );
+                      toast.success('Community link copied');
+                      setOpenMenuId(null);
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    Copy link
                   </button>
                 </div>
               )}
@@ -127,9 +150,9 @@ export function CommunityHomeView({
                     className="rounded-full transition hover:scale-110 hover:z-10 cursor-pointer"
                   >
                     <img
-                      src={m}
+                      src={m || defaultAvatar}
                       alt={matched?.name || ''}
-                      className="h-9 w-9 rounded-full border-2 border-white object-cover dark:border-[#1e1d30]"
+                      className="h-9 w-9 rounded-full border-2 border-white object-cover bg-[#f2eefd] dark:border-[#111827]"
                     />
                   </button>
                 );
@@ -138,7 +161,7 @@ export function CommunityHomeView({
                 type="button"
                 onClick={() => setMembersTarget({ id: group.id, name: group.name })}
                 aria-label={`View members of ${group.name}`}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#eef0ff] text-[11px] font-bold text-[#5f03ff] transition hover:scale-110 dark:border-[#1e1d30] dark:bg-[#5f03ff]/30 dark:text-[#b794ff] cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#eef0ff] text-[11px] font-bold text-[#5f03ff] transition hover:scale-110 dark:border-[#111827] dark:bg-[#5f03ff]/30 dark:text-[#b794ff] cursor-pointer"
               >
                 {group.extraCount}
               </button>
@@ -176,7 +199,7 @@ export function CommunityHomeView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[440px] rounded-[24px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]"
+            className="animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[440px] rounded-[24px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]"
           >
             <div className="mb-4 flex items-center justify-between border-b border-black/10 pb-3 dark:border-white/10">
               <h3 className="text-base font-bold text-black dark:text-white">Create Community</h3>
@@ -276,7 +299,7 @@ export function CommunityHomeView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[420px] rounded-[24px] bg-white p-5 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]"
+            className="animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[420px] rounded-[24px] bg-white p-5 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]"
           >
             <div className="mb-4 flex items-center justify-between border-b border-black/10 pb-3 dark:border-white/10">
               <h3 className="text-base font-bold text-black dark:text-white">
@@ -313,7 +336,7 @@ export function CommunityHomeView({
                       className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
                     >
                       <img
-                        src={avatar || logoSpark}
+                        src={avatar || defaultAvatar}
                         alt={name}
                         className="h-10 w-10 rounded-full object-cover bg-[#f2eefd]"
                       />

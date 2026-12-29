@@ -2,9 +2,9 @@
  * @module views/components/AppShellView.tsx
  * Shared application shell and layout component (AppShellView).
  */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { MessageCircle } from 'lucide-react';
-import logoBlack from '../../assets/logo-black.svg';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import { useAppTranslation } from '../../lib/i18n';
 import { PRIMARY_NAV_ITEMS, MOBILE_TAB_ITEMS, ROUTES } from '../../models/NavigationModel';
 import { FIGMA_ICONS } from '../../models/MediaModel';
@@ -96,8 +96,9 @@ export function AppShellView({
 }: AppShellViewProps) {
   const authUser = useAppSelector((s) => s.auth.user);
   const { t } = useAppTranslation();
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   return (
-    <div className="min-h-screen bg-white text-black transition-colors dark:bg-[#0c0a1d] dark:text-slate-100">
+    <div className="min-h-screen bg-white text-black transition-colors dark:bg-[#0b0f1a] dark:text-[#f8fafc]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[#5f03ff] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
@@ -105,10 +106,10 @@ export function AppShellView({
         Skip to main content
       </a>
       {/* Subtle Figma top ambient gradient wash */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-0 h-[160px] bg-gradient-to-b from-[#f2f2f2]/85 via-white/30 to-transparent dark:from-[#0c0a1d] dark:via-transparent" />
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-0 h-[160px] bg-gradient-to-b from-[#f2f2f2]/85 via-white/30 to-transparent dark:from-[#0b0f1a] dark:via-transparent" />
 
       {/* ================= DESKTOP & TABLET TOP HEADER ================= */}
-      <header className="sticky top-0 z-40 hidden md:flex h-[82px] items-center justify-between gap-4 bg-white/85 px-6 backdrop-blur-md dark:bg-[#0c0a1d]/90">
+      <header className="sticky top-0 z-40 hidden md:flex h-[82px] items-center justify-between gap-4 bg-white/85 px-6 backdrop-blur-md dark:bg-[#0b0f1a]/90">
         <div className="flex items-center gap-6">
           <button
             type="button"
@@ -123,7 +124,7 @@ export function AppShellView({
               type="button"
               onClick={onVisionBack}
               aria-label="Back to Vision browse"
-              className="ml-8 inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-[#f7f7f8] text-black transition hover:bg-black/5 dark:border-white/15 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+              className="ml-8 inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-[#f7f7f8] text-black transition hover:bg-black/5 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
             >
               <FigmaIcon src={FIGMA_ICONS.visionChevronBack} mode="mask" className="h-4 w-4" />
             </button>
@@ -201,7 +202,7 @@ export function AppShellView({
             type="button"
             onClick={onToggleNotifPopover}
             aria-label="Notifications"
-            className="relative inline-flex h-[43px] w-[43px] items-center justify-center rounded-full bg-[#efefef] text-black transition hover:bg-[#e4e4e7] dark:bg-[#1e1d30] dark:text-slate-100 dark:hover:bg-[#292740] cursor-pointer"
+            className="relative inline-flex h-[43px] w-[43px] items-center justify-center rounded-full bg-[#efefef] text-black transition hover:bg-[#e4e4e7] dark:bg-[#111827] dark:text-slate-100 dark:hover:bg-[#292740] cursor-pointer"
           >
             <FigmaIcon src={FIGMA_ICONS.notifBell} mode="mask" className="h-[20px] w-[18px]" />
             {(unreadNotificationsCount ?? notifications.length) > 0 && (
@@ -220,7 +221,7 @@ export function AppShellView({
             className="h-[43px] w-[43px] overflow-hidden rounded-full bg-[#f2eefd] ring-2 ring-transparent transition hover:ring-[#5f03ff] cursor-pointer"
           >
             <img
-              src={authUser?.avatar || logoBlack}
+              src={authUser?.avatar || defaultAvatar}
               alt={authUser?.name || authUser?.username || 'Account'}
               className="h-full w-full object-cover"
             />
@@ -252,37 +253,81 @@ export function AppShellView({
       </header>
 
       {/* ================= MOBILE TOP HEADER ================= */}
-      <header className="sticky top-0 z-40 flex md:hidden h-14 items-center justify-between border-b border-black/5 bg-white/95 px-4 backdrop-blur dark:border-white/10 dark:bg-[#0c0a1d]/95">
-        <button
-          type="button"
-          onClick={() => onNavigate(ROUTES.MESSAGES)}
-          aria-label="Messages"
-          className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#efefef] text-black dark:bg-[#1e1d30] dark:text-slate-100 cursor-pointer"
-        >
-          <MessageCircle className="h-4 w-4" />
-          <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#ff049f]" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate(ROUTES.FEED)}
-          className="text-lg font-extrabold tracking-tight text-black dark:text-white cursor-pointer"
-        >
-          INFLIQ
-        </button>
-
-        <div className="flex items-center gap-1.5">
-          <ThemeToggle isDark={isDark} onToggle={onToggleTheme} compact />
+      <header className="sticky top-0 z-40 md:hidden border-b border-black/5 bg-white/95 backdrop-blur dark:border-white/10 dark:bg-[#0b0f1a]/95">
+        <div className="flex h-14 items-center justify-between px-4">
           <button
             type="button"
-            onClick={() => onNavigate(ROUTES.NOTIFICATIONS)}
-            aria-label="Notifications"
-            className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#efefef] text-black dark:bg-[#1e1d30] dark:text-slate-100 cursor-pointer"
+            onClick={() => onNavigate(ROUTES.MESSAGES)}
+            aria-label="Messages"
+            className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#efefef] text-black dark:bg-[#111827] dark:text-slate-100 cursor-pointer"
           >
-            <FigmaIcon src={FIGMA_ICONS.notifBell} mode="mask" className="h-4 w-4" />
+            <MessageCircle className="h-4 w-4" />
             <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#ff049f]" />
           </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate(ROUTES.FEED)}
+            className="text-lg font-extrabold tracking-tight text-black dark:text-white cursor-pointer"
+          >
+            INFLIQ
+          </button>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMobileSearchOpen((o) => !o)}
+              aria-label="Search"
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition cursor-pointer ${
+                mobileSearchOpen
+                  ? 'bg-[#5f03ff] text-white'
+                  : 'bg-[#efefef] text-black dark:bg-[#111827] dark:text-slate-100'
+              }`}
+            >
+              <FigmaIcon src={FIGMA_ICONS.searchBold} mode="mask" className="h-4 w-4" />
+            </button>
+            <ThemeToggle isDark={isDark} onToggle={onToggleTheme} compact />
+            <button
+              type="button"
+              onClick={() => onNavigate(ROUTES.NOTIFICATIONS)}
+              aria-label="Notifications"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#efefef] text-black dark:bg-[#111827] dark:text-slate-100 cursor-pointer"
+            >
+              <FigmaIcon src={FIGMA_ICONS.notifBell} mode="mask" className="h-4 w-4" />
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#ff049f]" />
+            </button>
+          </div>
         </div>
+
+        {mobileSearchOpen && (
+          <div className="border-t border-black/5 px-4 py-2.5 dark:border-white/10">
+            <label className="flex h-10 items-center gap-2.5 rounded-[12px] border border-[#c8c8c8] bg-white px-3 focus-within:border-[#5f03ff] dark:border-[#33304a] dark:bg-[#1b192e]">
+              <FigmaIcon
+                src={FIGMA_ICONS.searchBold}
+                mode="mask"
+                className="h-4 w-4 text-[#494949] dark:text-slate-400"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder={isVisionMode ? 'Search videos, creators and more' : 'Search'}
+                autoFocus
+                className="w-full bg-transparent text-[14px] text-black outline-none placeholder:text-[#787878] dark:text-slate-100 dark:placeholder:text-slate-400"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => onSearchChange('')}
+                  aria-label="Clear search"
+                  className="text-xs font-semibold text-slate-400 hover:text-black dark:hover:text-white cursor-pointer"
+                >
+                  ×
+                </button>
+              )}
+            </label>
+          </div>
+        )}
       </header>
 
       {/* ================= MAIN WORKSPACE BODY ================= */}
@@ -308,7 +353,7 @@ export function AppShellView({
                         visionActive
                           ? 'bg-[#f2eefd] font-semibold text-[#5f03ff] dark:bg-[#5f03ff]/20 dark:text-[#b794ff]'
                           : active
-                            ? 'bg-[#d9d9d9]/45 font-bold text-black dark:bg-[#1e1d30] dark:text-white'
+                            ? 'bg-[#d9d9d9]/45 font-bold text-black dark:bg-[#1e293b] dark:text-white'
                             : 'font-normal text-[#200e32] hover:bg-black/5 dark:text-slate-300 dark:hover:bg-white/5'
                       }`}
                     >
@@ -346,7 +391,7 @@ export function AppShellView({
                             />
                             {c.statusDot && (
                               <span
-                                className={`absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-[#0c0a1d] ${
+                                className={`absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-[#0b0f1a] ${
                                   c.statusDot === 'red' ? 'bg-[#f53f60]' : 'bg-[#12b76a]'
                                 }`}
                               />
@@ -371,7 +416,7 @@ export function AppShellView({
                   <button
                     type="button"
                     onClick={() => onNavigate(ROUTES.MESSAGES)}
-                    className="mt-3 inline-flex h-[40px] w-full shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#d0d5dd] bg-[#f9fafb] text-[13px] font-semibold text-black transition hover:border-[#5f03ff] hover:text-[#5f03ff] dark:border-white/15 dark:bg-[#1e1d30] dark:text-slate-100 cursor-pointer"
+                    className="mt-3 inline-flex h-[40px] w-full shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#d0d5dd] bg-[#f9fafb] text-[13px] font-semibold text-black transition hover:border-[#5f03ff] hover:text-[#5f03ff] dark:border-white/15 dark:bg-[#111827] dark:text-slate-100 cursor-pointer"
                   >
                     <FigmaIcon src={FIGMA_ICONS.newChat} mode="mask" className="h-[18px] w-[18px]" />
                     <span>{t('nav.newChat', 'New Chat')}</span>
@@ -406,7 +451,7 @@ export function AppShellView({
       {/* ================= MOBILE BOTTOM GLASS TAB BAR ================= */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex md:hidden h-16 items-center justify-around border-t border-black/10 bg-white/85 px-2 backdrop-blur-lg dark:border-white/10 dark:bg-[#0c0a1d]/90"
+        className="safe-bottom fixed inset-x-0 bottom-0 z-40 flex md:hidden h-16 items-center justify-around border-t border-black/10 bg-white/80 px-2 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0b0f1a]/85"
       >
         {MOBILE_TAB_ITEMS.map((tab) => {
           const isCreate = tab.id === 'create';
@@ -438,7 +483,7 @@ export function AppShellView({
                 }`}
               >
                 <img
-                  src={authUser?.avatar || logoBlack}
+                  src={authUser?.avatar || defaultAvatar}
                   alt={authUser?.name || authUser?.username || 'Profile'}
                   className="h-full w-full object-cover"
                 />

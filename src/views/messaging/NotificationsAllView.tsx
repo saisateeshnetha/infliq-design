@@ -48,13 +48,13 @@ export function NotificationsAllView({
   const yesterday = visible.filter((n) => n.group === 'Yesterday');
 
   return (
-    <div className="mx-auto w-full max-w-[780px] px-4 py-5 sm:px-6">
+    <div className="mx-auto w-full max-w-[776px] px-3 py-4 sm:px-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 dark:border-white/15 dark:bg-[#1e1d30] cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 dark:border-white/15 dark:bg-[#111827] cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -75,7 +75,7 @@ export function NotificationsAllView({
               Mark all as read
             </button>
           )}
-          <div className="flex items-center gap-1.5 rounded-full border border-black/10 bg-white p-1 dark:border-white/15 dark:bg-[#1e1d30]">
+          <div className="flex items-center gap-1.5 rounded-full border border-black/10 bg-white p-1 dark:border-white/15 dark:bg-[#111827]">
           {(['all', 'requests', 'activity'] as const).map((tab) => (
             <button
               key={tab}
@@ -94,7 +94,7 @@ export function NotificationsAllView({
         </div>
       </div>
 
-      <div className="space-y-6 rounded-3xl border border-black/5 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-[#1e1d30]">
+      <div className="space-y-6 rounded-3xl border border-black/5 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-[#111827]">
         {visible.length === 0 && (
           <EmptyState
             title="No notifications"

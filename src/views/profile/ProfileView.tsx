@@ -4,7 +4,8 @@
  */
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Grid3X3, Play, Bookmark, Heart, Tag, Menu, X, Trash2, Search, Camera, Plus, Sparkles } from 'lucide-react';
+import { Grid3X3, Play, Bookmark, Heart, Tag, Menu, X, Trash2, Search, Camera, Plus, Sparkles, Bell } from 'lucide-react';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import logoSpark from '../../assets/logo-black.svg';
 import { resolveMediaUrl } from '../../lib/mediaUrl';
 import { useDeleteFeedPostMutation } from '../../services/infliqApi';
@@ -18,7 +19,7 @@ interface ProfileViewProps {
   onEditProfile: () => void;
   onOpenSettingsMenu: () => void;
   onOpenUserProfile?: (userId: string, handle?: string) => void;
-  onOpenPost?: (post: import('../../types').FeedPost) => void;
+  onOpenPost?: (post: import('../../types').FeedPost, collection?: import('../../types').FeedPost[]) => void;
 }
 
 export function ProfileView({
@@ -127,7 +128,17 @@ export function ProfileView({
     <div className="mx-auto w-full max-w-[920px] px-4 py-5 sm:px-6">
       {/* Top Profile Bar */}
       <div className="mb-5 grid grid-cols-[1fr_auto_1fr] items-center">
-        <div className="flex justify-start" />
+        <div className="flex justify-start">
+          <button
+            type="button"
+            onClick={() => onOpenSettingsMenu()}
+            aria-label="Notifications"
+            className="relative inline-flex md:hidden h-10 w-10 items-center justify-center rounded-full bg-[#efefef] text-black dark:bg-[#111827] dark:text-white cursor-pointer"
+          >
+            <Bell className="h-4 w-4" />
+            <span className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-[#ff049f]" />
+          </button>
+        </div>
 
         <h1 className="truncate px-3 text-center text-base font-bold text-black dark:text-white">
           {userProfile.name}
@@ -138,7 +149,7 @@ export function ProfileView({
             type="button"
             onClick={onOpenSettingsMenu}
             aria-label="Open Settings"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 dark:border-white/15 dark:bg-[#1e1d30] cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 dark:border-white/15 dark:bg-[#111827] cursor-pointer"
           >
             <Menu className="h-4 w-4" />
           </button>
@@ -146,7 +157,7 @@ export function ProfileView({
       </div>
 
       {/* Header Card */}
-      <section className="rounded-3xl border border-black/5 bg-white p-5 sm:p-6 shadow-xs dark:border-white/10 dark:bg-[#1e1d30]">
+      <section className="rounded-3xl border border-black/5 bg-white p-5 sm:p-6 shadow-xs dark:border-white/10 dark:bg-[#111827]">
         <div className="flex items-center gap-4 sm:gap-6">
           <input
             ref={avatarInputRef}
@@ -187,7 +198,7 @@ export function ProfileView({
                 className="h-full w-full rounded-full border-2 border-white object-cover dark:border-[#111827]"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-[#f2eefd] p-4 dark:border-[#111827] dark:bg-[#1e1d30]">
+              <div className="flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-[#f2eefd] p-4 dark:border-[#111827] dark:bg-[#111827]">
                 <img src={logoSpark} alt="INFLIQ" className="h-12 w-12 object-contain" />
               </div>
             )}
@@ -287,7 +298,7 @@ export function ProfileView({
             }}
             className="group flex w-16 shrink-0 flex-col items-center gap-1.5 cursor-pointer"
           >
-            <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-dashed border-slate-300 bg-white text-slate-600 transition group-hover:border-[#5f03ff] group-hover:text-[#5f03ff] dark:border-white/25 dark:bg-[#1e1d30] dark:text-slate-300">
+            <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-dashed border-slate-300 bg-white text-slate-600 transition group-hover:border-[#5f03ff] group-hover:text-[#5f03ff] dark:border-white/25 dark:bg-[#111827] dark:text-slate-300">
               <Plus className="h-5 w-5" />
             </span>
             <span className="w-full truncate text-center text-[11px] font-medium text-slate-600 dark:text-slate-300">
@@ -302,7 +313,7 @@ export function ProfileView({
               onClick={() => setHighlightViewer(hl)}
               className="group flex w-16 shrink-0 flex-col items-center gap-1.5 cursor-pointer"
             >
-              <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#5f03ff]/40 bg-white p-0.5 transition group-hover:scale-105 dark:border-[#b794ff]/50 dark:bg-[#1e1d30]">
+              <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#5f03ff]/40 bg-white p-0.5 transition group-hover:scale-105 dark:border-[#b794ff]/50 dark:bg-[#111827]">
                 {hl.image ? (
                   <img
                     src={hl.image}
@@ -363,16 +374,68 @@ export function ProfileView({
         />
       ) : (
         <div className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-4">
-          {tabItems.map((item, i) => {
-            const matchedPost = item.id ? feedPosts.find((p) => p.id === item.id) : undefined;
-            return (
-              <div
-                key={`${profileTab}-${item.id || i}`}
-                onClick={() => matchedPost && onOpenPost?.(matchedPost)}
-                className={`group relative aspect-square overflow-hidden rounded-xl sm:rounded-2xl bg-[#f2eefd] dark:bg-[#111827] ${
-                  matchedPost ? 'cursor-pointer' : ''
-                }`}
-              >
+          {(() => {
+            const rawApiPool = [...myPosts, ...savedPosts];
+            const toFeedPost = (item: { id?: string; src: string; caption?: string }, idx: number): import('../../types').FeedPost => {
+              const found = item.id ? feedPosts.find((p) => p.id === item.id) : undefined;
+              if (found) return found;
+              const raw = item.id ? rawApiPool.find((p) => String(p.id) === item.id) : undefined;
+              const mediaList = raw && Array.isArray(raw.media) ? (raw.media as Array<Record<string, unknown>>) : [];
+              const isVid = (m: Record<string, unknown>) =>
+                String(m.media_type || m.type || '').toLowerCase() === 'video' ||
+                /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(String(m.hls_url || m.cdn_url || m.cdnUrl || m.url || ''));
+              const videoMedia = mediaList.find(isVid);
+              const shortItem = item.id ? shorts.find((s) => s.id === item.id) : undefined;
+              const videoUrl = videoMedia
+                ? resolveMediaUrl(String(videoMedia.hls_url || videoMedia.cdn_url || videoMedia.cdnUrl || videoMedia.url || ''))
+                : shortItem?.streamUrl;
+              const images = mediaList.length > 0
+                ? mediaList
+                    .map((m) =>
+                      resolveMediaUrl(
+                        isVid(m)
+                          ? String(m.thumbnail_url || m.thumbnailUrl || '')
+                          : String(m.cdn_url || m.cdnUrl || m.url || m.thumbnail_url || m.thumbnailUrl || ''),
+                        false
+                      )
+                    )
+                    .filter(Boolean)
+                : item.src
+                  ? [item.src]
+                  : [];
+              return {
+                id: item.id || `${profileTab}-${idx}`,
+                authorId: userProfile.username,
+                author: userProfile.name,
+                verified: false,
+                avatar: userProfile.avatar,
+                timeAgo: raw?.created_at || raw?.createdAt
+                  ? new Date(String(raw.created_at || raw.createdAt)).toLocaleDateString()
+                  : 'Recent',
+                images,
+                videoUrl,
+                media: videoUrl
+                  ? [{ kind: 'video', cdn_url: videoUrl, thumbnail_url: images[0] }]
+                  : undefined,
+                caption: item.caption || String(raw?.caption || ''),
+                hashtags: [],
+                likes: Number(raw?.likesCount ?? shortItem?.likes ?? 0),
+                liked: Boolean(raw?.viewerHasLiked ?? shortItem?.liked ?? false),
+                commentsCount: Number(raw?.commentsCount ?? shortItem?.comments ?? 0),
+                reposts: Number(raw?.repostsCount ?? shortItem?.reposts ?? 0),
+                shares: Number(raw?.sharesCount ?? shortItem?.shares ?? 0),
+                comments: [],
+              };
+            };
+            const modalCollection = tabItems.map((it, idx) => toFeedPost(it, idx));
+            return tabItems.map((item, i) => {
+              const targetPost = modalCollection[i];
+              return (
+                <div
+                  key={`${profileTab}-${item.id || i}`}
+                  onClick={() => targetPost && onOpenPost?.(targetPost, modalCollection)}
+                  className="group relative aspect-square overflow-hidden rounded-xl sm:rounded-2xl bg-[#f2eefd] dark:bg-[#111827] cursor-pointer"
+                >
                 {item.src ? (
                   <img
                     src={item.src}
@@ -407,8 +470,9 @@ export function ProfileView({
                   </button>
                 )}
               </div>
-            );
-          })}
+              );
+            });
+          })()}
         </div>
       )}
 
@@ -420,7 +484,7 @@ export function ProfileView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[460px] max-h-[80vh] overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]"
+            className="w-full max-w-[460px] max-h-[80vh] overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]"
           >
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-4">
@@ -515,7 +579,7 @@ export function ProfileView({
                         className="flex min-w-0 flex-1 items-center gap-3 text-left transition-opacity hover:opacity-80 cursor-pointer"
                       >
                         <img
-                          src={acc.avatar || logoSpark}
+                          src={acc.avatar || defaultAvatar}
                           alt={acc.name}
                           className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                         />
@@ -556,7 +620,7 @@ export function ProfileView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-[infliq-pop-in_0.16s_ease-out] w-full max-w-[420px] rounded-[28px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#1e1d30]"
+            className="animate-[infliq-pop-in_0.16s_ease-out] w-full max-w-[420px] rounded-[28px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]"
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-black dark:text-white">New Story Highlight</h3>

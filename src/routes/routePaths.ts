@@ -17,6 +17,7 @@ export const ROUTE_PATHS: Record<RouteId, string> = {
   messages: '/messages',
   notifications: '/notifications',
   profile: '/profile',
+  'popular-profiles': '/popular-profiles',
   settings: '/settings',
   'go-live': '/go-live',
   'create-studio': '/create-studio',

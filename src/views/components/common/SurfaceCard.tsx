@@ -30,7 +30,7 @@ export function SurfaceCard({
     variant === 'glass'
       ? 'infliq-glass rounded-[18px]'
       : variant === 'subtle'
-        ? 'rounded-[18px] bg-[#f2f2f2] dark:bg-[#1e1d30] border border-transparent'
+        ? 'rounded-[18px] bg-[#f2f2f2] dark:bg-[#111827] border border-transparent'
         : 'infliq-surface';
 
   const interactiveClass = interactive

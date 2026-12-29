@@ -51,7 +51,7 @@ export function UserDropdownMenu({ onOpenProfile, onOpenSettings, onSignOut }: U
   return (
     <div
       role="menu"
-      className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-[54px] z-50 w-[min(239px,calc(100vw-24px))] rounded-[15px] bg-white p-3.5 shadow-[0px_4px_18px_rgba(0,0,0,0.22)] dark:border dark:border-white/10 dark:bg-[#1E1D30]"
+      className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-[54px] z-50 w-[min(239px,calc(100vw-24px))] rounded-[15px] bg-white p-3.5 shadow-[0px_4px_18px_rgba(0,0,0,0.22)] dark:border dark:border-white/10 dark:bg-[#111827]"
     >
       <div className="space-y-1">
         {items.map((item) => (

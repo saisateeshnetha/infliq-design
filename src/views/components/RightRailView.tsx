@@ -3,7 +3,7 @@
  * Shared application shell and layout component (RightRailView).
  */
 import { X } from 'lucide-react';
-import logoBlack from '../../assets/logo-black.svg';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import { FIGMA_ICONS, MEDIA } from '../../models/MediaModel';
 import type { FollowRequest, PopularProfile } from '../../types';
 import { FigmaIcon } from './FigmaIcon';
@@ -11,7 +11,7 @@ import { VerifiedBadge } from './VerifiedBadge';
 
 function ConfettiAcceptedBadge() {
   return (
-    <span className="relative inline-flex h-[30px] shrink-0 items-center justify-center rounded-[7px] border border-[#d0d5dd] bg-white px-3.5 text-[12px] font-semibold text-black dark:border-white/20 dark:bg-[#1E1D30] dark:text-white">
+    <span className="relative inline-flex h-[30px] shrink-0 items-center justify-center rounded-[7px] border border-[#d0d5dd] bg-white px-3.5 text-[12px] font-semibold text-black dark:border-white/20 dark:bg-[#111827] dark:text-white">
       <span className="pointer-events-none absolute -top-1 left-2 h-1.5 w-1.5 rotate-45 rounded-[1px] bg-[#ff049f]" />
       <span className="pointer-events-none absolute top-1 -left-1 h-1 w-1 rounded-full bg-[#22c55e]" />
       <span className="pointer-events-none absolute -bottom-1 left-3 h-1.5 w-1.5 rounded-full bg-[#38bdf8]" />
@@ -66,7 +66,7 @@ export function RightRailView({
                 className="flex min-w-0 items-center gap-2.5 text-left hover:opacity-80 cursor-pointer"
               >
                 <img
-                  src={req.avatar || logoBlack}
+                  src={req.avatar || defaultAvatar}
                   alt={req.name}
                   className="h-[38px] w-[38px] shrink-0 rounded-full object-cover bg-[#f2eefd]"
                 />
@@ -126,7 +126,7 @@ export function RightRailView({
                 className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer hover:opacity-80"
               >
                 <img
-                  src={prof.avatar || logoBlack}
+                  src={prof.avatar || defaultAvatar}
                   alt={prof.name}
                   className="h-[38px] w-[38px] shrink-0 rounded-full object-cover bg-[#f2eefd]"
                 />
@@ -145,7 +145,7 @@ export function RightRailView({
                 onClick={() => onToggleFollow(prof.id)}
                 className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition cursor-pointer ${
                   prof.following
-                    ? 'border border-black/15 bg-black/5 text-slate-800 dark:border-white/15 dark:bg-[#1E1D30] dark:text-slate-200'
+                    ? 'border border-black/15 bg-black/5 text-slate-800 dark:border-white/15 dark:bg-[#111827] dark:text-slate-200'
                     : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'
                 }`}
               >
@@ -166,27 +166,27 @@ export function RightRailView({
       <div className="h-px bg-black/10 dark:bg-white/10" />
 
       {/* Active Followers Summary Card */}
-      <section className="rounded-[20px] bg-[#efeff2] p-4 dark:bg-[#1E1D30]">
+      <section className="rounded-[20px] bg-[#efeff2] p-4 dark:bg-[#111827]">
         <div className="mb-3 flex -space-x-2.5 overflow-hidden">
           {MEDIA.avatars.slice(0, 8).map((av, idx) => (
             <img
               key={idx}
               src={av}
               alt=""
-              className="h-10 w-10 rounded-full border-2 border-[#efeff2] object-cover dark:border-[#1E1D30]"
+              className="h-10 w-10 rounded-full border-2 border-[#efeff2] object-cover dark:border-[#111827]"
             />
           ))}
         </div>
         <div className="flex items-baseline gap-2">
           <span className="text-[28px] leading-tight font-extrabold tracking-tight text-black dark:text-white">
-            184.5K
+            184.6K
           </span>
           <span className="text-[15px] font-medium text-[#737373] dark:text-slate-400">
             Followers
           </span>
         </div>
         <p className="mt-0.5 text-[12.5px] font-semibold text-black dark:text-slate-200">
-          Active now on your profile
+          684.6K view on your profile
         </p>
       </section>
 

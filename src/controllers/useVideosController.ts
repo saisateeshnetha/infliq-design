@@ -66,24 +66,26 @@ export function useVideosController() {
             media[0]?.hls_url || media[0]?.cdn_url || media[0]?.cdnUrl || media[0]?.url || ''
           );
           const isVideoStream =
+            String(media[0]?.media_type || media[0]?.type || '').toLowerCase() === 'video' ||
             String(media[0]?.type || '').startsWith('video') ||
             /\.(mp4|webm|mov|m3u8)(\?|$)/i.test(rawMediaUrl);
-          return {
-            id: String(s.id || ''),
-            creator: String(author.name || author.username || 'Creator'),
-            avatar: resolveMediaUrl(String(author.avatar || ''), true),
-            verified: Boolean(author.isVerified ?? false),
-            image: resolveMediaUrl(
-              String(
+          const thumbRaw = isVideoStream
+            ? String(media[0]?.thumbnail_url || media[0]?.thumbnailUrl || '')
+            : String(
                 media[0]?.thumbnail_url ||
                   media[0]?.thumbnailUrl ||
                   media[0]?.cdn_url ||
                   media[0]?.cdnUrl ||
                   media[0]?.url ||
                   ''
-              ),
-              true
-            ),
+              );
+          return {
+            id: String(s.id || ''),
+            creatorId: String(author.id || s.authorId || s.author_id || '') || undefined,
+            creator: String(author.name || author.username || 'Creator'),
+            avatar: resolveMediaUrl(String(author.avatar || ''), true),
+            verified: Boolean(author.isVerified ?? false),
+            image: resolveMediaUrl(thumbRaw, false),
             streamUrl: isVideoStream ? resolveMediaUrl(rawMediaUrl) : undefined,
             discImage: resolveMediaUrl(String(author.avatar || ''), true),
             caption: String(s.caption || ''),
@@ -107,23 +109,30 @@ export function useVideosController() {
       ? (visionData.videos as Array<Record<string, unknown>>).map((v) => {
           const author = (v.author as Record<string, unknown> | undefined) ?? {};
           const media = Array.isArray(v.media) ? (v.media as Array<Record<string, unknown>>) : [];
-          return {
-            id: String(v.id || ''),
-            title: String(v.title || v.caption || 'Vision Video'),
-            creator: String(author.name || author.username || 'Creator'),
-            verified: Boolean(author.isVerified ?? false),
-            avatar: resolveMediaUrl(String(author.avatar || ''), true),
-            thumbnail: resolveMediaUrl(
-              String(
+          const rawStream = String(
+            media[0]?.hls_url || media[0]?.cdn_url || media[0]?.cdnUrl || media[0]?.url || ''
+          );
+          const isVideoStream =
+            String(media[0]?.media_type || media[0]?.type || '').toLowerCase() === 'video' ||
+            /\.(mp4|webm|mov|m3u8)(\?|$)/i.test(rawStream);
+          const thumbRaw = isVideoStream
+            ? String(media[0]?.thumbnail_url || media[0]?.thumbnailUrl || '')
+            : String(
                 media[0]?.thumbnail_url ||
                   media[0]?.thumbnailUrl ||
                   media[0]?.cdn_url ||
                   media[0]?.cdnUrl ||
                   media[0]?.url ||
                   ''
-              ),
-              true
-            ),
+              );
+          return {
+            id: String(v.id || ''),
+            title: String(v.title || v.caption || 'Vision Video'),
+            creatorId: String(author.id || v.authorId || v.author_id || '') || undefined,
+            creator: String(author.name || author.username || 'Creator'),
+            verified: Boolean(author.isVerified ?? false),
+            avatar: resolveMediaUrl(String(author.avatar || ''), true),
+            thumbnail: resolveMediaUrl(thumbRaw, false),
             duration: String(v.duration || '0:00'),
             views: String(v.viewsCount ? `${v.viewsCount} views` : '0 views'),
             age:
@@ -199,8 +208,8 @@ export function useVideosController() {
     shorts: mergedShorts,
     currentShort,
     currentShortIndex,
-    nextShort: () => dispatch(nextShort()),
-    prevShort: () => dispatch(prevShort()),
+    nextShort: () => dispatch(nextShort(mergedShorts.length)),
+    prevShort: () => dispatch(prevShort(mergedShorts.length)),
     toggleLikeShort: handleLikeShort,
     followedCreators,
     toggleFollowCreator: handleFollowCreator,

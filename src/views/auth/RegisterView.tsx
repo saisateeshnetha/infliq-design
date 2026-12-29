@@ -3,8 +3,21 @@
  * Authentication view component (RegisterView) with live OTP send & registration.
  */
 import { useState } from 'react';
-import { Smartphone, KeyRound, User, Mail, CheckCircle2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import {
+  Smartphone,
+  KeyRound,
+  User,
+  Mail,
+  CheckCircle2,
+  XCircle,
+  Loader2,
+  ArrowLeft,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 import type { useAuthController } from '../../controllers/useAuthController';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { useCheckUsernameQuery } from '../../services/infliqApi';
 import { BrandMark } from '../components/BrandMark';
 import { ThemeToggle } from '../components/ThemeToggle';
 
@@ -18,6 +31,28 @@ interface RegisterViewProps {
 export function RegisterView({ auth, isDark, onToggleTheme, onBackToLogin }: RegisterViewProps) {
   const [showPwd, setShowPwd] = useState(false);
   const [showConfirmPwd, setShowConfirmPwd] = useState(false);
+  const trimmedUsername = auth.regUsername.trim();
+  const debouncedRaw = useDebouncedValue(trimmedUsername, 350);
+  const debouncedUsername = debouncedRaw.length >= 3 ? debouncedRaw : '';
+
+  const {
+    data: usernameCheck,
+    isFetching: isCheckingUsername,
+    isError: isUsernameCheckError,
+  } = useCheckUsernameQuery(debouncedUsername, {
+    skip: debouncedUsername.length < 3,
+  });
+
+  const showUsernameStatus =
+    debouncedUsername.length >= 3 &&
+    debouncedUsername === auth.regUsername.trim() &&
+    !isUsernameCheckError;
+  const isUsernameAvailable = Boolean(usernameCheck?.valid && usernameCheck?.available);
+  const isUsernameUnavailable =
+    showUsernameStatus &&
+    !isCheckingUsername &&
+    usernameCheck !== undefined &&
+    !isUsernameAvailable;
   if (auth.regSuccess) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-white px-6 text-center dark:bg-[#0b0f1a] dark:text-white">
@@ -173,9 +208,11 @@ export function RegisterView({ auth, isDark, onToggleTheme, onBackToLogin }: Reg
           <div>
             <label
               className={`flex h-[54px] items-center gap-3 rounded-[15px] border bg-white px-4 transition dark:bg-[#111827] ${
-                auth.registerFieldErrors.username
+                auth.registerFieldErrors.username || isUsernameUnavailable
                   ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
-                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+                  : showUsernameStatus && !isCheckingUsername && isUsernameAvailable
+                    ? 'border-emerald-500 focus-within:border-emerald-500 focus-within:ring-3 focus-within:ring-emerald-500/20'
+                    : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
               }`}
             >
               <User className="h-5 w-5 text-slate-400" />
@@ -186,10 +223,49 @@ export function RegisterView({ auth, isDark, onToggleTheme, onBackToLogin }: Reg
                 placeholder="Username"
                 className="w-full bg-transparent text-sm outline-none"
               />
+              {showUsernameStatus &&
+                (isCheckingUsername ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-slate-400" />
+                ) : usernameCheck ? (
+                  isUsernameAvailable ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                  ) : (
+                    <XCircle className="h-4 w-4 shrink-0 text-rose-500" />
+                  )
+                ) : null)}
             </label>
-            {auth.registerFieldErrors.username && (
+            {auth.registerFieldErrors.username ? (
               <p className="mt-1 text-xs font-medium text-rose-600">{auth.registerFieldErrors.username}</p>
-            )}
+            ) : showUsernameStatus && !isCheckingUsername && usernameCheck ? (
+              isUsernameAvailable ? (
+                <p className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  @{usernameCheck.username || debouncedUsername} is available
+                </p>
+              ) : (
+                <div className="mt-1 space-y-1.5">
+                  <p className="text-xs font-medium text-rose-600">
+                    {usernameCheck.valid === false
+                      ? usernameCheck.message || 'Invalid username format'
+                      : 'Username is already taken'}
+                  </p>
+                  {Array.isArray(usernameCheck.suggestions) && usernameCheck.suggestions.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">Try:</span>
+                      {usernameCheck.suggestions.slice(0, 4).map((suggestion) => (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          onClick={() => auth.setRegUsername(suggestion)}
+                          className="rounded-full bg-[#f2eefd] px-2.5 py-0.5 text-[11px] font-semibold text-[#5f03ff] transition hover:bg-[#e5ddfb] dark:bg-[#5f03ff]/20 dark:text-[#b794ff] cursor-pointer"
+                        >
+                          {suggestion}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            ) : null}
           </div>
 
           <div>

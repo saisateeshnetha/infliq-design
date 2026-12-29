@@ -11,6 +11,7 @@ import {
   useGetIncomingRequestsQuery,
   useGetFollowingListQuery,
   useGetPostMetricsMutation,
+  useGetSocialSuggestionsQuery,
   useGetStoriesQuery,
   useRespondNotificationMutation,
   useSyncFeedCommentMutation,
@@ -129,6 +130,9 @@ export function useFeedController() {
   const { data: exploreFeedData } = useGetExploreFeedQuery(undefined, { skip: !isAuthenticated });
   const { data: followingData } = useGetFollowingListQuery(authUser?.id || '', {
     skip: !isAuthenticated || !authUser?.id,
+  });
+  const { data: suggestionsData } = useGetSocialSuggestionsQuery(undefined, {
+    skip: !isAuthenticated,
   });
 
   const [syncFeedLike] = useSyncFeedLikeMutation();
@@ -368,7 +372,7 @@ export function useFeedController() {
     return [...apiBuzz, ...buzzItems.filter((b) => !seen.has(b.id))];
   }, [buzzItems, exploreFeedData, globalPulseData]);
 
-  const mergedPopularProfiles = useMemo(() => {
+  const mergedPopularProfiles: PopularProfile[] = useMemo(() => {
     const followingIds = new Set(
       (Array.isArray(followingData?.following) ? followingData.following : []).map((u) =>
         String((u as Record<string, unknown>).id || '')
@@ -382,6 +386,22 @@ export function useFeedController() {
             ? Boolean(followedOverrides[p.id])
             : followingIds.has(p.id) || p.following,
       }));
+    }
+    const rawSuggestions = suggestionsData?.suggestions ?? suggestionsData?.users ?? [];
+    if (Array.isArray(rawSuggestions) && rawSuggestions.length > 0) {
+      return rawSuggestions
+        .filter((u) => u.id && u.id !== authUser?.id)
+        .map((u) => ({
+          id: u.id,
+          name: String(u.name || u.username || 'Creator'),
+          avatar: resolveMediaUrl(String(u.avatar || ''), true),
+          verified: Boolean(u.isVerified ?? u.verified ?? false),
+          followers: u.username ? `@${u.username}` : 'Creator',
+          following:
+            u.id in followedOverrides
+              ? Boolean(followedOverrides[u.id])
+              : followingIds.has(u.id),
+        }));
     }
     const rawList = [
       ...(Array.isArray(homeFeedData?.posts) ? homeFeedData.posts : []),
@@ -403,7 +423,7 @@ export function useFeedController() {
       });
     }
     return Array.from(byId.values());
-  }, [authUser?.id, followedOverrides, followingData, globalPulseData, homeFeedData, popularProfiles]);
+  }, [authUser?.id, followedOverrides, followingData, globalPulseData, homeFeedData, popularProfiles, suggestionsData]);
 
   const activePostModal =
     activeExtraPost ??

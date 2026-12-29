@@ -31,7 +31,7 @@ export function NotificationsPopover({
   const badgeCount = unreadCount ?? notifications.length;
 
   return (
-    <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-[54px] z-50 w-[min(332px,calc(100vw-24px))] overflow-hidden rounded-[20px] bg-white shadow-[0_8px_32px_rgba(0,0,0,0.22)] dark:border dark:border-white/10 dark:bg-[#1E1D30]">
+    <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-[54px] z-50 w-[min(332px,calc(100vw-24px))] overflow-hidden rounded-[20px] bg-white shadow-[0_8px_32px_rgba(0,0,0,0.22)] dark:border dark:border-white/10 dark:bg-[#111827]">
       <div className="flex items-center justify-between border-b border-black/10 px-5 py-4 dark:border-white/10">
         <div className="flex items-center gap-2">
           <h3 className="text-[16px] font-bold text-black dark:text-white">Notifications</h3>

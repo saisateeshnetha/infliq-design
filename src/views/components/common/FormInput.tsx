@@ -19,7 +19,7 @@ export function FormInput({ label, icon, error, className = '', ...props }: Form
         </span>
       )}
       <div
-        className={`flex h-[50px] items-center gap-2.5 rounded-[14px] border bg-white px-4 transition focus-within:border-[#5f03ff] focus-within:ring-2 focus-within:ring-[#5f03ff]/20 dark:bg-[#1e1d30] ${
+        className={`flex h-[50px] items-center gap-2.5 rounded-[14px] border bg-white px-4 transition focus-within:border-[#5f03ff] focus-within:ring-2 focus-within:ring-[#5f03ff]/20 dark:bg-[#111827] ${
           error ? 'border-rose-500' : 'border-[#d0d5dd] dark:border-white/15'
         }`}
       >

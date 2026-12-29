@@ -2,7 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'DM Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Neue Montreal', 'DM Sans', 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --color-brand: #5f03ff;
   --color-brand-pressed: #4900cc;
   --color-brand-subtle: #f2eefd;
@@ -31,15 +31,15 @@
 }
 
 .dark {
-  --surface-canvas: #0c0a1d;
-  --surface-default: #0c0a1d;
-  --surface-subtle: #1e1d30;
-  --surface-raised: #1e1d30;
-  --surface-nav: #110f24;
+  --surface-canvas: #0b0f1a;
+  --surface-default: #0b0f1a;
+  --surface-subtle: #111827;
+  --surface-raised: #111827;
+  --surface-nav: #0f172a;
   --text-primary: #f8fafc;
-  --text-secondary: #a1a1bd;
-  --text-muted: #787796;
-  --border-default: #29263d;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  --border-default: #1e293b;
   --brand-primary: #5f03ff;
   --brand-subtle: rgba(95, 3, 255, 0.18);
   --brand-link: #a78bfa;

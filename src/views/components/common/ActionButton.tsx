@@ -22,7 +22,7 @@ export function ActionButton({
     variant === 'primary'
       ? 'bg-[#5f03ff] text-white hover:bg-[#4900cc] shadow-sm'
       : variant === 'secondary'
-        ? 'border border-[#d0d5dd] bg-white text-black hover:border-[#5f03ff] dark:border-white/20 dark:bg-[#1e1d30] dark:text-white'
+        ? 'border border-[#d0d5dd] bg-white text-black hover:border-[#5f03ff] dark:border-white/20 dark:bg-[#111827] dark:text-white'
         : 'text-[#5f03ff] hover:bg-[#f2eefd] dark:text-[#b794ff] dark:hover:bg-[#5f03ff]/20';
 
   return (

@@ -8,15 +8,15 @@ import { motion } from 'framer-motion';
 import { useSwipeable } from 'react-swipeable';
 import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
-import { X, ChevronLeft, ChevronRight, Plus, Trash2, Eye, MessageCircle, Heart, Pause, Play, Send } from 'lucide-react';
-import logoBlack from '../../assets/logo-black.svg';
+import { X, ChevronLeft, ChevronRight, Plus, Trash2, Eye, MessageCircle, Heart, Pause, Play, Send, Volume2, VolumeX, MoreHorizontal, Link2, User } from 'lucide-react';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import { resolveMediaUrl } from '../../lib/mediaUrl';
 import { FIGMA_ICONS } from '../../models/MediaModel';
 import {
+  useAddStoryCommentMutation,
   useDeleteFeedPostMutation,
   useGetPostViewersQuery,
   useIncrementPostViewMutation,
-  useSyncFeedCommentMutation,
   useSyncFeedLikeMutation,
 } from '../../services/infliqApi';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
@@ -49,10 +49,12 @@ export function StoryViewerModal({
   const [deleteStory] = useDeleteFeedPostMutation();
   const [incrementPostView] = useIncrementPostViewMutation();
   const [syncStoryLike] = useSyncFeedLikeMutation();
-  const [syncStoryComment] = useSyncFeedCommentMutation();
+  const [addStoryComment] = useAddStoryCommentMutation();
   const [openedAt] = useState(() => Date.now());
   const [autoPlayStories, setAutoPlayStories] = useState(true);
   const [storyPaused, setStoryPaused] = useState(false);
+  const [storyMuted, setStoryMuted] = useState(true);
+  const [storyMenuOpen, setStoryMenuOpen] = useState(false);
   const [likedStories, setLikedStories] = useState<Record<string, boolean>>({});
   const [replyText, setReplyText] = useState('');
   const [slideIndex, setSlideIndex] = useState(0);
@@ -145,37 +147,17 @@ export function StoryViewerModal({
   };
 
   return (
-    <div className="animate-[infliq-fade-in_0.18s_ease-out] fixed inset-0 z-50 flex flex-col md:flex-row bg-[#f7f7f7] dark:bg-[#0c0a1d]">
-      {/* Close & Delete Buttons */}
+    <div className="animate-[infliq-fade-in_0.18s_ease-out] fixed inset-0 z-50 flex flex-col md:flex-row bg-[#f7f7f7] dark:bg-[#0b0f1a]">
+      {/* Close Button */}
       <div className="absolute top-6 left-6 z-20 flex items-center gap-2.5">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close story viewer"
-          className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-black shadow-md transition hover:scale-105 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+          className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-black shadow-md transition hover:scale-105 dark:bg-[#111827] dark:text-white cursor-pointer"
         >
           <X className="h-5 w-5" />
         </button>
-        <button
-          type="button"
-          onClick={() => setStoryPaused((p) => !p)}
-          aria-label={storyPaused ? 'Resume story' : 'Pause story'}
-          title={storyPaused ? 'Resume story' : 'Pause story'}
-          className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-black shadow-md transition hover:scale-105 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
-        >
-          {storyPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-        </button>
-        {isOwnStory && (
-          <button
-            type="button"
-            onClick={handleDeleteCurrentStory}
-            aria-label="Delete story"
-            title="Delete story"
-            className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-[#e11d48] shadow-md transition hover:scale-105 dark:bg-[#1e1d30] cursor-pointer"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        )}
       </div>
 
       {/* Top Right Bell + Avatar Chrome matching Figma */}
@@ -184,13 +166,13 @@ export function StoryViewerModal({
           type="button"
           onClick={onClose}
           aria-label="Notifications"
-          className="relative inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[#efefef] text-black dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+          className="relative inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[#efefef] text-black dark:bg-[#111827] dark:text-white cursor-pointer"
         >
           <FigmaIcon src={FIGMA_ICONS.notifBell} mode="mask" className="h-[20px] w-[18px]" />
           <span className="absolute top-[9px] right-[10px] h-2 w-2 rounded-full bg-[#ff049f]" />
         </button>
         <img
-          src={authUser?.avatar || logoBlack}
+          src={authUser?.avatar || defaultAvatar}
           alt={authUser?.name || authUser?.username || 'Profile'}
           className="h-[42px] w-[42px] rounded-full object-cover bg-[#f2eefd]"
         />
@@ -202,7 +184,7 @@ export function StoryViewerModal({
           type="button"
           onClick={prev}
           aria-label="Previous story"
-          className="absolute left-6 z-10 inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-sm transition hover:bg-neutral-50 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+          className="absolute left-6 z-10 inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-sm transition hover:bg-neutral-50 dark:bg-[#111827] dark:text-white cursor-pointer"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
@@ -215,44 +197,132 @@ export function StoryViewerModal({
           transition={{ duration: 0.18 }}
           className="relative h-[66vh] md:h-[78vh] w-full max-w-[440px]"
         >
-          <div className="absolute -top-7 left-1/2 z-10 -translate-x-1/2">
-            <div className="relative">
-              <img
-                src={current.avatar}
-                alt={current.name}
-                className="h-[68px] w-[68px] rounded-full border-[4px] border-white object-cover shadow-md dark:border-[#1e1d30]"
-              />
-              {current.verified && (
-                <span className="absolute right-0 bottom-0">
-                  <VerifiedBadge size={20} />
-                </span>
-              )}
+          {/* Instagram-style Top Overlay Header (below progress bars) */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="pointer-events-none absolute inset-x-0 top-0 z-[1000] rounded-t-[28px] bg-gradient-to-b from-black/75 via-black/30 to-transparent px-4 pt-6 pb-8"
+          >
+            <div className="pointer-events-auto flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (current.authorId) {
+                    onClose();
+                    onOpenProfile?.(current.authorId, current.username || current.name);
+                  }
+                }}
+                className="flex min-w-0 items-center gap-2.5 text-left transition hover:opacity-85 cursor-pointer"
+              >
+                <img
+                  src={current.avatar || defaultAvatar}
+                  alt={current.name}
+                  className="h-9 w-9 shrink-0 rounded-full border border-white/40 object-cover bg-[#f2eefd]"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate text-[13px] font-semibold text-white drop-shadow-xs">
+                      {current.username || current.name}
+                    </span>
+                    {current.verified && <VerifiedBadge size={14} />}
+                    <span className="shrink-0 text-[12px] font-normal text-white/75">
+                      {current.slides?.[slideIndex]?.time || current.time}
+                    </span>
+                  </div>
+                  {(current.slides?.[slideIndex]?.location || current.location) && (
+                    <p className="truncate text-[11px] text-white/80">
+                      {current.slides?.[slideIndex]?.location || current.location}
+                    </p>
+                  )}
+                </div>
+              </button>
+
+              <div className="relative flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setStoryMuted((m) => !m)}
+                  aria-label={storyMuted ? 'Unmute story' : 'Mute story'}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white transition hover:bg-white/15 cursor-pointer"
+                >
+                  {storyMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStoryPaused((p) => !p)}
+                  aria-label={storyPaused ? 'Play story' : 'Pause story'}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white transition hover:bg-white/15 cursor-pointer"
+                >
+                  {storyPaused ? <Play className="h-4 w-4 fill-white" /> : <Pause className="h-4 w-4 fill-white" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStoryMenuOpen((o) => !o)}
+                  aria-label="Story options"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white transition hover:bg-white/15 cursor-pointer"
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
+                {storyMenuOpen && (
+                  <div className="animate-[infliq-pop-in_0.14s_ease-out] absolute right-0 top-9 z-[1020] w-44 rounded-[14px] border border-white/15 bg-[#1a182b]/95 p-1.5 text-xs text-white shadow-xl backdrop-blur-md">
+                    {current.authorId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStoryMenuOpen(false);
+                          onClose();
+                          onOpenProfile?.(current.authorId as string, current.username || current.name);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-white/10 cursor-pointer"
+                      >
+                        <User className="h-3.5 w-3.5" />
+                        <span>View profile</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(window.location.href);
+                        setStoryMenuOpen(false);
+                        toast.success('Story link copied');
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-white/10 cursor-pointer"
+                    >
+                      <Link2 className="h-3.5 w-3.5" />
+                      <span>Copy link</span>
+                    </button>
+                    {isOwnStory && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStoryMenuOpen(false);
+                          void handleDeleteCurrentStory();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left font-semibold text-rose-400 hover:bg-rose-500/15 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Delete story</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
           {autoPlayStories || (current.slides && current.slides.length > 1) ? (
-            <div className="h-full w-full overflow-hidden rounded-[28px] border-[4px] border-white shadow-xl dark:border-[#1e1d30]">
+            <div className="h-full w-full overflow-hidden rounded-[28px] border-[4px] border-white bg-black shadow-xl dark:border-[#111827]">
               <Stories
                 key={`${current.id}-${slideIndex}`}
                 currentIndex={Math.min(slideIndex, Math.max(0, (current.slides?.length || 1) - 1))}
                 stories={
-                  current.slides && current.slides.length > 1
+                  current.slides && current.slides.length > 0
                     ? current.slides.map((slide) => ({
                         url: slide.image,
-                        header: {
-                          heading: current.name,
-                          subheading: `${slide.location} · ${slide.time}`,
-                          profileImage: current.avatar,
-                        },
                       }))
-                    : stories.slice(safeIndex).map((s) => ({
-                        url: s.image,
-                        header: {
-                          heading: s.name,
-                          subheading: s.location,
-                          profileImage: s.avatar,
+                    : [
+                        {
+                          url: current.image,
                         },
-                      }))
+                      ]
                 }
                 defaultInterval={viewersOpen || storyPaused ? 999_999 : 4500}
                 isPaused={viewersOpen || storyPaused}
@@ -262,11 +332,7 @@ export function StoryViewerModal({
                   if (slideIndex < slideCount - 1) setSlideIndex((i) => i + 1);
                 }}
                 onAllStoriesEnd={() => {
-                  if (current.slides && current.slides.length > 1) {
-                    next();
-                  } else {
-                    onClose();
-                  }
+                  next();
                 }}
               />
             </div>
@@ -276,7 +342,7 @@ export function StoryViewerModal({
               alt={current.name}
               onClick={() => setAutoPlayStories(true)}
               title="Click to play story sequence"
-              className="h-full w-full cursor-pointer rounded-[28px] border-[4px] border-white object-cover shadow-xl dark:border-[#1e1d30]"
+              className="h-full w-full cursor-pointer rounded-[28px] border-[4px] border-white object-cover shadow-xl dark:border-[#111827]"
             />
           )}
           <span className="sr-only">{syncedAgo}</span>
@@ -288,14 +354,14 @@ export function StoryViewerModal({
                 if (!text) return;
                 setReplyText('');
                 try {
-                  await syncStoryComment({ postId: currentSlideId, text }).unwrap();
+                  await addStoryComment({ storyId: currentSlideId, body: text }).unwrap();
                 } catch {
                   // optimistic feedback
                 }
                 toast.success('Reply sent');
               }}
               onClick={(e) => e.stopPropagation()}
-              className="absolute inset-x-4 bottom-4 z-[1000] flex items-center gap-2 rounded-full border border-white/25 bg-black/55 px-3 py-1.5 backdrop-blur-md"
+              className="absolute inset-x-4 bottom-4 z-[1000] flex items-center gap-2.5"
             >
               <input
                 type="text"
@@ -303,8 +369,8 @@ export function StoryViewerModal({
                 onChange={(e) => setReplyText(e.target.value)}
                 onFocus={() => setStoryPaused(true)}
                 onBlur={() => setStoryPaused(false)}
-                placeholder="Send message..."
-                className="min-w-0 flex-1 bg-transparent px-1.5 text-xs text-white placeholder:text-white/70 outline-none"
+                placeholder={`Reply to ${current.username || current.name}...`}
+                className="h-10 min-w-0 flex-1 rounded-full border border-white/60 bg-black/30 px-4 text-xs text-white placeholder:text-white/85 backdrop-blur-md outline-none focus:border-white"
               />
               <button
                 type="button"
@@ -314,10 +380,10 @@ export function StoryViewerModal({
                   void syncStoryLike({ postId: currentSlideId, unlike: !nextLiked });
                 }}
                 aria-label="Like story"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white transition hover:scale-110 cursor-pointer"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition hover:scale-110 cursor-pointer"
               >
                 <Heart
-                  className={`h-4 w-4 ${
+                  className={`h-5 w-5 ${
                     likedStories[currentSlideId] ? 'fill-[#ff3b5c] text-[#ff3b5c]' : ''
                   }`}
                 />
@@ -325,9 +391,9 @@ export function StoryViewerModal({
               <button
                 type="submit"
                 aria-label="Send story reply"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#5f03ff] text-white transition hover:bg-[#4900cc] cursor-pointer"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition hover:scale-110 cursor-pointer"
               >
-                <Send className="h-3.5 w-3.5" />
+                <Send className="h-5 w-5" />
               </button>
             </form>
           )}
@@ -355,7 +421,7 @@ export function StoryViewerModal({
                       {viewersList.slice(0, 3).map((v, vi) => (
                         <img
                           key={v.id || vi}
-                          src={resolveMediaUrl(v.avatar, true) || logoBlack}
+                          src={resolveMediaUrl(v.avatar, true) || defaultAvatar}
                           alt=""
                           className="h-5 w-5 rounded-full border border-white object-cover bg-[#f2eefd]"
                         />
@@ -432,7 +498,7 @@ export function StoryViewerModal({
                                   className="flex min-w-0 flex-1 items-center gap-3 text-left transition-opacity hover:opacity-80 cursor-pointer"
                                 >
                                   <img
-                                    src={resolveMediaUrl(v.avatar, true) || logoBlack}
+                                    src={resolveMediaUrl(v.avatar, true) || defaultAvatar}
                                     alt={v.name || v.username || 'Viewer'}
                                     className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd] ring-1 ring-black/5 dark:ring-white/10"
                                   />
@@ -490,7 +556,7 @@ export function StoryViewerModal({
           type="button"
           onClick={next}
           aria-label="Next story"
-          className="absolute right-6 z-10 inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-sm transition hover:bg-neutral-50 dark:bg-[#1e1d30] dark:text-white cursor-pointer"
+          className="absolute right-6 z-10 inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-sm transition hover:bg-neutral-50 dark:bg-[#111827] dark:text-white cursor-pointer"
         >
           <ChevronRight className="h-5 w-5" />
         </button>
@@ -503,10 +569,10 @@ export function StoryViewerModal({
         <button
           type="button"
           onClick={onOpenCreateStory}
-          className="mt-6 flex items-center gap-4 text-left cursor-pointer group"
+          className="mt-6 flex items-center gap-3.5 text-left cursor-pointer group"
         >
-          <span className="inline-flex h-[54px] w-[54px] items-center justify-center rounded-full border-2 border-dashed border-[#5f03ff] text-[#5f03ff] transition group-hover:bg-[#f2eefd] dark:group-hover:bg-[#5f03ff]/15">
-            <Plus className="h-6 w-6" />
+          <span className="inline-flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[#5f03ff] text-[#5f03ff] transition group-hover:bg-[#f2eefd] dark:group-hover:bg-[#5f03ff]/15">
+            <Plus className="h-5 w-5" />
           </span>
           <span className="text-[14.5px] font-medium text-black dark:text-white">
             Add your story
@@ -518,15 +584,19 @@ export function StoryViewerModal({
             <button
               key={s.id}
               type="button"
-              onClick={() => onSelectIndex(idx)}
-              className="flex w-full items-center justify-between py-1 text-left transition hover:opacity-80 cursor-pointer"
+              onClick={() => {
+                setSlideIndex(0);
+                setViewersOpen(false);
+                onSelectIndex(idx);
+              }}
+              className="flex w-full items-center justify-between gap-3 py-1 text-left transition hover:opacity-80 cursor-pointer"
             >
-              <div className="flex items-center gap-3.5">
-                <div className="relative">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="relative shrink-0">
                   <img
-                    src={s.avatar}
+                    src={s.avatar || defaultAvatar}
                     alt={s.name}
-                    className={`h-[48px] w-[48px] rounded-full border-2 object-cover ${
+                    className={`h-[50px] w-[50px] rounded-full border-2 object-cover bg-[#f2eefd] ${
                       idx === activeIndex
                         ? 'border-[#5f03ff]'
                         : 'border-[#5f03ff]/75'
@@ -538,17 +608,17 @@ export function StoryViewerModal({
                     </span>
                   )}
                 </div>
-                <div>
-                  <p className="text-[14px] font-semibold text-black dark:text-white">
+                <div className="min-w-0">
+                  <p className="truncate text-[14px] font-semibold text-black dark:text-white">
                     {s.name}
                   </p>
-                  <p className="text-[12px] text-[#737373] dark:text-slate-400">
+                  <p className="truncate text-[12px] text-[#737373] dark:text-slate-400">
                     {s.location}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 border-l border-[#e4e4ec] pl-3 dark:border-white/15">
+              <div className="flex shrink-0 items-center gap-3 whitespace-nowrap border-l border-[#e4e4ec] pl-3 dark:border-white/15">
                 <span className="text-[12px] font-medium text-[#5f03ff] dark:text-[#a78bfa]">
                   {s.count}{' '}
                   <span className="font-normal text-[#8e8e93]">{s.time}</span>
