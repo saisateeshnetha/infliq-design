@@ -48,6 +48,28 @@ describe('validationSchemas', () => {
       }).success
     ).toBe(true);
 
+    expect(
+      validateWithSchema(personalProfileSchema, {
+        name: 'John Doe',
+        username: 'johndoe.design',
+        email: '',
+        phone: '+1 555 014 8821',
+        location: '',
+        bio: 'Product designer',
+      }).success
+    ).toBe(true);
+
+    expect(
+      validateWithSchema(personalProfileSchema, {
+        name: 'John Doe',
+        username: 'ab',
+        email: 'bad-email',
+        phone: '+1 555 014 8821',
+        location: '',
+        bio: 'Product designer',
+      }).success
+    ).toBe(false);
+
     expect(validateWithSchema(chatMessageSchema, { text: '   ' }).success).toBe(false);
     expect(validateWithSchema(chatMessageSchema, { text: 'Hello!' }).success).toBe(true);
   });

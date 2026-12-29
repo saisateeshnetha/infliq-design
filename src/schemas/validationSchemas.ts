@@ -17,11 +17,11 @@ export const registerSchema = z
       .string()
       .trim()
       .regex(
-        /^[a-zA-Z0-9._]{2,30}$/,
-        'Username must be 2–30 characters (letters, numbers, dots, underscores).'
+        /^[a-zA-Z0-9._]{3,40}$/,
+        'Username must be 3–40 characters (letters, numbers, dots, underscores).'
       ),
-    password: z.string().min(6, 'Password must be at least 6 characters.'),
-    confirmPassword: z.string().min(6, 'Confirm your password.'),
+    password: z.string().min(8, 'Password must be at least 8 characters.'),
+    confirmPassword: z.string().min(8, 'Confirm your password.'),
   })
   .refine((v) => v.password === v.confirmPassword, {
     message: 'Passwords do not match.',
@@ -45,15 +45,16 @@ export const personalProfileSchema = z.object({
     .string()
     .trim()
     .regex(
-      /^[a-zA-Z0-9._]{2,30}$/,
-      'Username must be 2–30 characters (letters, numbers, dots, underscores).'
+      /^[a-zA-Z0-9._]{3,40}$/,
+      'Username must be 3–40 characters (letters, numbers, dots, underscores).'
     ),
-  email: z.string().trim().email('Enter a valid email address.'),
+  email: z.string().trim().email('Enter a valid email address.').or(z.literal('')),
   phone: z
     .string()
     .trim()
-    .regex(/^[+]?[\d\s()-]{6,20}$/, 'Enter a valid phone number.'),
-  location: z.string().trim().min(2, 'Location is required.'),
+    .regex(/^[+]?[\d\s()-]{6,20}$/, 'Enter a valid phone number.')
+    .or(z.literal('')),
+  location: z.string().trim().max(120, 'Location must be 120 characters or less.'),
   bio: z.string().max(120, 'Bio must be 120 characters or less.'),
 });
 

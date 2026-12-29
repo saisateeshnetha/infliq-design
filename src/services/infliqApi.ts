@@ -58,6 +58,17 @@ export const infliqApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Auth', 'Profile'],
     }),
+    selectLoginAccount: builder.mutation<
+      LoginResponse,
+      { selectionToken: string; userId: string }
+    >({
+      query: (body) => ({
+        url: API_ENDPOINTS.AUTH.LOGIN_SELECT_ACCOUNT,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Auth', 'Profile'],
+    }),
     register: builder.mutation<LoginResponse & { registered?: boolean; message?: string }, RegisterRequest>({
       query: (payload) => ({
         url: API_ENDPOINTS.AUTH.REGISTER,
@@ -78,6 +89,7 @@ export const infliqApi = baseApi.injectEndpoints({
         username?: string;
         valid?: boolean;
         available?: boolean;
+        reason?: string;
         suggestions?: string[];
         message?: string;
         error?: string;
@@ -1192,6 +1204,252 @@ export const infliqApi = baseApi.injectEndpoints({
     toggleAdminFeatureFlag: builder.mutation<unknown, { key: string; enabled: boolean }>({
       query: (body) => ({ url: API_ENDPOINTS.ADMIN.FEATURE_FLAGS, method: 'PATCH', body }),
     }),
+
+    // ================= PUBLIC & ADMIN SETTINGS CONTENT =================
+    getSettingsContentBundle: builder.query<
+      {
+        success?: boolean;
+        about?: Record<string, unknown>;
+        policies?: Array<Record<string, unknown>>;
+        faqs?: Array<Record<string, unknown>>;
+        helpTopics?: Array<Record<string, unknown>>;
+      },
+      void
+    >({
+      query: () => API_ENDPOINTS.CONTENT.SETTINGS,
+    }),
+    getPublicPolicies: builder.query<{ success?: boolean; policies?: Array<Record<string, unknown>> }, void>({
+      query: () => API_ENDPOINTS.CONTENT.POLICIES,
+    }),
+    getPublicPolicyBySlug: builder.query<{ success?: boolean; policy?: Record<string, unknown> }, string>({
+      query: (slug) => API_ENDPOINTS.CONTENT.POLICY_BY_SLUG(slug),
+    }),
+    getPublicFaqs: builder.query<
+      { success?: boolean; faqs?: Array<Record<string, unknown>> },
+      { q?: string; category?: string } | void
+    >({
+      query: (params) => ({ url: API_ENDPOINTS.CONTENT.FAQS, params: params || undefined }),
+    }),
+    getPublicHelpTopics: builder.query<
+      { success?: boolean; helpTopics?: Array<Record<string, unknown>> },
+      { q?: string } | void
+    >({
+      query: (params) => ({ url: API_ENDPOINTS.CONTENT.HELP_TOPICS, params: params || undefined }),
+    }),
+    getPublicHelpTopicBySlug: builder.query<{ success?: boolean; topic?: Record<string, unknown> }, string>({
+      query: (slug) => API_ENDPOINTS.CONTENT.HELP_TOPIC_BY_SLUG(slug),
+    }),
+    getPublicAbout: builder.query<{ success?: boolean; about?: Record<string, unknown>; policies?: unknown[] }, void>({
+      query: () => API_ENDPOINTS.CONTENT.ABOUT,
+    }),
+    getAdminPolicies: builder.query<{ success?: boolean; policies?: unknown[] }, void>({
+      query: () => API_ENDPOINTS.ADMIN.CONTENT_POLICIES,
+    }),
+    createAdminPolicy: builder.mutation<unknown, Record<string, unknown>>({
+      query: (body) => ({ url: API_ENDPOINTS.ADMIN.CONTENT_POLICIES, method: 'POST', body }),
+    }),
+    getAdminPolicyBySlug: builder.query<unknown, string>({
+      query: (slug) => API_ENDPOINTS.ADMIN.CONTENT_POLICY_BY_SLUG(slug),
+    }),
+    updateAdminPolicy: builder.mutation<unknown, { slug: string; body: Record<string, unknown> }>({
+      query: ({ slug, body }) => ({
+        url: API_ENDPOINTS.ADMIN.CONTENT_POLICY_BY_SLUG(slug),
+        method: 'PATCH',
+        body,
+      }),
+    }),
+    deleteAdminPolicy: builder.mutation<unknown, string>({
+      query: (slug) => ({ url: API_ENDPOINTS.ADMIN.CONTENT_POLICY_BY_SLUG(slug), method: 'DELETE' }),
+    }),
+    getAdminFaqs: builder.query<{ success?: boolean; faqs?: unknown[] }, void>({
+      query: () => API_ENDPOINTS.ADMIN.CONTENT_FAQS,
+    }),
+    createAdminFaq: builder.mutation<unknown, Record<string, unknown>>({
+      query: (body) => ({ url: API_ENDPOINTS.ADMIN.CONTENT_FAQS, method: 'POST', body }),
+    }),
+    updateAdminFaq: builder.mutation<unknown, { id: string; body: Record<string, unknown> }>({
+      query: ({ id, body }) => ({
+        url: API_ENDPOINTS.ADMIN.CONTENT_FAQ_BY_ID(id),
+        method: 'PATCH',
+        body,
+      }),
+    }),
+    deleteAdminFaq: builder.mutation<unknown, string>({
+      query: (id) => ({ url: API_ENDPOINTS.ADMIN.CONTENT_FAQ_BY_ID(id), method: 'DELETE' }),
+    }),
+    getAdminHelpTopics: builder.query<{ success?: boolean; helpTopics?: unknown[] }, void>({
+      query: () => API_ENDPOINTS.ADMIN.CONTENT_HELP_TOPICS,
+    }),
+    createAdminHelpTopic: builder.mutation<unknown, Record<string, unknown>>({
+      query: (body) => ({ url: API_ENDPOINTS.ADMIN.CONTENT_HELP_TOPICS, method: 'POST', body }),
+    }),
+    updateAdminHelpTopic: builder.mutation<unknown, { id: string; body: Record<string, unknown> }>({
+      query: ({ id, body }) => ({
+        url: API_ENDPOINTS.ADMIN.CONTENT_HELP_TOPIC_BY_ID(id),
+        method: 'PATCH',
+        body,
+      }),
+    }),
+    deleteAdminHelpTopic: builder.mutation<unknown, string>({
+      query: (id) => ({ url: API_ENDPOINTS.ADMIN.CONTENT_HELP_TOPIC_BY_ID(id), method: 'DELETE' }),
+    }),
+    getAdminAbout: builder.query<unknown, void>({
+      query: () => API_ENDPOINTS.ADMIN.CONTENT_ABOUT,
+    }),
+    updateAdminAbout: builder.mutation<unknown, Record<string, unknown>>({
+      query: (body) => ({ url: API_ENDPOINTS.ADMIN.CONTENT_ABOUT, method: 'PATCH', body }),
+    }),
+    getPublicAppConfig: builder.query<
+      {
+        success?: boolean;
+        maintenanceMode?: boolean;
+        maintenanceMessage?: string;
+        updateRequired?: boolean;
+        updateAvailable?: boolean;
+      },
+      { platform?: 'web' | 'android' | 'ios'; version?: string } | void
+    >({
+      query: (params) => ({ url: API_ENDPOINTS.CONTENT.APP_CONFIG, params: params || undefined }),
+    }),
+    getPublicBanners: builder.query<
+      { success?: boolean; banners?: Array<Record<string, unknown>> },
+      { platform?: 'web' | 'mobile' } | void
+    >({
+      query: (params) => ({ url: API_ENDPOINTS.CONTENT.BANNERS, params: params || undefined }),
+    }),
+    initMultipartUpload: builder.mutation<unknown, Record<string, unknown>>({
+      query: (body) => ({ url: API_ENDPOINTS.MEDIA.MULTIPART_INIT, method: 'POST', body }),
+    }),
+    getMultipartPartUrl: builder.mutation<
+      unknown,
+      { mediaId: string; partNumber: number }
+    >({
+      query: ({ mediaId, partNumber }) => ({
+        url: API_ENDPOINTS.MEDIA.MULTIPART_PART_URL(mediaId),
+        method: 'POST',
+        body: { partNumber },
+      }),
+    }),
+    completeMultipartUpload: builder.mutation<
+      unknown,
+      { mediaId: string; parts: Array<{ partNumber: number; etag: string }> }
+    >({
+      query: ({ mediaId, parts }) => ({
+        url: API_ENDPOINTS.MEDIA.MULTIPART_COMPLETE(mediaId),
+        method: 'POST',
+        body: { parts },
+      }),
+    }),
+    abortMultipartUpload: builder.mutation<unknown, string>({
+      query: (mediaId) => ({ url: API_ENDPOINTS.MEDIA.MULTIPART_ABORT(mediaId), method: 'POST' }),
+    }),
+    publishVisionVideo: builder.mutation<unknown, Record<string, unknown>>({
+      query: (body) => ({ url: API_ENDPOINTS.VISION.BASE, method: 'POST', body }),
+      invalidatesTags: ['Videos'],
+    }),
+    getVisionLongVideos: builder.query<
+      { success?: boolean; videos?: unknown[] },
+      {
+        category?: string;
+        hashtag?: string;
+        authorId?: string;
+        q?: string;
+        sort?: 'newest' | 'most_viewed';
+        limit?: number;
+        offset?: number;
+      } | void
+    >({
+      query: (params) => ({ url: API_ENDPOINTS.VISION.BASE, params: params || undefined }),
+      providesTags: ['Videos'],
+    }),
+    getVisionContinueWatching: builder.query<{ success?: boolean; videos?: unknown[] }, void>({
+      query: () => API_ENDPOINTS.VISION.CONTINUE_WATCHING,
+      providesTags: ['Videos'],
+    }),
+    getVisionVideoById: builder.query<{ success?: boolean; video?: Record<string, unknown> }, string>({
+      query: (id) => API_ENDPOINTS.VISION.BY_ID(id),
+      providesTags: ['Videos'],
+    }),
+    saveVisionProgress: builder.mutation<
+      unknown,
+      { id: string; watchedSeconds: number; durationSeconds?: number }
+    >({
+      query: ({ id, ...body }) => ({
+        url: API_ENDPOINTS.VISION.PROGRESS(id),
+        method: 'POST',
+        body,
+      }),
+    }),
+    getAdminAppConfig: builder.query<unknown, void>({
+      query: () => API_ENDPOINTS.ADMIN.CONTENT_APP_CONFIG,
+    }),
+    updateAdminAppConfig: builder.mutation<unknown, Record<string, unknown>>({
+      query: (body) => ({ url: API_ENDPOINTS.ADMIN.CONTENT_APP_CONFIG, method: 'PATCH', body }),
+    }),
+    getAdminBanners: builder.query<{ success?: boolean; banners?: unknown[] }, void>({
+      query: () => API_ENDPOINTS.ADMIN.CONTENT_BANNERS,
+    }),
+    createAdminBanner: builder.mutation<unknown, Record<string, unknown>>({
+      query: (body) => ({ url: API_ENDPOINTS.ADMIN.CONTENT_BANNERS, method: 'POST', body }),
+    }),
+    updateAdminBanner: builder.mutation<unknown, { id: string; body: Record<string, unknown> }>({
+      query: ({ id, body }) => ({
+        url: API_ENDPOINTS.ADMIN.CONTENT_BANNER_BY_ID(id),
+        method: 'PATCH',
+        body,
+      }),
+    }),
+    deleteAdminBanner: builder.mutation<unknown, string>({
+      query: (id) => ({ url: API_ENDPOINTS.ADMIN.CONTENT_BANNER_BY_ID(id), method: 'DELETE' }),
+    }),
+    getAdminSupportTickets: builder.query<
+      { success?: boolean; tickets?: unknown[]; counts?: Record<string, number> },
+      { status?: string; q?: string; limit?: number; offset?: number } | void
+    >({
+      query: (params) => ({ url: API_ENDPOINTS.ADMIN.SUPPORT_TICKETS, params: params || undefined }),
+    }),
+    updateAdminSupportTicket: builder.mutation<
+      unknown,
+      { id: string; status?: string; adminReply?: string }
+    >({
+      query: ({ id, ...body }) => ({
+        url: API_ENDPOINTS.ADMIN.SUPPORT_TICKET_BY_ID(id),
+        method: 'PATCH',
+        body,
+      }),
+    }),
+    getAdminAccountDeletions: builder.query<
+      { success?: boolean; requests?: unknown[] },
+      { status?: string } | void
+    >({
+      query: (params) => ({ url: API_ENDPOINTS.ADMIN.ACCOUNT_DELETIONS, params: params || undefined }),
+    }),
+    processAdminAccountDeletion: builder.mutation<
+      unknown,
+      { id: string; action: 'cancel' | 'execute' }
+    >({
+      query: ({ id, action }) => ({
+        url: API_ENDPOINTS.ADMIN.ACCOUNT_DELETION_BY_ID(id),
+        method: 'PATCH',
+        body: { action },
+      }),
+    }),
+    getAdminAccountExports: builder.query<
+      { success?: boolean; requests?: unknown[] },
+      { status?: string } | void
+    >({
+      query: (params) => ({ url: API_ENDPOINTS.ADMIN.ACCOUNT_EXPORTS, params: params || undefined }),
+    }),
+    updateAdminAccountExport: builder.mutation<
+      unknown,
+      { id: string; status: string; downloadUrl?: string }
+    >({
+      query: ({ id, ...body }) => ({
+        url: API_ENDPOINTS.ADMIN.ACCOUNT_EXPORT_BY_ID(id),
+        method: 'PATCH',
+        body,
+      }),
+    }),
   }),
 });
 
@@ -1201,6 +1459,7 @@ export const {
   useVerifyFirebasePhoneMutation,
   useLoginMutation,
   useVerifyLogin2faMutation,
+  useSelectLoginAccountMutation,
   useRegisterMutation,
   useCheckUsernameQuery,
   useLazyCheckUsernameQuery,
@@ -1397,4 +1656,49 @@ export const {
   useUpdateAdminBillingInvoiceStatusMutation,
   useGetAdminFeatureFlagsQuery,
   useToggleAdminFeatureFlagMutation,
+  useGetSettingsContentBundleQuery,
+  useGetPublicPoliciesQuery,
+  useGetPublicPolicyBySlugQuery,
+  useGetPublicFaqsQuery,
+  useGetPublicHelpTopicsQuery,
+  useGetPublicHelpTopicBySlugQuery,
+  useGetPublicAboutQuery,
+  useGetAdminPoliciesQuery,
+  useCreateAdminPolicyMutation,
+  useGetAdminPolicyBySlugQuery,
+  useUpdateAdminPolicyMutation,
+  useDeleteAdminPolicyMutation,
+  useGetAdminFaqsQuery,
+  useCreateAdminFaqMutation,
+  useUpdateAdminFaqMutation,
+  useDeleteAdminFaqMutation,
+  useGetAdminHelpTopicsQuery,
+  useCreateAdminHelpTopicMutation,
+  useUpdateAdminHelpTopicMutation,
+  useDeleteAdminHelpTopicMutation,
+  useGetAdminAboutQuery,
+  useUpdateAdminAboutMutation,
+  useGetPublicAppConfigQuery,
+  useGetPublicBannersQuery,
+  useGetAdminAppConfigQuery,
+  useUpdateAdminAppConfigMutation,
+  useGetAdminBannersQuery,
+  useCreateAdminBannerMutation,
+  useUpdateAdminBannerMutation,
+  useDeleteAdminBannerMutation,
+  useGetAdminSupportTicketsQuery,
+  useUpdateAdminSupportTicketMutation,
+  useGetAdminAccountDeletionsQuery,
+  useProcessAdminAccountDeletionMutation,
+  useGetAdminAccountExportsQuery,
+  useUpdateAdminAccountExportMutation,
+  useInitMultipartUploadMutation,
+  useGetMultipartPartUrlMutation,
+  useCompleteMultipartUploadMutation,
+  useAbortMultipartUploadMutation,
+  usePublishVisionVideoMutation,
+  useGetVisionLongVideosQuery,
+  useGetVisionContinueWatchingQuery,
+  useGetVisionVideoByIdQuery,
+  useSaveVisionProgressMutation,
 } = infliqApi;

@@ -29,6 +29,8 @@ import {
 import { uploadFileToS3 } from '../../services/s3UploadService';
 import {
   useCheckUsernameQuery,
+  useCreateSupportTicketMutation,
+  useGetSettingsContentBundleQuery,
   useSendTestPushNotificationMutation,
 } from '../../services/infliqApi';
 import type { useProfileSettingsController } from '../../controllers/useProfileSettingsController';
@@ -150,6 +152,7 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
   } = ctrl;
 
   const [followSearch, setFollowSearch] = useState('');
+  const [createSupportTicket] = useCreateSupportTicketMutation();
 
   const currentUsername = (userProfile.username || '').replace(/^@/, '').trim().toLowerCase();
   const trimmedFormUsername = personalForm.username.trim().replace(/^@/, '');
@@ -165,6 +168,10 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
     isError: isUsernameCheckError,
   } = useCheckUsernameQuery(debouncedUsername, {
     skip: settingsSection !== 'personal-info' || debouncedUsername.length < 3,
+  });
+
+  const { data: settingsContent } = useGetSettingsContentBundleQuery(undefined, {
+    skip: settingsSection !== 'about' && settingsSection !== 'help',
   });
 
   const showUsernameStatus =
@@ -402,9 +409,10 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
                     ) : (
                       <div className="mt-1 space-y-1.5">
                         <p className="text-xs font-medium text-rose-600">
-                          {usernameCheck.valid === false
-                            ? usernameCheck.message || 'Invalid username format'
-                            : 'Username is already taken'}
+                          {usernameCheck.reason ||
+                            (usernameCheck.valid === false
+                              ? usernameCheck.message || 'Invalid username format'
+                              : 'Username is already taken')}
                         </p>
                         {Array.isArray(usernameCheck.suggestions) &&
                           usernameCheck.suggestions.length > 0 && (
@@ -1209,9 +1217,17 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
                     return;
                   }
                   try {
-                    await ctrl.submitContentReport(check.data.reason, 'bug').unwrap();
+                    await createSupportTicket({
+                      subject: 'Bug Report',
+                      description: check.data.reason,
+                      category: 'bug',
+                    }).unwrap();
                   } catch {
-                    // fall through cleanly with confirmation notice
+                    try {
+                      await ctrl.submitContentReport(check.data.reason, 'bug').unwrap();
+                    } catch {
+                      // fall through cleanly with confirmation notice
+                    }
                   }
                   setReportProblemText('');
                   setReportProblemOpen(false);
@@ -1261,11 +1277,13 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
             </div>
             <div>
               <p className="text-[17px] font-bold text-black dark:text-white">
-                A place to connect and create.
+                {String(settingsContent?.about?.headline || 'A place to connect and create.')}
               </p>
               <p className="mt-1.5 text-[13px] text-[#666666] dark:text-slate-300">
-                Share what inspires you, discover new perspectives and connect with the communities
-                that matter to you.
+                {String(
+                  settingsContent?.about?.description ||
+                    'Share what inspires you, discover new perspectives and connect with the communities that matter to you.'
+                )}
               </p>
             </div>
           </div>
@@ -1275,7 +1293,13 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
           </h2>
 
           <div>
-            {[
+            {(Array.isArray(settingsContent?.policies) && settingsContent.policies.length > 0
+              ? settingsContent.policies.map((p) => [
+                  String(p.title || ''),
+                  String(p.subtitle || ''),
+                  String(p.content || ''),
+                ])
+              : [
               [
                 'Community Guidelines',
                 'How we build a respectful and welcoming community',
@@ -1301,7 +1325,8 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
                 'Acknowledgments and third-party software licenses',
                 'INFLIQ is built with React, Redux Toolkit, RTK Query, Tailwind CSS, Socket.IO, LiveKit, i18next, and Lucide Icons under MIT / Apache-2.0 open-source licenses.',
               ],
-            ].map(([t, s, body]) => (
+            ]
+            ).map(([t, s, body]) => (
               <NavRow
                 key={t}
                 title={t}

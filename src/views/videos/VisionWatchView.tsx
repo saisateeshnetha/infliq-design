@@ -25,6 +25,7 @@ import { FIGMA_ICONS } from '../../models/MediaModel';
 import {
   useDeleteFeedPostMutation,
   useGetPostCommentsQuery,
+  useSaveVisionProgressMutation,
   useSubmitContentReportMutation,
   useSyncFeedCommentMutation,
   useSyncFeedLikeMutation,
@@ -78,6 +79,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
   const [syncFeedLike] = useSyncFeedLikeMutation();
   const [deleteVisionVideo] = useDeleteFeedPostMutation();
   const [reportVisionVideo] = useSubmitContentReportMutation();
+  const [saveVisionProgress] = useSaveVisionProgressMutation();
 
   const watchComments = useMemo(() => {
     const apiComments = Array.isArray(commentsData?.comments)
@@ -171,8 +173,25 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                   setProgressPct((el.currentTime / el.duration) * 100);
                 }
               }}
+              onPause={(e) => {
+                const el = e.currentTarget as HTMLVideoElement | null;
+                if (el && el.currentTime >= 1) {
+                  void saveVisionProgress({
+                    id: v.id,
+                    watchedSeconds: Math.floor(el.currentTime),
+                    durationSeconds: durationSec ? Math.floor(durationSec) : undefined,
+                  });
+                }
+              }}
               onEnded={() => {
                 setIsPlaying(false);
+                if (durationSec >= 1) {
+                  void saveVisionProgress({
+                    id: v.id,
+                    watchedSeconds: Math.floor(durationSec),
+                    durationSeconds: Math.floor(durationSec),
+                  });
+                }
                 if (videos.autoplay && upNext[0]) {
                   videos.setWatchingVideo(upNext[0]);
                 }

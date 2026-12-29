@@ -244,9 +244,10 @@ export function RegisterView({ auth, isDark, onToggleTheme, onBackToLogin }: Reg
               ) : (
                 <div className="mt-1 space-y-1.5">
                   <p className="text-xs font-medium text-rose-600">
-                    {usernameCheck.valid === false
-                      ? usernameCheck.message || 'Invalid username format'
-                      : 'Username is already taken'}
+                    {usernameCheck.reason ||
+                      (usernameCheck.valid === false
+                        ? usernameCheck.message || 'Invalid username format'
+                        : 'Username is already taken')}
                   </p>
                   {Array.isArray(usernameCheck.suggestions) && usernameCheck.suggestions.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5">
