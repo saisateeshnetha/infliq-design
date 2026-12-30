@@ -40,6 +40,8 @@ import { EngagementBar } from '@/components/engagement/EngagementBar';
 import { EngagementControlItems } from '@/components/engagement/EngagementControlItems';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+import { getPostVideo } from '@/utils/feedVideo';
+import { FeedVideo } from './FeedVideo';
 import { PostMediaGrid } from './PostMedia';
 
 export function PostCard({
@@ -299,91 +301,125 @@ export function PostCard({
     </div>
   );
 
-  return (
-    <article className="-mx-3 bg-white px-6 dark:bg-[#0b0f1a] sm:mx-0 sm:rounded-[25px] sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] sm:px-[18px] sm:pt-[13px] sm:pb-[14px] sm:dark:bg-[#111827] dark:shadow-none">
-      {/* Author Row */}
-      <div className="mb-3.5 flex items-center justify-between sm:mb-4">
-        <button
-          type="button"
-          onClick={() => post.authorId && onOpenProfile?.(post.authorId, post.author)}
-          className="flex items-center gap-[9px] text-left cursor-pointer hover:opacity-80"
-        >
+  const video = getPostVideo(post);
+  const openAuthor = () => {
+    if (post.authorId) onOpenProfile?.(post.authorId, post.author);
+  };
+  const likeByDoubleTap = () => {
+    if (!post.liked) onToggleLike(post.id);
+    setDoubleTapHeart(true);
+    window.setTimeout(() => setDoubleTapHeart(false), 700);
+  };
+
+  const optionsLook = video
+    ? 'h-9 min-w-9 px-2 text-white hover:bg-white/15'
+    : savedPost
+      ? 'h-[47px] px-3.5 bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff]'
+      : 'h-[47px] w-[47px] px-3.5 bg-[#f2f2f2] text-black hover:bg-black/10 dark:bg-[#1e293b] dark:text-[#f8fafc]';
+
+  /** Above photos and text; on top of the picture for a video. */
+  const authorRow = (
+    <div
+      className={
+        video
+          ? 'absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 bg-linear-to-b from-black/60 to-transparent px-4 pt-3 pb-8 text-white sm:rounded-t-[8px] sm:px-3'
+          : 'mb-3.5 flex items-center justify-between gap-3 sm:mb-4'
+      }
+    >
+      <div className="flex min-w-0 items-center gap-[9px]">
+        <button type="button" onClick={openAuthor} aria-label={`Open ${post.author}'s profile`} className="shrink-0 cursor-pointer hover:opacity-80">
           <img
             src={post.avatar || defaultAvatar}
-            alt={post.author}
+            alt=""
             onError={(e) => {
               e.currentTarget.src = defaultAvatar;
             }}
-            className="h-10 w-10 sm:h-[50px] sm:w-[50px] rounded-full object-cover bg-[#f2eefd] dark:bg-[#1e293b]"
+            className={`h-10 w-10 rounded-full object-cover bg-[#f2eefd] dark:bg-[#1e293b] ${video ? '' : 'sm:h-[50px] sm:w-[50px]'}`}
           />
-          <div className="min-w-0">
-            <div className="flex items-center gap-[18px]">
-              <span className="truncate text-[13px] font-black text-black dark:text-[#f8fafc]">
-                {post.author}
-              </span>
-              {post.verified && <VerifiedBadge size={17} />}
-            </div>
-            {post.location && (
-              <p className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#737373] dark:text-slate-400">
-                <MapPin className="h-3 w-3 shrink-0" />
-                <span className="truncate max-w-[180px]">{post.location}</span>
-              </p>
-            )}
-          </div>
         </button>
-        {isPhone ? (
-          canFollow && (
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              disabled={isFollowPending(authorId)}
-              onClick={() => setFollowing(authorId, true)}
-              className="inline-flex h-[25px] shrink-0 items-center gap-1 rounded-full bg-[#5f03ff] px-3 text-[12px] font-bold text-white disabled:opacity-60 cursor-pointer"
+              onClick={openAuthor}
+              className={`truncate text-[13px] font-black cursor-pointer hover:opacity-80 ${video ? 'text-white' : 'text-black dark:text-[#f8fafc]'}`}
             >
-              <Plus className="h-3.5 w-3.5" strokeWidth={3} /> Follow
+              {post.author}
             </button>
-          )
-        ) : (
-        <div className="relative">
+            {post.verified && <VerifiedBadge size={video ? 14 : 17} />}
+            {video && <span className="shrink-0 text-[12.5px] whitespace-nowrap">• {post.timeAgo}</span>}
+          </div>
+          {post.audio &&
+            (video ? (
+              <p className="truncate text-[12px] leading-[16px]">
+                {[post.audio.title, post.audio.artist].filter(Boolean).join(' • ')}
+              </p>
+            ) : (
+              <PostMusic audio={post.audio} line />
+            ))}
+          {post.location && (
+            <p className={`mt-0.5 flex items-center gap-1 text-[11.5px] ${video ? '' : 'text-[#737373] dark:text-slate-400'}`}>
+              <MapPin className="h-3 w-3 shrink-0" />
+              <span className="truncate max-w-[180px]">{post.location}</span>
+            </p>
+          )}
+        </div>
+      </div>
+      {isPhone ? (
+        canFollow && (
           <button
             type="button"
-            onClick={() => setMenuOpen((o) => !o)}
-            aria-label="Post options"
-            className={`inline-flex h-[47px] items-center justify-center gap-1 rounded-full px-3.5 text-xs font-semibold transition cursor-pointer ${
-              savedPost
-                ? 'bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff]'
-                : 'w-[47px] bg-[#f2f2f2] text-black hover:bg-black/10 dark:bg-[#1e293b] dark:text-[#f8fafc]'
-            }`}
+            disabled={isFollowPending(authorId)}
+            onClick={() => setFollowing(authorId, true)}
+            className="inline-flex h-[25px] shrink-0 items-center gap-1 rounded-full bg-[#5f03ff] px-3 text-[12px] font-bold text-white disabled:opacity-60 cursor-pointer"
           >
-            <MoreVertical className="h-[18px] w-[18px] shrink-0" strokeWidth={2.75} />
-            {savedPost && <span>Saved</span>}
+            <Plus className="h-3.5 w-3.5" strokeWidth={3} /> Follow
           </button>
-          {menu}
-        </div>
-        )}
-      </div>
-
+        )
+      ) : (
       <div className="relative">
-        <PostMediaGrid
-          post={post}
-          onOpenPostModal={onOpenPostModal}
-          onDoubleTapLike={() => {
-            if (!post.liked) {
-              onToggleLike(post.id);
-            }
-            setDoubleTapHeart(true);
-            window.setTimeout(() => setDoubleTapHeart(false), 700);
-          }}
-        />
-        {doubleTapHeart && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <FigmaIcon
-              src={FIGMA_ICONS.fingerLoveActive}
-              mode="mask"
-              className="h-20 w-16 text-[#ff049f] drop-shadow-[0_8px_24px_rgba(255,4,159,0.55)] animate-[infliq-pop-in_0.22s_ease-out]"
-            />
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={() => setMenuOpen((o) => !o)}
+          aria-label="Post options"
+          className={`inline-flex items-center justify-center gap-1 rounded-full text-xs font-semibold transition cursor-pointer ${optionsLook}`}
+        >
+          <MoreVertical className="h-[18px] w-[18px] shrink-0" strokeWidth={2.75} />
+          {savedPost && <span>Saved</span>}
+        </button>
+        {menu}
       </div>
+      )}
+    </div>
+  );
+
+  const heart = doubleTapHeart && (
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <FigmaIcon
+        src={FIGMA_ICONS.fingerLoveActive}
+        mode="mask"
+        className="h-20 w-16 text-[#ff049f] drop-shadow-[0_8px_24px_rgba(255,4,159,0.55)] animate-[infliq-pop-in_0.22s_ease-out]"
+      />
+    </div>
+  );
+
+  return (
+    <article className="-mx-3 bg-white px-6 dark:bg-[#0b0f1a] sm:mx-0 sm:rounded-[25px] sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] sm:px-[18px] sm:pt-[13px] sm:pb-[14px] sm:dark:bg-[#111827] dark:shadow-none">
+      {video ? (
+        <div className="relative -mx-6 mb-4 sm:mx-auto sm:w-[min(100%,468px)]">
+          <FeedVideo video={video} audio={post.audio} onDoubleTapLike={likeByDoubleTap} />
+          {authorRow}
+          {heart}
+        </div>
+      ) : (
+        <>
+          {authorRow}
+          <div className="relative">
+            <PostMediaGrid post={post} onOpenPostModal={onOpenPostModal} onDoubleTapLike={likeByDoubleTap} />
+            {heart}
+          </div>
+        </>
+      )}
 
       {editing ? (
         <form
@@ -426,11 +462,6 @@ export function PostCard({
         <p className="text-[16px] leading-[21px] wrap-anywhere whitespace-pre-line text-black dark:text-[#f8fafc]">
           {displayedCaption}
         </p>
-      )}
-      {post.audio && (
-        <div className="mt-2.5">
-          <PostMusic audio={post.audio} />
-        </div>
       )}
       <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1">
         {post.hashtags.map((tag) => (

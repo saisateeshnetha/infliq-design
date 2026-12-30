@@ -9,7 +9,20 @@ import type { PostAudio } from '@/types';
 /** Only one post plays at a time. */
 let playingNow: HTMLAudioElement | null = null;
 
-export function PostMusic({ audio, onMedia = false }: { audio: PostAudio; onMedia?: boolean }) {
+const LOOKS = {
+  chip: 'gap-2 rounded-full px-3 py-1.5 text-xs font-semibold bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#c4b5fd]',
+  onMedia: 'gap-2 rounded-full px-3 py-1.5 text-xs font-semibold bg-black/50 text-white backdrop-blur-sm',
+  line: 'gap-1.5 text-[12px] leading-[16px] text-black/70 dark:text-slate-300',
+};
+
+interface PostMusicProps {
+  audio: PostAudio;
+  onMedia?: boolean;
+  /** Small line of text, as under the author's name in the feed. */
+  line?: boolean;
+}
+
+export function PostMusic({ audio, onMedia = false, line = false }: PostMusicProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -36,11 +49,7 @@ export function PostMusic({ audio, onMedia = false }: { audio: PostAudio; onMedi
   const label = [audio.title, audio.artist].filter(Boolean).join(' · ');
   return (
     <div
-      className={`inline-flex max-w-full items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${
-        onMedia
-          ? 'bg-black/50 text-white backdrop-blur-sm'
-          : 'bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#c4b5fd]'
-      }`}
+      className={`inline-flex max-w-full items-center ${LOOKS[line ? 'line' : onMedia ? 'onMedia' : 'chip']}`}
     >
       {url && !failed ? (
         <button

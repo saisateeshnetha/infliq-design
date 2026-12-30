@@ -1,6 +1,6 @@
 /**
  * @module pages/feed/components/PostMedia.tsx
- * Photos and videos of a feed post: carousel plus the desktop mosaic.
+ * Photos of a feed post: carousel plus the desktop mosaic.
  */
 import { useRef, useState } from 'react';
 import { useSwipeable } from 'react-swipeable';
@@ -61,12 +61,6 @@ export function PostMediaGrid({
   const imgs = (post.images || []).filter(Boolean);
   const [slideIdx, setSlideIdx] = useState(0);
   const clickTimerRef = useRef<number | null>(null);
-  const videoMedia = post.media?.find((m) => m.kind === 'video');
-  const videoSrc =
-    videoMedia?.hls_url ||
-    videoMedia?.cdn_url ||
-    post.videoUrl ||
-    imgs.find((u) => /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(u));
 
   const safeSlideIdx = imgs.length > 0 ? Math.min(slideIdx, imgs.length - 1) : 0;
   const goPrevSlide = () => setSlideIdx((i) => Math.max(0, i - 1));
@@ -90,30 +84,6 @@ export function PostMediaGrid({
       onOpenPostModal(post);
     }, 220);
   };
-
-  if (videoSrc) {
-    const posterImg =
-      videoMedia?.thumbnail_url || imgs.find((u) => !/\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(u));
-    return (
-      <div
-        onDoubleClick={(e) => {
-          e.stopPropagation();
-          onDoubleTapLike();
-        }}
-        className="-mx-6 mb-4 aspect-[431/475] overflow-hidden bg-black sm:mx-0 sm:aspect-auto sm:h-[420px] sm:rounded-[20px]"
-      >
-        <video
-          src={videoSrc}
-          poster={posterImg || undefined}
-          controls
-          muted
-          playsInline
-          preload="metadata"
-          className="h-full w-full object-cover"
-        />
-      </div>
-    );
-  }
 
   if (imgs.length === 0) {
     return null;
