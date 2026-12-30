@@ -2,8 +2,10 @@
  * @module pages/feed/components/PostDetailModal.tsx
  * Feed, stories, and buzz view component (PostDetailModal).
  */
-import { runOrUndo } from '@/utils/apiShapes';
-import { mapApiComments } from '@/utils/comments';
+import { runOrUndo, runAction } from '@/utils/apiShapes';
+import { commentLike, mapApiComments } from '@/utils/comments';
+import { useRepost } from '@/hooks/useRepost';
+import { PostMusic } from '@/components/common/PostMusic';
 import { useEffect, useRef, useState } from 'react';
 import Lightbox from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';
@@ -27,7 +29,7 @@ interface PostDetailModalProps {
   post: FeedPost | null;
   commentInput: string;
   onChangeComment: (val: string) => void;
-  onAddComment: (postId: string) => void;
+  onSharePost: (post: FeedPost) => void;
   onToggleLike: (postId: string) => void;
   hasPrevPost?: boolean;
   hasNextPost?: boolean;
@@ -41,7 +43,7 @@ export function PostDetailModal({
   post,
   commentInput,
   onChangeComment,
-  onAddComment,
+  onSharePost,
   onToggleLike,
   hasPrevPost = false,
   hasNextPost = false,
@@ -59,13 +61,14 @@ export function PostDetailModal({
   const [expandedReplies, setExpandedReplies] = useState<Record<string, boolean>>({});
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { data: apiCommentsData, refetch: refetchComments } = useGetPostCommentsQuery(
+  const { data: apiCommentsData } = useGetPostCommentsQuery(
     { postId: post?.id || '', sort: 'newest' },
     { skip: !post?.id }
   );
   const [fetchCommentReplies] = useLazyGetPostCommentsQuery();
   const [syncCommentLike] = useSyncCommentLikeMutation();
-  const [syncComment] = useSyncFeedCommentMutation();
+  const [syncComment, { isLoading: isSending }] = useSyncFeedCommentMutation();
+  const { reposted, reposts, toggleRepost } = useRepost(post);
 
   useEffect(() => {
     if (!post) return;
@@ -90,14 +93,42 @@ export function PostDetailModal({
   const nextImg = () => setImageIndex((i) => (i + 1) % images.length);
   const prevImg = () => setImageIndex((i) => (i - 1 + images.length) % images.length);
 
-  const toggleCommentLike = (cid: string) => {
-    const nextLiked = !likedComments[cid];
+  const toggleCommentLike = (comment: FeedPost['comments'][number]) => {
+    const cid = comment.id;
+    const nextLiked = !commentLike(comment, likedComments).liked;
     setLikedComments((prev) => ({ ...prev, [cid]: nextLiked }));
     void runOrUndo(
       syncCommentLike({ commentId: cid, unlike: !nextLiked }),
       () => setLikedComments((prev) => ({ ...prev, [cid]: !nextLiked })),
       'Could not update your like'
     );
+  };
+
+  const loadReplies = async (parentId: string) => {
+    try {
+      const res = await fetchCommentReplies({ postId: post.id, parentId, sort: 'newest' }).unwrap();
+      setRepliesByParentId((prev) => ({ ...prev, [parentId]: mapApiComments(res?.comments) }));
+    } catch {
+      // The replies stay closed or as they were.
+    }
+  };
+
+  const sendComment = async () => {
+    const text = commentInput.trim();
+    if (!text || isSending) return;
+    const parentId = replyingTo?.id;
+    const ok = await runAction(
+      syncComment({ postId: post.id, text, parentId }),
+      '',
+      'Could not post your comment'
+    );
+    if (!ok) return;
+    onChangeComment('');
+    setReplyingTo(null);
+    if (parentId) {
+      setExpandedReplies((prev) => ({ ...prev, [parentId]: true }));
+      void loadReplies(parentId);
+    }
   };
 
   const apiComments: NonNullable<FeedPost['comments']> = mapApiComments(apiCommentsData?.comments);
@@ -287,18 +318,23 @@ export function PostDetailModal({
 
           <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
             {/* Author Caption as top comment block (Instagram style) */}
-            {(post.caption || post.hashtags.length > 0) && (
+            {(post.caption || post.audio || post.hashtags.length > 0) && (
               <div className="flex items-start gap-3 pb-3 border-b border-black/5 dark:border-white/10">
                 <img
                   src={post.avatar || defaultAvatar}
                   alt={post.author}
                   className="h-8 w-8 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                 />
-                <div className="min-w-0 text-[13px] leading-relaxed text-[#222222] dark:text-slate-200">
+                <div className="min-w-0 wrap-anywhere text-[13px] leading-relaxed text-[#222222] dark:text-slate-200">
                   <span className="mr-1.5 font-semibold text-black dark:text-white">
                     {post.author}
                   </span>
                   {post.caption}
+                  {post.audio && (
+                    <div className="mt-2">
+                      <PostMusic audio={post.audio} />
+                    </div>
+                  )}
                   {post.hashtags.length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-2">
                       {post.hashtags.map((tag) => (
@@ -321,48 +357,35 @@ export function PostDetailModal({
               </p>
             ) : (
               mergedComments.map((c) => {
-            const cLiked = !!likedComments[c.id];
+            const { liked: cLiked, likes: cLikes } = commentLike(c, likedComments);
             const cReplies = repliesByParentId[c.id] || [];
             const isExpanded = !!expandedReplies[c.id];
             return (
               <div key={c.id} className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
                     <img
                       src={c.avatar || defaultAvatar}
                       alt={c.author}
                       className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                     />
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[13.5px] font-bold text-black dark:text-white">
                         {c.author}{' '}
                         <span className="ml-1 font-normal text-[#8e8e93]">{c.time}</span>
                       </p>
-                      <p className="mt-0.5 text-[13.5px] text-[#222222] dark:text-slate-300">
+                      <p className="mt-0.5 wrap-anywhere text-[13.5px] text-[#222222] dark:text-slate-300">
                         {c.text}
                       </p>
                       <div className="mt-1.5 flex items-center gap-3 text-[12px] text-[#8e8e93]">
-                        <span>{c.likes + (cLiked ? 1 : 0)} {c.likes + (cLiked ? 1 : 0) === 1 ? 'Like' : 'Likes'}</span>
+                        <span>{cLikes} {cLikes === 1 ? 'Like' : 'Likes'}</span>
                         <span>{Math.max(c.replies, cReplies.length)} {Math.max(c.replies, cReplies.length) === 1 ? 'Reply' : 'Replies'}</span>
                         {(c.replies > 0 || cReplies.length > 0) && (
                           <button
                             type="button"
-                            onClick={async () => {
-                              const nextOpen = !isExpanded;
-                              setExpandedReplies((prev) => ({ ...prev, [c.id]: nextOpen }));
-                              if (nextOpen && cReplies.length === 0) {
-                                try {
-                                  const res = await fetchCommentReplies({
-                                    postId: post.id,
-                                    parentId: c.id,
-                                    sort: 'newest',
-                                  }).unwrap();
-                                  const mapped = mapApiComments(res?.comments);
-                                  setRepliesByParentId((prev) => ({ ...prev, [c.id]: mapped }));
-                                } catch {
-                                  // ignore
-                                }
-                              }
+                            onClick={() => {
+                              setExpandedReplies((prev) => ({ ...prev, [c.id]: !isExpanded }));
+                              if (!isExpanded && cReplies.length === 0) void loadReplies(c.id);
                             }}
                             className="font-semibold text-[#5f03ff] hover:underline dark:text-[#b794ff] cursor-pointer"
                           >
@@ -386,7 +409,7 @@ export function PostDetailModal({
                     </button>
                     <button
                       type="button"
-                      onClick={() => toggleCommentLike(c.id)}
+                      onClick={() => toggleCommentLike(c)}
                       aria-label="Like comment"
                       className={`cursor-pointer transition hover:text-[#ff049f] ${
                         cLiked ? 'text-[#ff049f]' : ''
@@ -410,12 +433,12 @@ export function PostDetailModal({
                           alt={rep.author}
                           className="h-7 w-7 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                         />
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-[12.5px] font-bold text-black dark:text-white">
                             {rep.author}{' '}
                             <span className="ml-1 font-normal text-[#8e8e93]">{rep.time}</span>
                           </p>
-                          <p className="text-[12.5px] text-[#222222] dark:text-slate-300">
+                          <p className="wrap-anywhere text-[12.5px] text-[#222222] dark:text-slate-300">
                             {rep.text}
                           </p>
                         </div>
@@ -435,14 +458,17 @@ export function PostDetailModal({
             layout="horizontal"
             likes={post.likes}
             liked={post.liked}
-            commentsCount={post.commentsCount}
-            reposts={post.reposts}
+            commentsCount={Math.max(post.commentsCount, mergedComments.length)}
+            reposts={reposts}
+            reposted={reposted}
             shares={post.shares}
             hideLikes={post.hideLikeCount}
             hideShares={post.hideShareCount}
             hideComments={post.commentsDisabled}
             onLike={() => onToggleLike(post.id)}
             onComment={() => inputRef.current?.focus()}
+            onRepost={toggleRepost}
+            onShare={() => onSharePost(post)}
           />
           {!post.hideLikeCount && (
             <p className="mt-1.5 text-xs font-bold text-black dark:text-white">
@@ -470,47 +496,9 @@ export function PostDetailModal({
           </p>
         ) : (
           <form
-            onSubmit={async (e) => {
+            onSubmit={(e) => {
               e.preventDefault();
-              const trimmed = commentInput.trim();
-              if (!trimmed) return;
-              if (replyingTo) {
-                const parentId = replyingTo.id;
-                const replyId = `rep-${Date.now()}`;
-                setRepliesByParentId((prev) => ({
-                  ...prev,
-                  [parentId]: [
-                    ...(prev[parentId] || []),
-                    {
-                      id: replyId,
-                      author: authUser?.name || authUser?.username || 'You',
-                      avatar: authUser?.avatar || defaultAvatar,
-                      time: 'Just now',
-                      text: trimmed,
-                      likes: 0,
-                      replies: 0,
-                    },
-                  ],
-                }));
-                setExpandedReplies((prev) => ({ ...prev, [parentId]: true }));
-                onChangeComment('');
-                setReplyingTo(null);
-                try {
-                  await syncComment({ postId: post.id, text: trimmed, parentId }).unwrap();
-                  void refetchComments();
-                } catch {
-                  setRepliesByParentId((prev) => ({
-                    ...prev,
-                    [parentId]: (prev[parentId] || []).filter((c) => c.id !== replyId),
-                  }));
-                  onChangeComment(trimmed);
-                  setReplyingTo(replyingTo);
-                  toast.error('Could not post your comment');
-                }
-                return;
-              }
-              onAddComment(post.id);
-              window.setTimeout(() => void refetchComments(), 300);
+              void sendComment();
             }}
             className="flex items-center gap-3 border-t border-black/10 px-5 py-3 dark:border-white/10"
           >
@@ -529,10 +517,10 @@ export function PostDetailModal({
             />
             <button
               type="submit"
-              disabled={!commentInput.trim()}
+              disabled={isSending || !commentInput.trim()}
               className="text-xs font-bold text-[#5f03ff] transition hover:text-[#4900cc] disabled:opacity-40 dark:text-[#b794ff] cursor-pointer"
             >
-              Post
+              {isSending ? 'Posting…' : 'Post'}
             </button>
           </form>
         )}

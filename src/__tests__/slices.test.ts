@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import feedReducer, {
   acceptRequest,
-  addCommentToPost,
+  setReposted,
   toggleLikePost,
 } from '@/store/slices/feedSlice';
 import communityReducer, {
@@ -16,7 +16,7 @@ import exploreReducer, {
 } from '@/store/slices/exploreSlice';
 
 describe('Redux domain slices', () => {
-  it('toggles likes, adds comments, and accepts friend requests in feedSlice', () => {
+  it('toggles likes, keeps reposts, and accepts friend requests in feedSlice', () => {
     const base = feedReducer(undefined, { type: '@@INIT' });
     const initial = {
       ...base,
@@ -45,13 +45,10 @@ describe('Redux domain slices', () => {
     expect(likedState.posts[0]!.liked).toBe(true);
     expect(likedState.posts[0]!.likes).toBe(11);
 
-    const commented = feedReducer(
-      likedState,
-      addCommentToPost({ postId: 'p-test-1', text: 'Great shot!' })
-    );
-    expect(commented.posts[0]!.commentsCount).toBe(1);
+    const reposted = feedReducer(likedState, setReposted({ postId: 'p-test-1', reposted: true }));
+    expect(reposted.repostOverrides['p-test-1']).toBe(true);
 
-    const afterAccept = feedReducer(commented, acceptRequest('req-1'));
+    const afterAccept = feedReducer(reposted, acceptRequest('req-1'));
     expect(afterAccept.requests.find((r) => r.id === 'req-1')?.accepted).toBe(true);
   });
 

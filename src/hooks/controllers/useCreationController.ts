@@ -21,7 +21,7 @@ import {
   usePublishStudioPostMutation,
   useUpdateDraftMutation,
 } from '@/services/api';
-import { asList, pick, runAction, type ApiRecord } from '@/utils/apiShapes';
+import { asList, pick, runAction, toPerson, type ApiPerson, type ApiRecord } from '@/utils/apiShapes';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import { emitLiveMessage } from '@/services/realtimeChatService';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -83,6 +83,17 @@ function mapAudioTrack(raw: ApiRecord): AudioTrack {
   };
 }
 
+/** The people tagged in a draft; the server may send only their ids. */
+function taggedPeople(draft: ApiRecord): ApiPerson[] {
+  const people = asList(draft.taggedUsers ?? draft.tagged_users).map(toPerson);
+  if (people.length > 0) return people;
+  const ids = draft.tagged_user_ids ?? draft.taggedUserIds;
+  return (Array.isArray(ids) ? ids : []).map((id) => ({
+    ...toPerson({ id: String(id) }),
+    name: 'Tagged person',
+  }));
+}
+
 export function useCreationController() {
   const dispatch = useAppDispatch();
   const authUser = useAppSelector((s) => s.auth.user);
@@ -99,6 +110,22 @@ export function useCreationController() {
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
   const inStudio = isAuthenticated && state.step !== 'dropzone';
   const [audioSearch, setAudioSearch] = useState('');
+  const [audioTrim, setAudioTrim] = useState<{ start: number; end: number } | null>(null);
+  const [tagged, setTagged] = useState<ApiPerson[]>([]);
+  const setTrim = useCallback((start: number, end: number) => setAudioTrim({ start, end }), []);
+  const audioId = state.selectedAudio?.id;
+  const extras = useMemo(() => {
+    const seconds = (value: number) => Math.round(value * 10) / 10;
+    return {
+      ...(tagged.length > 0 && { taggedUserIds: tagged.map((p) => p.id) }),
+      ...(audioId && {
+        audioTrack: {
+          id: audioId,
+          ...(audioTrim && { startSeconds: seconds(audioTrim.start), endSeconds: seconds(audioTrim.end) }),
+        },
+      }),
+    };
+  }, [audioId, audioTrim, tagged]);
   const audioQuery = audioSearch.trim();
   const { data: trendingAudio, isError: trendingFailed } = useGetTrendingAudioTracksQuery(undefined, {
     skip: !inStudio || Boolean(audioQuery),
@@ -155,14 +182,17 @@ export function useCreationController() {
       location: state.location,
       visibility: 'public',
       mediaIds,
+      ...extras,
     }),
-    [state.caption, state.location, state.postKind]
+    [extras, state.caption, state.location, state.postKind]
   );
 
   const clearComposer = useCallback(() => {
     setDraftId(null);
     setCaptionError('');
     setAudioSearch('');
+    setAudioTrim(null);
+    setTagged([]);
     dispatch(resetComposer());
   }, [dispatch]);
 
@@ -175,7 +205,7 @@ export function useCreationController() {
       return false;
     }
     const ok = await runAction(
-      draftId ? updateDraft({ id: draftId, body }) : createDraft(body),
+      draftId ? updateDraft({ id: draftId, body: { taggedUserIds: [], audioTrack: null, ...body } }) : createDraft(body),
       'Draft saved',
       'Could not save draft'
     );
@@ -228,6 +258,12 @@ export function useCreationController() {
           isVideo: pick(media, 'media_type', 'type') === 'video',
         })
       );
+      const audio = (draft.audio_track ?? draft.audioTrack) as ApiRecord | null | undefined;
+      const start = Number(pick(audio ?? undefined, 'startSeconds', 'start')) || 0;
+      const end = Number(pick(audio ?? undefined, 'endSeconds', 'end')) || 0;
+      dispatch(setSelectedAudio(audio && pick(audio, 'id') ? mapAudioTrack(audio) : null));
+      setAudioTrim(end > start ? { start, end } : null);
+      setTagged(taggedPeople(draft));
       dispatch(setCreationStep('details'));
     },
     [dispatch]
@@ -323,6 +359,7 @@ export function useCreationController() {
         caption: captionText,
         location: state.location,
         mediaIds,
+        ...extras,
       }).unwrap();
       if (!ENV.useMockApi) {
         if (state.postKind === 'short') dispatch(removeShortById(tempId));
@@ -353,6 +390,7 @@ export function useCreationController() {
     deleteDraft,
     dispatch,
     draftId,
+    extras,
     publishMutation,
     resolveMediaIds,
     state.caption,
@@ -404,7 +442,14 @@ export function useCreationController() {
     textAlign: state.textAlign,
     setTextAlign: (a: 'left' | 'center' | 'right' | 'justify') => dispatch(setTextAlign(a)),
     selectedAudio: state.selectedAudio,
-    setSelectedAudio: (a: AudioTrack | null) => dispatch(setSelectedAudio(a)),
+    setSelectedAudio: (a: AudioTrack | null) => {
+      setAudioTrim(null);
+      dispatch(setSelectedAudio(a));
+    },
+    audioTrim,
+    setTrim,
+    tagged,
+    setTagged,
     caption: state.caption,
     captionError,
     setCaption: (c: string) => {

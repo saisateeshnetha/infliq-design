@@ -73,6 +73,7 @@ const exploreSlice = createSlice({
       state.shareSent = action.payload;
       if (action.payload) {
         state.shareNote = '';
+        state.selectedFriends = [];
       }
     },
   },

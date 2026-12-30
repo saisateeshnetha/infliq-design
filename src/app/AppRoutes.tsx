@@ -4,6 +4,7 @@
  */
 import { Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { toSharePin } from '@/utils/sharePin';
 import { ROUTES } from '@/constants/navigation';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { PublicRoute } from '@/routes/PublicRoute';
@@ -168,19 +169,7 @@ export function AppRoutes({ app }: { app: AppController }) {
                   onToggleLike={feed.toggleLikePost}
                   onOpenCreateStory={() => handleSelectPostType('story')}
                   onOpenProfile={openUserProfile}
-                  onSharePost={(post) =>
-                    explore.setSelectedVerifiedPin({
-                      id: post.id,
-                      author: post.author,
-                      avatar: post.avatar,
-                      image: post.images[0] || post.avatar,
-                      caption: post.caption,
-                      hashtags: post.hashtags,
-                      location: post.location,
-                      x: '50%',
-                      y: '50%',
-                    })
-                  }
+                  onSharePost={(post) => explore.setSelectedVerifiedPin(toSharePin(post))}
                   onSelectHashtag={(tag) => {
                     explore.setActiveTab('hashtags');
                     explore.setHashtagFilter('All');

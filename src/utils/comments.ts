@@ -21,8 +21,16 @@ export function mapApiComments(comments: unknown, { rawAvatar = false } = {}): C
       avatar: rawAvatar ? avatar : resolveMediaUrl(avatar, true),
       time: createdAt ? formatTimeAgo(createdAt) : 'Just now',
       text: String(c.body || c.text || ''),
-      likes: Number(c.likesCount ?? 0),
+      likes: Number(c.likesCount ?? c.likes_count ?? 0),
+      liked: Boolean(c.isLiked ?? c.is_liked),
       replies: Number(c.repliesCount ?? 0),
     };
   });
+}
+
+/** The heart and count to show: what the server said, plus a like tapped since then. */
+export function commentLike(comment: Comment, taps: Record<string, boolean>) {
+  const saved = Boolean(comment.liked);
+  const liked = taps[comment.id] ?? saved;
+  return { liked, likes: comment.likes + Number(liked) - Number(saved) };
 }

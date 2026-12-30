@@ -9,7 +9,15 @@ const creationApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     publishStudioPost: builder.mutation<
       unknown,
-      { postKind: string; caption: string; location?: string; mediaId?: string; mediaIds?: string[] }
+      {
+        postKind: string;
+        caption: string;
+        location?: string;
+        mediaId?: string;
+        mediaIds?: string[];
+        taggedUserIds?: string[];
+        audioTrack?: { id: string; startSeconds?: number; endSeconds?: number };
+      }
     >({
       query: (body) => {
         const typeMap: Record<string, string> = {
@@ -29,6 +37,8 @@ const creationApi = baseApi.injectEndpoints({
             location: body.location || '',
             visibility: 'public',
             mediaIds: body.mediaIds ?? (body.mediaId ? [body.mediaId] : []),
+            ...(body.taggedUserIds?.length && { taggedUserIds: body.taggedUserIds }),
+            ...(body.audioTrack && { audioTrack: body.audioTrack }),
           },
         };
       },

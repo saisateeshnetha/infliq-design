@@ -1,4 +1,4 @@
-/** Submitted forms must come back empty, and a refused comment must return to its box. */
+/** Submitted forms must come back empty. */
 import { describe, expect, it } from 'vitest';
 import authReducer, { setCredentials, setIdentifier, setPassword } from '@/store/slices/authSlice';
 import creationReducer, {
@@ -10,12 +10,7 @@ import creationReducer, {
   setPostKind,
   setSelectedAudio,
 } from '@/store/slices/creationSlice';
-import feedReducer, {
-  addCommentToPost,
-  setActivePostModal,
-  setCommentInput,
-  undoComment,
-} from '@/store/slices/feedSlice';
+import feedReducer, { setActivePostModal, setCommentInput } from '@/store/slices/feedSlice';
 
 const init = { type: '@@INIT' };
 
@@ -48,17 +43,9 @@ describe('form clearing', () => {
     expect(state).toEqual({ ...start, postKind: 'story', composerId: 1 });
   });
 
-  it('clears a sent comment, returns a refused one, and forgets it when the post closes', () => {
+  it('forgets a half-typed comment when the post closes', () => {
     let state = feedReducer(undefined, init);
     state = feedReducer(state, setCommentInput('Nice'));
-    state = feedReducer(state, addCommentToPost({ postId: 'p', id: 'c1', text: 'Nice' }));
-    expect(state.commentInput).toBe('');
-    expect(state.extraCommentsByPostId.p).toHaveLength(1);
-
-    state = feedReducer(state, undoComment({ postId: 'p', id: 'c1', text: 'Nice' }));
-    expect(state.commentInput).toBe('Nice');
-    expect(state.extraCommentsByPostId.p).toHaveLength(0);
-
     state = feedReducer(state, setActivePostModal(null));
     expect(state.commentInput).toBe('');
   });

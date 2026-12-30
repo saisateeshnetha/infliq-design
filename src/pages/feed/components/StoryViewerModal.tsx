@@ -26,6 +26,7 @@ import type { StoryItem } from '@/types';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { UnreadDot } from '@/components/notifications/UnreadDot';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+import { PostMusic } from '@/components/common/PostMusic';
 import { StoryCommentsPanel } from './StoryCommentsPanel';
 
 interface StoryViewerModalProps {
@@ -130,6 +131,7 @@ export function StoryViewerModal({
 
   if (activeIndex === null || activeIndex === undefined) return null;
   const current = stories[activeIndex] || stories[0];
+  const slideAudio = (current.slides?.[slideIndex] ?? current).audio;
   const syncedAgo = formatDistanceToNow(openedAt, { addSuffix: true });
   const isOwnStory =
     Boolean(authUser?.id && current.authorId === authUser.id) ||
@@ -363,6 +365,14 @@ export function StoryViewerModal({
             >
               <MessageCircle className="h-3.5 w-3.5" /> Replies
             </button>
+          )}
+          {slideAudio && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute top-[76px] left-4 z-[1000] max-w-[calc(100%-32px)]"
+            >
+              <PostMusic key={currentSlideId} audio={slideAudio} onMedia />
+            </div>
           )}
           {commentsOpen && currentSlideId && (
             <StoryCommentsPanel

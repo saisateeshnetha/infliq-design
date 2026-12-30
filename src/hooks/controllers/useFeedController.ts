@@ -14,15 +14,12 @@ import {
   useGetSocialSuggestionsQuery,
   useGetStoriesQuery,
   useRespondNotificationMutation,
-  useSyncFeedCommentMutation,
   useSyncFeedLikeMutation,
   useSyncFollowProfileMutation,
 } from '@/services/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   acceptRequest,
-  addCommentToPost,
-  undoComment,
   declineRequest,
   setActivePostModal,
   setActiveStoryIndex,
@@ -32,6 +29,7 @@ import {
 } from '@/store/slices/feedSlice';
 import toast from 'react-hot-toast';
 import { toEngagementControls, formatTimeAgo, runAction, runOrUndo, errorMessage } from '@/utils/apiShapes';
+import { toPostAudio } from '@/utils/postAudio';
 import type { BuzzItem, FeedPost, FollowRequest, PopularProfile, StoryItem } from '@/types';
 
 export function mapApiPost(raw: Record<string, unknown>): FeedPost {
@@ -100,6 +98,8 @@ export function mapApiPost(raw: Record<string, unknown>): FeedPost {
     liked: Boolean(raw.viewerHasLiked ?? raw.isLiked ?? raw.liked),
     commentsCount: Number(raw.commentsCount ?? 0),
     reposts: Number(raw.repostsCount ?? raw.reposts ?? 0),
+    reposted: Boolean(raw.viewerHasReposted ?? raw.isReposted),
+    audio: toPostAudio(raw),
     shares: Number(raw.sharesCount ?? raw.shares ?? 0),
     comments: Array.isArray(raw.comments) ? (raw.comments as FeedPost['comments']) : [],
     ...toEngagementControls(raw),
@@ -125,7 +125,6 @@ export function useFeedController() {
     followedOverrides,
     acceptedRequestIds,
     declinedRequestIds,
-    extraCommentsByPostId,
   } = useAppSelector((s) => s.feed);
 
   const {
@@ -146,7 +145,6 @@ export function useFeedController() {
   });
 
   const [syncFeedLike] = useSyncFeedLikeMutation();
-  const [syncFeedComment] = useSyncFeedCommentMutation();
   const [syncFollowProfile] = useSyncFollowProfileMutation();
   const [respondNotification] = useRespondNotificationMutation();
   const [fetchPostMetrics] = useGetPostMetricsMutation();
@@ -157,6 +155,8 @@ export function useFeedController() {
         likesCount?: number;
         commentsCount?: number;
         sharesCount?: number;
+        repostsCount?: number;
+        isReposted?: boolean;
         savesCount?: number;
         isLiked?: boolean;
         isSaved?: boolean;
@@ -190,7 +190,8 @@ export function useFeedController() {
         }
       })
       .catch(() => undefined);
-  }, [fetchPostMetrics, homePostIdsKey, isAuthenticated]);
+    // homeFeedData: a comment, share or repost reloads the feed, and its counts change with it.
+  }, [fetchPostMetrics, homeFeedData, homePostIdsKey, isAuthenticated]);
 
   const mergedPosts = useMemo(() => {
     const apiPosts = Array.isArray(homeFeedData?.posts)
@@ -214,18 +215,18 @@ export function useFeedController() {
         const hasLikeOverride = p.id in likedOverrides;
         const nextLiked = hasLikeOverride ? Boolean(likedOverrides[p.id]) : baseLiked;
         const likeDelta = hasLikeOverride && nextLiked !== baseLiked ? (nextLiked ? 1 : -1) : 0;
-        const extraComments = extraCommentsByPostId[p.id] || [];
         return {
           ...p,
           liked: nextLiked,
           saved: baseSaved,
           likes: Math.max(0, baseLikes + likeDelta),
-          commentsCount: baseCommentsCount + extraComments.length,
+          commentsCount: baseCommentsCount,
           shares: baseShares,
-          comments: [...extraComments, ...(p.comments || [])],
+          reposts: m?.repostsCount !== undefined ? Number(m.repostsCount) : p.reposts,
+          reposted: m?.isReposted ?? p.reposted,
         };
       });
-  }, [deletedPostIds, extraCommentsByPostId, homeFeedData, likedOverrides, metricsByPostId, posts]);
+  }, [deletedPostIds, homeFeedData, likedOverrides, metricsByPostId, posts]);
 
   const mergedStories = useMemo(() => {
     const apiStories = Array.isArray(storiesData?.stories)
@@ -246,6 +247,7 @@ export function useFeedController() {
                     minute: '2-digit',
                   })
                 : 'Just now',
+            audio: toPostAudio(s),
             image: resolveMediaUrl(
               String(
                 media[0]?.cdn_url ||
@@ -280,6 +282,7 @@ export function useFeedController() {
         image: st.image,
         time: st.time,
         location: st.location,
+        audio: st.audio,
       };
       const existing = groupedMap.get(groupKey);
       if (!existing) {
@@ -467,27 +470,6 @@ export function useFeedController() {
     [dispatch, mergedPosts, syncFeedLike]
   );
 
-  const handleAddComment = useCallback(
-    (postId: string) => {
-      const text = commentInput.trim();
-      if (!text) return;
-      const id = `c-${Date.now()}`;
-      dispatch(
-        addCommentToPost({
-          postId,
-          id,
-          text,
-          author: authUser?.name || authUser?.username || 'You',
-          avatar: authUser?.avatar || '',
-        })
-      );
-      void runAction(syncFeedComment({ postId, text }), '', 'Could not post your comment').then((ok) => {
-        if (!ok) dispatch(undoComment({ postId, id, text }));
-      });
-    },
-    [authUser?.avatar, authUser?.name, authUser?.username, commentInput, dispatch, syncFeedComment]
-  );
-
   const handleToggleFollow = useCallback(
     (profileId: string) => {
       const target = mergedPopularProfiles.find((p) => p.id === profileId);
@@ -544,7 +526,6 @@ export function useFeedController() {
     commentInput,
     setCommentInput: (val: string) => dispatch(setCommentInput(val)),
     toggleLikePost: handleToggleLike,
-    addComment: handleAddComment,
     acceptRequest: handleAcceptRequest,
     declineRequest: handleDeclineRequest,
     toggleFollowProfile: handleToggleFollow,

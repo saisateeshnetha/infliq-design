@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 interface MotionModalProps {
   open: boolean;
@@ -13,6 +14,7 @@ interface MotionModalProps {
 }
 
 export function MotionModal({ open, onClose, className = '', children }: MotionModalProps) {
+  useEscapeKey(() => onClose?.(), open);
   return (
     <AnimatePresence>
       {open && (

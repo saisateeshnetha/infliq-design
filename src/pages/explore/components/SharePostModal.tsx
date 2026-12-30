@@ -19,6 +19,7 @@ interface SharePostModalProps {
   shareNote: string;
   onChangeNote: (val: string) => void;
   shareSent: boolean;
+  isSharing: boolean;
   onSend: () => void;
   onPrevPin?: () => void;
   onNextPin?: () => void;
@@ -33,6 +34,7 @@ export function SharePostModal({
   shareNote,
   onChangeNote,
   shareSent,
+  isSharing,
   onSend,
   onPrevPin,
   onNextPin,
@@ -207,10 +209,12 @@ export function SharePostModal({
           <button
             type="button"
             onClick={onSend}
-            className="inline-flex h-[40px] items-center gap-2 rounded-[10px] bg-[#5f03ff] px-4 text-[13.5px] font-semibold text-white transition hover:bg-[#4900cc] cursor-pointer"
+            disabled={isSharing || shareSent || selectedFriends.length === 0}
+            title={selectedFriends.length === 0 ? 'Pick at least one friend' : undefined}
+            className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex h-[40px] items-center gap-2 rounded-[10px] bg-[#5f03ff] px-4 text-[13.5px] font-semibold text-white transition hover:bg-[#4900cc] cursor-pointer"
           >
             <FigmaIcon src={FIGMA_ICONS.sendFilled} mode="mask" className="h-4 w-4 text-white" />
-            <span>{shareSent ? 'Sent!' : 'Send'}</span>
+            <span>{shareSent ? 'Sent!' : isSharing ? 'Sending…' : 'Send'}</span>
           </button>
         </div>
       </aside>

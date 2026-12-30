@@ -16,9 +16,16 @@ interface AudioTrimmerProps {
   track: AudioTrack | null;
   /** Stops the preview, for example while the share sheet is open. */
   paused: boolean;
+  /** The part chosen earlier, for example in a draft. */
+  initial?: { start: number; end: number } | null;
+  onTrim: (start: number, end: number) => void;
 }
 
-export function AudioTrimmer({ track, paused }: AudioTrimmerProps) {
+export function AudioTrimmer({ track, paused, initial, onTrim }: AudioTrimmerProps) {
+  const latest = useRef({ initial, onTrim });
+  useEffect(() => {
+    latest.current = { initial, onTrim };
+  });
   const holderRef = useRef<HTMLDivElement>(null);
   const waveRef = useRef<WaveSurfer | null>(null);
   const regionRef = useRef<Region | null>(null);
@@ -48,12 +55,15 @@ export function AudioTrimmer({ track, paused }: AudioTrimmerProps) {
     });
     waveRef.current = wave;
 
-    const show = (region: Region) =>
+    const show = (region: Region) => {
       setRange({ start: region.start, end: region.end, total: wave.getDuration() });
+      latest.current.onTrim(region.start, region.end);
+    };
     wave.on('ready', (total) => {
+      const saved = latest.current.initial;
       const region = regions.addRegion({
-        start: total * 0.24,
-        end: total * 0.56,
+        start: saved && saved.start < total ? saved.start : total * 0.24,
+        end: saved && saved.start < total ? Math.min(saved.end, total) : total * 0.56,
         minLength: Math.min(MIN_SECONDS, total),
         color: 'rgba(95,3,255,0.14)',
         drag: true,

@@ -2,8 +2,11 @@
  * @module pages/videos/components/ShortsView.tsx
  * Shorts and Vision video hub view component (ShortsView).
  */
-import { errorMessage, runOrUndo } from '@/utils/apiShapes';
-import { mapApiComments } from '@/utils/comments';
+import { runOrUndo, runAction } from '@/utils/apiShapes';
+import { commentLike, mapApiComments } from '@/utils/comments';
+import { useRepost } from '@/hooks/useRepost';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { PostMusic } from '@/components/common/PostMusic';
 import { useEffect, useRef, useState, type FormEvent, type WheelEvent } from 'react';
 import { motion } from 'framer-motion';
 import { useSwipeable } from 'react-swipeable';
@@ -19,7 +22,6 @@ import {
   useSubmitContentReportMutation,
   useSyncCommentLikeMutation,
   useSyncFeedCommentMutation,
-  useSyncRepostMutation,
   useSyncToggleSaveVideoMutation,
 } from '@/services/api';
 import { attachHlsStream } from '@/services/mediaService';
@@ -44,10 +46,9 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
   const authUser = useAppSelector((s) => s.auth.user);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [shortMenuOpen, setShortMenuOpen] = useState(false);
-  const [localComments, setLocalComments] = useState<FeedComment[]>([]);
   const [commentText, setCommentText] = useState('');
   const [likedComments, setLikedComments] = useState<Record<string, boolean>>({});
-  const [repostedShorts, setRepostedShorts] = useState<Record<string, boolean>>({});
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [sharedShorts, setSharedShorts] = useState<Record<string, number>>({});
   const [savedShorts, setSavedShorts] = useState<Record<string, boolean>>({});
   const [autoScroll, setAutoScroll] = useState(false);
@@ -65,12 +66,12 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
     { skip: !s?.id || !commentsOpen }
   );
   const [incrementShortView] = useIncrementPostViewMutation();
-  const [syncComment] = useSyncFeedCommentMutation();
+  const [syncComment, { isLoading: isSending }] = useSyncFeedCommentMutation();
   const [syncCommentLike] = useSyncCommentLikeMutation();
   const [shareShortMutation] = useShareExplorePostMutation();
-  const [syncRepostShort] = useSyncRepostMutation();
+  const { reposted, reposts, toggleRepost } = useRepost(s);
   const [toggleSaveShort] = useSyncToggleSaveVideoMutation();
-  const [deleteShort] = useDeleteFeedPostMutation();
+  const [deleteShort, { isLoading: isDeleting }] = useDeleteFeedPostMutation();
   const [reportShort] = useSubmitContentReportMutation();
 
   useEffect(() => {
@@ -84,12 +85,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
     return undefined;
   }, [s?.fallbackUrl, s?.id, s?.streamUrl]);
 
-  const apiShortComments: FeedComment[] = mapApiComments(commentsData?.comments, { rawAvatar: true });
-  const apiShortTexts = new Set(apiShortComments.map((c) => `${c.author}:${c.text}`));
-  const shortComments: FeedComment[] = [
-    ...localComments.filter((c) => !apiShortTexts.has(`${c.author}:${c.text}`)),
-    ...apiShortComments,
-  ];
+  const shortComments: FeedComment[] = mapApiComments(commentsData?.comments, { rawAvatar: true });
 
   useEffect(() => {
     if (!s?.id) return;
@@ -151,7 +147,6 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
 
   const isOwnShort = s.creator === authUser?.name || s.creator === authUser?.username;
   const isFollowing = !!videos.followedCreators[s.creator];
-  const isReposted = !!repostedShorts[s.id];
 
   const handleTogglePlay = () => {
     const el = videoRef.current;
@@ -173,50 +168,22 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
     setCommentsOpen(true);
   };
 
-  const handleRepostShort = () => {
-    const next = !repostedShorts[s.id];
-    setRepostedShorts((prev) => ({ ...prev, [s.id]: next }));
-    void runOrUndo(
-      syncRepostShort({ postId: s.id, undo: !next }),
-      () => setRepostedShorts((prev) => ({ ...prev, [s.id]: !next })),
-      'Could not update your repost',
-      next ? 'Short reposted' : 'Repost removed'
-    );
-  };
-
   const handleShareShort = () => {
     const url = `${window.location.origin}/videos?short=${encodeURIComponent(s.id)}`;
     void navigator.clipboard?.writeText(url);
-    setSharedShorts((prev) => ({ ...prev, [s.id]: (prev[s.id] ?? 0) + 1 }));
-    void shareShortMutation({ pinId: s.id, channel: 'copy_link' });
+    shareShortMutation({ pinId: s.id, channel: 'copy_link' })
+      .unwrap()
+      .then(() => setSharedShorts((prev) => ({ ...prev, [s.id]: (prev[s.id] ?? 0) + 1 })))
+      .catch(() => undefined); // The link is copied either way; only the count stays.
     toast.success('Short link copied');
   };
 
-  const handleSendComment = (e: FormEvent) => {
+  const handleSendComment = async (e: FormEvent) => {
     e.preventDefault();
-    const val = commentText.trim();
-    if (!val) return;
-    const id = `sc-${Date.now()}`;
-    setLocalComments((prev) => [
-      {
-        id,
-        author: authUser?.name || authUser?.username || 'You',
-        time: 'Just now',
-        avatar: authUser?.avatar || '',
-        text: val,
-        likes: 0,
-        replies: 0,
-      },
-      ...prev,
-    ]);
-    void syncComment({ postId: s.id, text: val })
-      .unwrap()
-      .catch((error: unknown) => {
-        setLocalComments((prev) => prev.filter((c) => c.id !== id));
-        setCommentText((cur) => cur || val);
-        toast.error(errorMessage(error, 'Could not post your comment'));
-      });
-    setCommentText('');
+    const text = commentText.trim();
+    if (!text || isSending) return;
+    const ok = await runAction(syncComment({ postId: s.id, text }), '', 'Could not post your comment');
+    if (ok) setCommentText('');
   };
 
   return (
@@ -309,18 +276,17 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
               </button>
               <button
                 type="button"
-                onClick={async () => {
+                onClick={() => {
                   setShortMenuOpen(false);
-                  try {
-                    await reportShort({
+                  void runAction(
+                    reportShort({
                       targetType: 'short',
                       targetId: s.id,
                       reason: 'User reported short',
-                    }).unwrap();
-                  } catch {
-                    // ignore
-                  }
-                  toast.success('Short reported');
+                    }),
+                    'Short reported',
+                    'Could not report this short'
+                  );
                 }}
                 className="w-full rounded-lg px-3 py-2 text-left hover:bg-white/10 cursor-pointer"
               >
@@ -339,15 +305,9 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
               {isOwnShort && (
                 <button
                   type="button"
-                  onClick={async () => {
+                  onClick={() => {
                     setShortMenuOpen(false);
-                    try {
-                      await deleteShort({ postId: s.id }).unwrap();
-                    } catch {
-                      // ignore
-                    }
-                    dispatch(removeShortById(s.id));
-                    toast.success('Short deleted');
+                    setConfirmDelete(true);
                   }}
                   className="w-full rounded-lg px-3 py-2 text-left font-semibold text-[#ff4d6d] hover:bg-white/10 cursor-pointer"
                 >
@@ -413,14 +373,15 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
             likes={s.likes}
             liked={s.liked}
             commentsCount={s.comments}
-            reposts={s.reposts + (isReposted ? 1 : 0)}
+            reposts={reposts}
+            reposted={reposted}
             shares={s.shares + (sharedShorts[s.id] ?? 0)}
             onLike={() => videos.toggleLikeShort(s.id)}
             hideLikes={controls.hideLikeCount}
             hideShares={controls.hideShareCount}
             hideComments={controls.commentsDisabled}
             onComment={handleOpenComments}
-            onRepost={handleRepostShort}
+            onRepost={toggleRepost}
             onShare={handleShareShort}
           />
         </div>
@@ -448,7 +409,17 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
           <p className="mt-1.5 text-xs text-white/90">
             {s.caption} <span className="font-semibold">{s.hashtag}</span>
           </p>
+          {s.audio && (
+            <div className="mt-2 pr-14">
+              <PostMusic key={s.id} audio={s.audio} onMedia />
+            </div>
+          )}
         </div>
+        {s.audio && (
+          <div className="absolute inset-x-4 bottom-4 hidden sm:block">
+            <PostMusic key={s.id} audio={s.audio} onMedia />
+          </div>
+        )}
       </motion.div>
 
       {/* Desktop Right Column matching shorts.png */}
@@ -490,14 +461,15 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
           likes={s.likes}
           liked={s.liked}
           commentsCount={s.comments}
-          reposts={s.reposts + (isReposted ? 1 : 0)}
+          reposts={reposts}
+          reposted={reposted}
           shares={s.shares + (sharedShorts[s.id] ?? 0)}
           onLike={() => videos.toggleLikeShort(s.id)}
           hideLikes={controls.hideLikeCount}
           hideShares={controls.hideShareCount}
           hideComments={controls.commentsDisabled}
           onComment={handleOpenComments}
-          onRepost={handleRepostShort}
+          onRepost={toggleRepost}
           onShare={handleShareShort}
         />
 
@@ -531,6 +503,20 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
         </button>
       </div>
 
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete this short?"
+        description="Are you sure? This can't be undone."
+        confirmLabel="Delete"
+        loading={isDeleting}
+        onConfirm={async () => {
+          const ok = await runAction(deleteShort({ postId: s.id }), 'Short deleted', 'Could not delete this short');
+          setConfirmDelete(false);
+          if (ok) dispatch(removeShortById(s.id));
+        }}
+        onCancel={() => setConfirmDelete(false)}
+      />
+
       {/* Slide-over Comments_1 Drawer matching comments_1.png */}
       {commentsOpen && (
         <div
@@ -558,25 +544,25 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
               <p className="pt-10 text-center text-[13px] text-[#8e8e93]">No comments yet. Be the first to comment.</p>
             )}
             {shortComments.map((c) => {
-              const cLiked = !!likedComments[c.id];
+              const { liked: cLiked, likes: cLikes } = commentLike(c, likedComments);
               return (
                 <div key={c.id} className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
                     <img
                       src={c.avatar || defaultAvatar}
                       alt={c.author}
                       className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                     />
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[13.5px] font-bold text-black dark:text-white">
                         {c.author}{' '}
                         <span className="ml-1 font-normal italic text-[#8e8e93]">{c.time}</span>
                       </p>
-                      <p className="mt-0.5 text-[13px] text-[#222222] dark:text-slate-300">
+                      <p className="mt-0.5 wrap-anywhere text-[13px] text-[#222222] dark:text-slate-300">
                         {c.text}
                       </p>
                       <p className="mt-1.5 text-[12px] text-[#8e8e93]">
-                        {c.likes + (cLiked ? 1 : 0)} {c.likes + (cLiked ? 1 : 0) === 1 ? 'Like' : 'Likes'} &nbsp;&nbsp;&nbsp; {c.replies}{' '}
+                        {cLikes} {cLikes === 1 ? 'Like' : 'Likes'} &nbsp;&nbsp;&nbsp; {c.replies}{' '}
                         {c.replies === 1 ? 'Reply' : 'Replies'}
                       </p>
                     </div>
@@ -596,7 +582,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
                     <button
                       type="button"
                       onClick={() => {
-                        const nextLiked = !likedComments[c.id];
+                        const nextLiked = !cLiked;
                         setLikedComments((prev) => ({ ...prev, [c.id]: nextLiked }));
                         void runOrUndo(
                           syncCommentLike({ commentId: c.id, unlike: !nextLiked }),
@@ -627,7 +613,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
             </p>
           ) : (
             <form
-              onSubmit={handleSendComment}
+              onSubmit={(e) => void handleSendComment(e)}
               className="flex items-center gap-3 border-t border-black/10 px-6 py-4 dark:border-white/10"
             >
               <img

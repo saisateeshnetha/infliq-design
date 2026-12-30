@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { NetworkStatusBanner } from '@/components/common/NetworkStatusBanner';
 import { PrivacyConsentBanner } from '@/components/common/PrivacyConsentBanner';
 import { uniqueById } from '@/utils/collections';
+import { toSharePin } from '@/utils/sharePin';
 import { AnnouncementBanner } from './AnnouncementBanner';
 import { PublicDocumentDialog } from './PublicDocumentDialog';
 import {
@@ -61,7 +62,11 @@ export function AppModals({ app }: { app: AppController }) {
         post={feed.activePostModal}
         commentInput={feed.commentInput}
         onChangeComment={feed.setCommentInput}
-        onAddComment={feed.addComment}
+        onSharePost={(post) => {
+          feed.setActivePostModal(null);
+          setPostModalCollection([]);
+          explore.setSelectedVerifiedPin(toSharePin(post));
+        }}
         onToggleLike={feed.toggleLikePost}
         hasPrevPost={activeIdx > 0}
         hasNextPost={activeIdx >= 0 && activeIdx < postModalCollection.length - 1}
@@ -132,6 +137,7 @@ export function AppModals({ app }: { app: AppController }) {
         shareNote={explore.shareNote}
         onChangeNote={explore.setShareNote}
         shareSent={explore.shareSent}
+        isSharing={explore.isSharing}
         onSend={explore.sendShare}
         onPrevPin={hasMorePins ? () => showPin(-1) : undefined}
         onNextPin={hasMorePins ? () => showPin(1) : undefined}

@@ -13,7 +13,6 @@ import {
   useDeleteFeedPostMutation,
   useGetPostCommentsQuery,
   useLazyGetPostCommentsQuery,
-  useShareExplorePostMutation,
   useSubmitContentReportMutation,
   useSyncCommentLikeMutation,
   useSyncFeedCommentMutation,
@@ -22,7 +21,10 @@ import {
 } from '@/services/api';
 import { useEngagementControls } from '@/hooks/useEngagementControls';
 import { runAction, runOrUndo } from '@/utils/apiShapes';
-import { mapApiComments } from '@/utils/comments';
+import { commentLike, mapApiComments } from '@/utils/comments';
+import { useRepost } from '@/hooks/useRepost';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { PostMusic } from '@/components/common/PostMusic';
 import {
   PostLikesModal,
   PostViewStats,
@@ -69,29 +71,31 @@ export function PostCard({
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [inlineComment, setInlineComment] = useState('');
-  const [localInlineComments, setLocalInlineComments] = useState<FeedPost['comments']>([]);
   const [replyingTo, setReplyingTo] = useState<{ id: string; author: string } | null>(null);
   const [likedComments, setLikedComments] = useState<Record<string, boolean>>({});
   const [expandedReplies, setExpandedReplies] = useState<Record<string, boolean>>({});
   const [repliesByParentId, setRepliesByParentId] = useState<
     Record<string, NonNullable<FeedPost['comments']>>
   >({});
-  const { data: postCommentsData, refetch: refetchComments } = useGetPostCommentsQuery(
+  const { data: postCommentsData } = useGetPostCommentsQuery(
     { postId: post.id, sort: 'newest' },
     { skip: !commentsOpen }
   );
   const [fetchReplies] = useLazyGetPostCommentsQuery();
   const [toggleSavePost] = useSyncToggleSaveVideoMutation();
-  const [syncComment] = useSyncFeedCommentMutation();
+  const [syncComment, { isLoading: isSendingComment }] = useSyncFeedCommentMutation();
   const [syncCommentLike] = useSyncCommentLikeMutation();
-  const [deleteComment] = useDeleteCommentMutation();
-  const [sharePostMutation] = useShareExplorePostMutation();
+  const [deleteComment, { isLoading: isDeletingComment }] = useDeleteCommentMutation();
+  const { reposted, reposts, toggleRepost } = useRepost(post);
   const [updatePost] = useUpdateFeedPostMutation();
-  const [deletePost] = useDeleteFeedPostMutation();
+  const [deletePost, { isLoading: isDeletingPost }] = useDeleteFeedPostMutation();
+  /** What the open "Are you sure?" question is about: this post, or one of its comments. */
+  const [confirming, setConfirming] = useState<'post' | { commentId: string } | null>(null);
   const [reportPost] = useSubmitContentReportMutation();
 
-  const toggleCommentLike = (cid: string) => {
-    const nextLiked = !likedComments[cid];
+  const toggleCommentLike = (comment: FeedPost['comments'][number]) => {
+    const cid = comment.id;
+    const nextLiked = !commentLike(comment, likedComments).liked;
     setLikedComments((prev) => ({ ...prev, [cid]: nextLiked }));
     void runOrUndo(
       syncCommentLike({ commentId: cid, unlike: !nextLiked }),
@@ -110,24 +114,56 @@ export function PostCard({
     );
   };
 
-  const toggleReplies = async (parentId: string) => {
+  const loadReplies = async (parentId: string) => {
+    try {
+      const res = await fetchReplies({ postId: post.id, parentId, sort: 'newest' }).unwrap();
+      setRepliesByParentId((prev) => ({ ...prev, [parentId]: mapApiComments(res?.comments) }));
+    } catch {
+      // The replies stay closed or as they were.
+    }
+  };
+
+  const toggleReplies = (parentId: string) => {
     const nextOpen = !expandedReplies[parentId];
     setExpandedReplies((prev) => ({ ...prev, [parentId]: nextOpen }));
-    if (nextOpen && !repliesByParentId[parentId]) {
-      try {
-        const res = await fetchReplies({ postId: post.id, parentId, sort: 'newest' }).unwrap();
-        const mapped = mapApiComments(res?.comments);
-        setRepliesByParentId((prev) => ({ ...prev, [parentId]: mapped }));
-      } catch {
-        // ignore reply fetch errors
-      }
+    if (nextOpen && !repliesByParentId[parentId]) void loadReplies(parentId);
+  };
+
+  const sendComment = async () => {
+    const text = inlineComment.trim();
+    if (!text || isSendingComment) return;
+    const parentId = replyingTo?.id;
+    const ok = await runAction(
+      syncComment({ postId: post.id, text, parentId }),
+      '',
+      'Could not post your comment'
+    );
+    if (!ok) return;
+    setInlineComment('');
+    setReplyingTo(null);
+    if (parentId) {
+      setExpandedReplies((prev) => ({ ...prev, [parentId]: true }));
+      void loadReplies(parentId);
     }
+  };
+
+  const confirmDelete = async () => {
+    if (confirming === 'post') {
+      const ok = await runAction(deletePost({ postId: post.id }), 'Post deleted', 'Could not delete this post');
+      if (ok) dispatch(removePostById(post.id));
+    } else if (confirming) {
+      await runAction(
+        deleteComment({ commentId: confirming.commentId }),
+        'Comment deleted',
+        'Could not delete your comment'
+      );
+    }
+    setConfirming(null);
   };
 
   const apiComments: FeedPost['comments'] = mapApiComments(postCommentsData?.comments);
   const apiCommentSigs = new Set(apiComments.map((c) => `${c.author}:${c.text}`));
   const displayedComments = [
-    ...localInlineComments.filter((c) => !apiCommentSigs.has(`${c.author}:${c.text}`)),
     ...apiComments,
     ...(post.comments || []).filter((c) => !apiCommentSigs.has(`${c.author}:${c.text}`)),
   ];
@@ -268,14 +304,9 @@ export function PostCard({
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
+                    onClick={() => {
                       setMenuOpen(false);
-                      const ok = await runAction(
-                        deletePost({ postId: post.id }),
-                        'Post deleted',
-                        'Could not delete this post'
-                      );
-                      if (ok) dispatch(removePostById(post.id));
+                      setConfirming('post');
                     }}
                     className="w-full rounded-lg px-3 py-2 text-left font-semibold text-[#e11d48] hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
                   >
@@ -286,18 +317,17 @@ export function PostCard({
               {!isOwnPost && (
                 <button
                   type="button"
-                  onClick={async () => {
+                  onClick={() => {
                     setMenuOpen(false);
-                    try {
-                      await reportPost({
+                    void runAction(
+                      reportPost({
                         targetType: 'post',
                         targetId: post.id,
                         reason: 'User reported post from feed',
-                      }).unwrap();
-                    } catch {
-                      // ignore
-                    }
-                    toast.success('Post reported');
+                      }),
+                      'Post reported',
+                      'Could not report this post'
+                    );
                   }}
                   className="w-full rounded-lg px-3 py-2 text-left font-semibold text-[#e11d48] hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
                 >
@@ -370,9 +400,14 @@ export function PostCard({
           </button>
         </form>
       ) : (
-        <p className="text-[16px] leading-[21px] whitespace-pre-line text-black dark:text-[#f8fafc]">
+        <p className="text-[16px] leading-[21px] wrap-anywhere whitespace-pre-line text-black dark:text-[#f8fafc]">
           {displayedCaption}
         </p>
+      )}
+      {post.audio && (
+        <div className="mt-2.5">
+          <PostMusic audio={post.audio} />
+        </div>
       )}
       <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1">
         {post.hashtags.map((tag) => (
@@ -395,8 +430,9 @@ export function PostCard({
           hideComments={commentsOff}
           liked={post.liked}
           saved={savedPost}
-          commentsCount={post.commentsCount + localInlineComments.length}
-          reposts={post.reposts}
+          commentsCount={post.commentsCount}
+          reposts={reposts}
+          reposted={reposted}
           shares={post.shares}
           onLike={() => onToggleLike(post.id)}
           onComment={() => {
@@ -406,13 +442,7 @@ export function PostCard({
             }
             setCommentsOpen((o) => !o);
           }}
-          onRepost={() => {
-            void runAction(
-              sharePostMutation({ pinId: post.id, channel: 'in_app', note: 'Reposted' }),
-              'Reposted',
-              'Could not repost'
-            );
-          }}
+          onRepost={toggleRepost}
           onShare={() => onSharePost?.(post)}
           onSave={() => savePost(!savedPost)}
         />
@@ -421,20 +451,20 @@ export function PostCard({
       {commentsOpen && !commentsOff && (
         <div className="mt-3 space-y-2.5 border-t border-black/5 pt-3 dark:border-white/10">
           {displayedComments.slice(0, 6).map((c) => {
-            const cLiked = !!likedComments[c.id];
+            const { liked: cLiked, likes: cLikes } = commentLike(c, likedComments);
             const cReplies = repliesByParentId[c.id] || [];
             const isExpanded = !!expandedReplies[c.id];
             return (
               <div key={c.id} className="space-y-1.5">
                 <div className="flex items-start justify-between gap-2 text-xs">
-                  <div className="flex items-start gap-2.5">
+                  <div className="flex min-w-0 items-start gap-2.5">
                     <img
                       src={c.avatar || defaultAvatar}
                       alt={c.author}
                       className="h-6 w-6 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                     />
-                    <div>
-                      <p className="text-[#222] dark:text-slate-200">
+                    <div className="min-w-0">
+                      <p className="wrap-anywhere text-[#222] dark:text-slate-200">
                         <span className="font-bold text-black dark:text-white">{c.author}</span>{' '}
                         {c.text}
                       </p>
@@ -450,15 +480,7 @@ export function PostCard({
                         {(c.author === authUser?.name || c.author === authUser?.username) && (
                           <button
                             type="button"
-                            onClick={async () => {
-                              setLocalInlineComments((prev) => prev.filter((item) => item.id !== c.id));
-                              try {
-                                await deleteComment({ commentId: c.id }).unwrap();
-                                void refetchComments();
-                              } catch {
-                                // ignore if local-only comment
-                              }
-                            }}
+                            onClick={() => setConfirming({ commentId: c.id })}
                             className="font-semibold text-rose-500 hover:underline cursor-pointer"
                           >
                             Delete
@@ -467,7 +489,7 @@ export function PostCard({
                         {(c.replies > 0 || cReplies.length > 0) && (
                           <button
                             type="button"
-                            onClick={() => void toggleReplies(c.id)}
+                            onClick={() => toggleReplies(c.id)}
                             className="font-semibold text-[#5f03ff] hover:underline cursor-pointer"
                           >
                             {isExpanded
@@ -480,33 +502,31 @@ export function PostCard({
                   </div>
                   <button
                     type="button"
-                    onClick={() => toggleCommentLike(c.id)}
+                    onClick={() => toggleCommentLike(c)}
                     aria-label="Like comment"
                     className="flex shrink-0 items-center gap-1 text-[11px] text-[#777] hover:text-rose-500 cursor-pointer"
                   >
                     <Heart
                       className={`h-3.5 w-3.5 ${cLiked ? 'fill-rose-500 text-rose-500' : ''}`}
                     />
-                    {(c.likes + (cLiked ? 1 : 0)) > 0 && (
-                      <span>{c.likes + (cLiked ? 1 : 0)}</span>
-                    )}
+                    {cLikes > 0 && <span>{cLikes}</span>}
                   </button>
                 </div>
 
                 {isExpanded && cReplies.length > 0 && (
                   <div className="ml-8 space-y-1.5 border-l border-black/10 pl-3 dark:border-white/15">
                     {cReplies.map((r) => {
-                      const rLiked = !!likedComments[r.id];
+                      const { liked: rLiked, likes: rLikes } = commentLike(r, likedComments);
                       return (
                         <div key={r.id} className="flex items-start justify-between gap-2 text-xs">
-                          <div className="flex items-start gap-2">
+                          <div className="flex min-w-0 items-start gap-2">
                             <img
                               src={r.avatar || defaultAvatar}
                               alt={r.author}
                               className="h-5 w-5 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                             />
-                            <div>
-                              <p className="text-[#222] dark:text-slate-200">
+                            <div className="min-w-0">
+                              <p className="wrap-anywhere text-[#222] dark:text-slate-200">
                                 <span className="font-bold text-black dark:text-white">
                                   {r.author}
                                 </span>{' '}
@@ -519,16 +539,14 @@ export function PostCard({
                           </div>
                           <button
                             type="button"
-                            onClick={() => toggleCommentLike(r.id)}
+                            onClick={() => toggleCommentLike(r)}
                             aria-label="Like reply"
                             className="flex shrink-0 items-center gap-1 text-[11px] text-[#777] hover:text-rose-500 cursor-pointer"
                           >
                             <Heart
                               className={`h-3 w-3 ${rLiked ? 'fill-rose-500 text-rose-500' : ''}`}
                             />
-                            {(r.likes + (rLiked ? 1 : 0)) > 0 && (
-                              <span>{r.likes + (rLiked ? 1 : 0)}</span>
-                            )}
+                            {rLikes > 0 && <span>{rLikes}</span>}
                           </button>
                         </div>
                       );
@@ -551,51 +569,9 @@ export function PostCard({
             </div>
           )}
           <form
-            onSubmit={async (e) => {
+            onSubmit={(e) => {
               e.preventDefault();
-              const text = inlineComment.trim();
-              if (!text) return;
-              const targetParent = replyingTo;
-              const optimisticItem = {
-                id: `ic-${Date.now()}`,
-                author: authUser?.name || authUser?.username || 'You',
-                avatar: authUser?.avatar || defaultAvatar,
-                time: 'Just now',
-                text,
-                likes: 0,
-                replies: 0,
-              };
-              if (targetParent) {
-                setRepliesByParentId((prev) => ({
-                  ...prev,
-                  [targetParent.id]: [...(prev[targetParent.id] || []), optimisticItem],
-                }));
-                setExpandedReplies((prev) => ({ ...prev, [targetParent.id]: true }));
-              } else {
-                setLocalInlineComments((prev) => [optimisticItem, ...prev]);
-              }
-              setInlineComment('');
-              setReplyingTo(null);
-              try {
-                await syncComment({
-                  postId: post.id,
-                  text,
-                  parentId: targetParent?.id,
-                }).unwrap();
-                void refetchComments();
-              } catch {
-                const others = (list: typeof localInlineComments) => list.filter((c) => c.id !== optimisticItem.id);
-                setLocalInlineComments(others);
-                if (targetParent) {
-                  setRepliesByParentId((prev) => ({
-                    ...prev,
-                    [targetParent.id]: others(prev[targetParent.id] || []),
-                  }));
-                }
-                setInlineComment((cur) => cur || text);
-                setReplyingTo(targetParent);
-                toast.error('Could not post your comment');
-              }
+              void sendComment();
             }}
             className="flex items-center gap-2"
           >
@@ -608,13 +584,23 @@ export function PostCard({
             />
             <button
               type="submit"
-              className="rounded-full bg-[#5f03ff] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#4900cc] cursor-pointer"
+              disabled={isSendingComment || !inlineComment.trim()}
+              className="rounded-full bg-[#5f03ff] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#4900cc] disabled:opacity-50 cursor-pointer"
             >
-              Send
+              {isSendingComment ? 'Sending…' : 'Send'}
             </button>
           </form>
         </div>
       )}
+      <ConfirmDialog
+        open={confirming !== null}
+        title={confirming === 'post' ? 'Delete this post?' : 'Delete this comment?'}
+        description="Are you sure? This can't be undone."
+        confirmLabel="Delete"
+        loading={isDeletingPost || isDeletingComment}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setConfirming(null)}
+      />
       {likesOpen && (
         <PostLikesModal
           postId={post.id}

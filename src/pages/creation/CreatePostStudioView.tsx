@@ -24,7 +24,6 @@ import {
   Droplets,
   Smile,
   MapPin,
-  UserPlus,
   CheckCircle2,
   SlidersHorizontal,
   Music,
@@ -45,6 +44,7 @@ import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { UnreadDot } from '@/components/notifications/UnreadDot';
 import { SMALL_BTN } from '@/components/common/ui';
 import { AudioTrimmer } from '@/pages/creation/components/AudioTrimmer';
+import { TagPeople } from '@/pages/creation/components/TagPeople';
 import { SavedWorkPanel } from '@/pages/creation/components/SavedWorkPanel';
 import { StudioCanvas } from '@/pages/creation/components/StudioCanvas';
 import type { StudioMediaItem } from '@/types';
@@ -180,7 +180,6 @@ export function CreatePostStudioView({
   const [saturation, setSaturation] = useState(NEUTRAL_EDITS.saturation);
   const [imported, setImported] = useState<StudioMediaItem[]>([]);
   const [scheduleAt, setScheduleAt] = useState('');
-  const [tagInput, setTagInput] = useState('');
   const [cropMode, setCropMode] = useState(false);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
@@ -689,7 +688,12 @@ export function CreatePostStudioView({
 
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15 dark:bg-white/20" />
 
-            <AudioTrimmer track={creation.selectedAudio} paused={creation.step === 'details'} />
+            <AudioTrimmer
+              track={creation.selectedAudio}
+              paused={creation.step === 'details'}
+              initial={creation.audioTrim}
+              onTrim={creation.setTrim}
+            />
 
             {/* Bottom Centered Share Button matching create_post_2.png */}
             <div className="mt-4 flex justify-center">
@@ -1091,19 +1095,7 @@ export function CreatePostStudioView({
 
               <div>
                 <span className="text-[14px] font-medium text-black dark:text-white">Tag</span>
-                <label className="mt-1.5 flex h-[46px] items-center justify-between rounded-[12px] border border-[#d0d5dd] px-3.5 text-[13.5px] dark:border-white/15">
-                  <span className="flex flex-1 items-center gap-2">
-                    <UserPlus className="h-4 w-4 text-[#737373]" />
-                    <input
-                      type="text"
-                      value={tagInput}
-                      onChange={(e) => setTagInput(e.target.value)}
-                      placeholder="Add Participants"
-                      className="w-full bg-transparent outline-none placeholder:text-[#737373]"
-                    />
-                  </span>
-                  <ChevronDown className="h-4 w-4 text-[#737373]" />
-                </label>
+                <TagPeople key={creation.composerId} value={creation.tagged} onChange={creation.setTagged} />
               </div>
 
               <div>
@@ -1126,9 +1118,10 @@ export function CreatePostStudioView({
                     ))}
                   </select>
                 </label>
-                {creation.selectedAudio && (
+                {creation.selectedAudio && creation.audioTrim && (
                   <p className="mt-1 text-[11px] text-[#737373] dark:text-slate-400">
-                    Preview only: music can&apos;t be saved with posts yet.
+                    Plays {Math.round(creation.audioTrim.start)}s to {Math.round(creation.audioTrim.end)}s. Go back
+                    to change it.
                   </p>
                 )}
               </div>

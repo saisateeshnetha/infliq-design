@@ -69,7 +69,7 @@ export function useExploreController() {
 
   const [bookEventMutation] = useBookExploreEventMutation();
   const [bookApiEvent] = useBookEventMutation();
-  const [sharePostMutation] = useShareExplorePostMutation();
+  const [sharePostMutation, { isLoading: isSharing }] = useShareExplorePostMutation();
 
   const mergedPulsePins = useMemo(() => {
     const raw = (globalPulseData?.posts ?? exploreData?.posts ?? []) as Array<
@@ -260,6 +260,7 @@ export function useExploreController() {
   );
 
   const sendShare = useCallback(async () => {
+    if (selectedFriends.length === 0) return;
     if (selectedVerifiedPin) {
       const shared = await runAction(
         sharePostMutation({
@@ -275,8 +276,7 @@ export function useExploreController() {
       selectedFriends.forEach((friendId) => {
         const friend = mergedShareFriends.find((f) => f.id === friendId);
         const matchedChat =
-          chats.find((c) => friend && c.name.toLowerCase() === friend.name.toLowerCase()) ??
-          chats[0];
+          chats.find((c) => friend && c.name.toLowerCase() === friend.name.toLowerCase());
         if (matchedChat) {
           dispatch(appendChatMessage({ chatId: matchedChat.id, text: shareText }));
         } else if (friend) {
@@ -320,6 +320,7 @@ export function useExploreController() {
     shareNote,
     setShareNote: (val: string) => dispatch(setShareNote(val)),
     shareSent,
+    isSharing,
     sendShare,
   };
 }

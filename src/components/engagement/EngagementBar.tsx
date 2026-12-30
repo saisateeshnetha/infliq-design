@@ -2,7 +2,6 @@
  * @module components/engagement/EngagementBar.tsx
  * Shared application shell and layout component (EngagementBar).
  */
-import { useState } from 'react';
 import { Bookmark } from 'lucide-react';
 import { FIGMA_ICONS } from '@/constants/media';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
@@ -17,6 +16,7 @@ interface EngagementBarProps {
   saved?: boolean;
   commentsCount?: number;
   reposts?: number;
+  reposted?: boolean;
   shares?: number;
   /** Counts the post owner chose to hide; the buttons stay. */
   hideLikes?: boolean;
@@ -34,12 +34,13 @@ interface EngagementBarProps {
 }
 
 export function EngagementBar({
-  likes,
+  likes = 0,
   liked = false,
   saved = false,
   commentsCount = 0,
-  reposts,
-  shares,
+  reposts = 0,
+  reposted = false,
+  shares = 0,
   hideLikes = false,
   hideShares = false,
   hideComments = false,
@@ -52,28 +53,10 @@ export function EngagementBar({
   layout = 'horizontal',
   onMedia = false,
 }: EngagementBarProps) {
-  const [reposted, setReposted] = useState(false);
-  const [shared, setShared] = useState(false);
-
-  const handleRepost = () => {
-    setReposted((r) => !r);
-    onRepost?.();
-  };
-
-  const handleShare = () => {
-    setShared((s) => !s);
-    onShare?.();
-  };
-
-  const displayReposts =
-    typeof reposts === 'number' ? reposts + (reposted ? 1 : 0) : reposts ?? (reposted ? 33 : 32);
-  const displayShares =
-    typeof shares === 'number' ? shares + (shared ? 1 : 0) : shares ?? (shared ? 45 : 44);
-
   const formattedLikes =
     typeof likes === 'number' && likes >= 1000
       ? `${(likes / 1000).toFixed(1)} K`
-      : String(likes ?? '2.5 K');
+      : String(likes);
 
   if (layout === 'icons-only') {
     return (
@@ -102,7 +85,8 @@ export function EngagementBar({
         </button>
         <button
           type="button"
-          onClick={handleRepost}
+          onClick={onRepost}
+          aria-pressed={reposted}
           aria-label="Repost"
           className={`inline-flex items-center justify-center p-1 transition active:scale-95 cursor-pointer ${
             reposted
@@ -114,13 +98,9 @@ export function EngagementBar({
         </button>
         <button
           type="button"
-          onClick={handleShare}
+          onClick={onShare}
           aria-label="Share"
-          className={`inline-flex items-center justify-center p-1 transition active:scale-95 cursor-pointer ${
-            shared
-              ? 'text-[#5f03ff] dark:text-[#b794ff]'
-              : 'text-black hover:text-[#5f03ff] dark:text-slate-100'
-          }`}
+          className="inline-flex items-center justify-center p-1 transition active:scale-95 cursor-pointer text-black hover:text-[#5f03ff] dark:text-slate-100"
         >
           <FigmaIcon src={FIGMA_ICONS.reshare} mode="mask" className="h-[22px] w-[22px]" />
         </button>
@@ -163,7 +143,9 @@ export function EngagementBar({
         <div className="h-px w-8 border-t border-dashed border-[#d9d9d9] dark:border-white/15" />
         <button
           type="button"
-          onClick={handleRepost}
+          onClick={onRepost}
+          aria-pressed={reposted}
+          aria-label="Repost"
           className={`flex flex-col items-center gap-1 transition active:scale-95 cursor-pointer ${
             reposted
               ? 'text-[#5f03ff] dark:text-[#b794ff]'
@@ -171,21 +153,17 @@ export function EngagementBar({
           }`}
         >
           <FigmaIcon src={FIGMA_ICONS.splitRepost} mode="mask" className="h-[23px] w-[23px]" />
-          <span className="text-[12.5px] font-semibold">{displayReposts}</span>
+          <span className="text-[12.5px] font-semibold">{reposts}</span>
         </button>
         <div className="h-px w-8 border-t border-dashed border-[#d9d9d9] dark:border-white/15" />
         <button
           type="button"
-          onClick={handleShare}
+          onClick={onShare}
           aria-label="Share"
-          className={`flex flex-col items-center gap-1 transition active:scale-95 cursor-pointer ${
-            shared
-              ? 'text-[#5f03ff] dark:text-[#b794ff]'
-              : `hover:text-[#5f03ff] ${tone}`
-          }`}
+          className={`flex flex-col items-center gap-1 transition active:scale-95 cursor-pointer hover:text-[#5f03ff] ${tone}`}
         >
           <FigmaIcon src={FIGMA_ICONS.reshare} mode="mask" className="h-[23px] w-[23px]" />
-          {!hideShares && <span className="text-[12.5px] font-semibold">{displayShares}</span>}
+          {!hideShares && <span className="text-[12.5px] font-semibold">{shares}</span>}
         </button>
         <button
           type="button"
@@ -231,7 +209,9 @@ export function EngagementBar({
 
       <button
         type="button"
-        onClick={handleRepost}
+        onClick={onRepost}
+        aria-pressed={reposted}
+        aria-label="Repost"
         className={`flex flex-1 items-center justify-center gap-2.5 py-1 text-[14px] font-bold transition active:scale-95 cursor-pointer ${
           reposted
             ? 'text-[#5f03ff] dark:text-[#a78bfa]'
@@ -239,21 +219,17 @@ export function EngagementBar({
         }`}
       >
         <FigmaIcon src={FIGMA_ICONS.splitRepost} mode="mask" className="h-[21px] w-[21px]" />
-        <span>{displayReposts}</span>
+        <span>{reposts}</span>
       </button>
 
       <button
         type="button"
-        onClick={handleShare}
+        onClick={onShare}
         aria-label="Share"
-        className={`flex flex-1 items-center justify-center gap-2.5 py-1 text-[14px] font-bold transition active:scale-95 cursor-pointer ${
-          shared
-            ? 'text-[#5f03ff] dark:text-[#a78bfa]'
-            : 'text-black hover:text-[#5f03ff] dark:text-slate-100 dark:hover:text-[#a78bfa]'
-        }`}
+        className="flex flex-1 items-center justify-center gap-2.5 py-1 text-[14px] font-bold transition active:scale-95 cursor-pointer text-black hover:text-[#5f03ff] dark:text-slate-100 dark:hover:text-[#a78bfa]"
       >
         <FigmaIcon src={FIGMA_ICONS.reshare} mode="mask" className="h-[21px] w-[21px]" />
-        {!hideShares && <span>{displayShares}</span>}
+        {!hideShares && <span>{shares}</span>}
       </button>
 
       {onSave && (

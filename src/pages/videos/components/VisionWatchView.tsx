@@ -24,7 +24,8 @@ import defaultAvatar from '@/assets/default-avatar.svg';
 import { useEngagementControls } from '@/hooks/useEngagementControls';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import { mapApiComments } from '@/utils/comments';
-import { asList, pick, toEngagementControls, type ApiRecord, errorMessage, runOrUndo } from '@/utils/apiShapes';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { asList, pick, toEngagementControls, type ApiRecord, runOrUndo, runAction } from '@/utils/apiShapes';
 import { EngagementControlItems } from '@/components/engagement/EngagementControlItems';
 import { FIGMA_ICONS } from '@/constants/media';
 import {
@@ -73,9 +74,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
   const [sortNewest, setSortNewest] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
-  const [localComments, setLocalComments] = useState<
-    Array<{ id: string; author: string; time: string; avatar: string; text: string; likes: number }>
-  >([]);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const baseVideo = videos.watchingVideo;
   const { data: detailData } = useGetVisionVideoByIdQuery(baseVideo?.id || '', { skip: !baseVideo?.id });
@@ -115,17 +114,16 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
     { postId: v?.id || '' },
     { skip: !v?.id }
   );
-  const [syncComment] = useSyncFeedCommentMutation();
+  const [syncComment, { isLoading: isSending }] = useSyncFeedCommentMutation();
   const [syncFeedLike] = useSyncFeedLikeMutation();
-  const [deleteVisionVideo] = useDeleteFeedPostMutation();
+  const [deleteVisionVideo, { isLoading: isDeleting }] = useDeleteFeedPostMutation();
   const [reportVisionVideo] = useSubmitContentReportMutation();
   const [saveVisionProgress] = useSaveVisionProgressMutation();
 
-  const watchComments = useMemo(() => {
-    const apiComments = mapApiComments(commentsData?.comments, { rawAvatar: true });
-    const apiTexts = new Set(apiComments.map((c) => `${c.author}:${c.text}`));
-    return [...localComments.filter((c) => !apiTexts.has(`${c.author}:${c.text}`)), ...apiComments];
-  }, [commentsData, localComments]);
+  const watchComments = useMemo(
+    () => mapApiComments(commentsData?.comments, { rawAvatar: true }),
+    [commentsData]
+  );
 
   useEffect(() => {
     if (!isPlaying || v?.streamUrl) return;
@@ -467,18 +465,17 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
+                    onClick={() => {
                       setMoreMenuOpen(false);
-                      try {
-                        await reportVisionVideo({
+                      void runAction(
+                        reportVisionVideo({
                           targetType: 'video',
                           targetId: v.id,
                           reason: 'User reported video',
-                        }).unwrap();
-                      } catch {
-                        // ignore
-                      }
-                      toast.success('Video reported');
+                        }),
+                        'Video reported',
+                        'Could not report this video'
+                      );
                     }}
                     className="w-full rounded-lg px-3 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
                   >
@@ -497,15 +494,9 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                   {isOwnVideo && (
                     <button
                       type="button"
-                      onClick={async () => {
+                      onClick={() => {
                         setMoreMenuOpen(false);
-                        try {
-                          await deleteVisionVideo({ postId: v.id }).unwrap();
-                        } catch {
-                          // ignore
-                        }
-                        videos.setWatchingVideo(null);
-                        toast.success('Video deleted');
+                        setConfirmDelete(true);
                       }}
                       className="w-full rounded-lg px-3 py-2 text-left font-semibold text-[#e11d48] hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
                     >
@@ -563,30 +554,16 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
             <p className="text-[13px] text-[#737373] dark:text-slate-400">Comments are turned off for this video</p>
           ) : (
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                const val = commentText.trim();
-                if (!val) return;
-                const id = `vw-${Date.now()}`;
-                setLocalComments((prev) => [
-                  {
-                    id,
-                    author: authUser?.name || authUser?.username || 'You',
-                    time: 'Just now',
-                    avatar: authUser?.avatar || defaultAvatar,
-                    text: val,
-                    likes: 0,
-                  },
-                  ...prev,
-                ]);
-                void syncComment({ postId: v.id, text: val })
-                  .unwrap()
-                  .catch((error: unknown) => {
-                    setLocalComments((prev) => prev.filter((c) => c.id !== id));
-                    setCommentText((cur) => cur || val);
-                    toast.error(errorMessage(error, 'Could not post your comment'));
-                  });
-                setCommentText('');
+                const text = commentText.trim();
+                if (!text || isSending) return;
+                const ok = await runAction(
+                  syncComment({ postId: v.id, text }),
+                  '',
+                  'Could not post your comment'
+                );
+                if (ok) setCommentText('');
               }}
               className="flex items-center gap-3"
             >
@@ -610,17 +587,17 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
 
           {(controls.commentsDisabled ? [] : sortNewest ? [...watchComments].reverse() : watchComments).map((c) => (
             <div key={c.id} className="flex items-start justify-between gap-3 pt-1">
-              <div className="flex items-start gap-3">
+              <div className="flex min-w-0 items-start gap-3">
                 <img
                   src={c.avatar || defaultAvatar}
                   alt={c.author}
                   className="h-9 w-9 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                 />
-                <div>
+                <div className="min-w-0">
                   <p className="text-[13px] font-bold text-black dark:text-white">
                     {c.author} <span className="ml-1 font-normal text-[#8e8e93]">{c.time}</span>
                   </p>
-                  <p className="mt-0.5 text-[13px] text-[#333333] dark:text-slate-300">{c.text}</p>
+                  <p className="mt-0.5 wrap-anywhere text-[13px] text-[#333333] dark:text-slate-300">{c.text}</p>
                 </div>
               </div>
               <div className="flex flex-col items-center text-[#475467] dark:text-slate-400">
@@ -631,6 +608,24 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
           ))}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete this video?"
+        description="Are you sure? This can't be undone."
+        confirmLabel="Delete"
+        loading={isDeleting}
+        onConfirm={async () => {
+          const ok = await runAction(
+            deleteVisionVideo({ postId: v.id }),
+            'Video deleted',
+            'Could not delete this video'
+          );
+          setConfirmDelete(false);
+          if (ok) videos.setWatchingVideo(null);
+        }}
+        onCancel={() => setConfirmDelete(false)}
+      />
 
       {/* Up Next Sidebar */}
       <aside className="space-y-4">

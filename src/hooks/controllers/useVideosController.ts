@@ -27,6 +27,7 @@ import {
   toggleSubscribe,
 } from '@/store/slices/videosSlice';
 import { formatTimeAgo, runAction, toEngagementControls, runOrUndo } from '@/utils/apiShapes';
+import { toPostAudio } from '@/utils/postAudio';
 import type { VisionVideo } from '@/types';
 
 export function useVideosController() {
@@ -113,6 +114,8 @@ export function useVideosController() {
             liked: Boolean(s.viewerHasLiked ?? s.isLiked ?? false),
             comments: Number(s.commentsCount ?? 0),
             reposts: Number(s.repostsCount ?? 0),
+            reposted: Boolean(s.viewerHasReposted ?? s.isReposted),
+            audio: toPostAudio(s),
             shares: Number(s.sharesCount ?? 0),
             ...toEngagementControls(s),
           };

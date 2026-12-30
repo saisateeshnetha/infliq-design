@@ -123,6 +123,7 @@ export interface StoryItem {
   image: string;
   avatar: string;
   verified: boolean;
+  audio?: PostAudio;
   authorId?: string;
   viewsCount?: number;
   viewersCount?: number;
@@ -139,6 +140,7 @@ export interface StoryItem {
     image: string;
     time: string;
     location: string;
+    audio?: PostAudio;
   }>;
 }
 
@@ -149,7 +151,17 @@ export interface FeedComment {
   time: string;
   text: string;
   likes: number;
+  liked?: boolean;
   replies: number;
+}
+
+/** Music the author added to a post; without a url only the name can be shown. */
+export interface PostAudio {
+  title: string;
+  artist: string;
+  url: string;
+  start: number;
+  end: number;
 }
 
 export type PostLayoutType = 'five-bento' | 'four-hero' | 'three-split' | 'four-wide-bottom';
@@ -186,7 +198,9 @@ export interface FeedPost extends EngagementControls {
   saved?: boolean;
   commentsCount: number;
   reposts: number;
+  reposted?: boolean;
   shares: number;
+  audio?: PostAudio;
   comments: FeedComment[];
 }
 
@@ -305,7 +319,9 @@ export interface ShortItem extends EngagementControls {
   liked?: boolean;
   comments: number;
   reposts: number;
+  reposted?: boolean;
   shares: number;
+  audio?: PostAudio;
 }
 
 export interface ShortComment {
