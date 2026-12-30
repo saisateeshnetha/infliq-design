@@ -228,7 +228,6 @@ export function ProfileView({
       </div>
 
       {/* Header Card */}
-      <div className="@container">
       <section className={PROFILE_CARD}>
         <div className={PROFILE_HEAD}>
           <input
@@ -366,13 +365,12 @@ export function ProfileView({
             type="button"
             onClick={onOpenSettingsMenu}
             aria-label="Open Settings"
-            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#efefef] text-black transition hover:bg-[#e4e4e4] md:inline-flex dark:bg-[#1e293b] dark:text-white dark:hover:bg-[#334155] cursor-pointer"
+            className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#efefef] text-black transition hover:bg-[#e4e4e4] md:inline-flex dark:bg-[#1e293b] dark:text-white dark:hover:bg-[#334155] cursor-pointer"
           >
             <Menu className="h-4 w-4" strokeWidth={2.5} />
           </button>
         </div>
       </section>
-      </div>
 
       {/* Story Highlights Strip */}
       <section className="mt-5">

@@ -449,7 +449,6 @@ export function PublicProfileModal({
       ) : (
         <>
           {/* Header Card matching ProfileView */}
-          <div className="@container">
           <section className={PROFILE_CARD}>
             <div className={PROFILE_HEAD}>
               <div
@@ -520,14 +519,14 @@ export function PublicProfileModal({
               {displayVerified && <VerifiedBadge size={17} />}
             </h3>
             <div className={PROFILE_INFO}>
-              {displayUsername && (
-                <p className="text-[14px] leading-5 font-medium text-[#5f03ff] dark:text-[#a78bfa]">
-                  @{displayUsername}
-                </p>
-              )}
               {user?.bio && (
                 <p className="text-[14px] leading-5 font-medium whitespace-pre-line text-[#7b7b7b] dark:text-slate-300">
                   {user.bio}
+                </p>
+              )}
+              {displayUsername && (
+                <p className="truncate text-[14px] leading-5 font-medium text-[#5f03ff] dark:text-[#a78bfa]">
+                  @{displayUsername}
                 </p>
               )}
               {displayLocation && (
@@ -577,7 +576,6 @@ export function PublicProfileModal({
               </div>
             )}
           </section>
-          </div>
 
           {storyHighlights.length > 0 && (
             <section className="mt-4">
