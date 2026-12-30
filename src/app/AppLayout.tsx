@@ -76,6 +76,11 @@ export function AppLayout({ app }: { app: AppController }) {
         messaging.setMobileThreadOpen(true);
       }}
       showMessagesRail={nav.route !== ROUTES.MESSAGES && nav.route !== ROUTES.CREATE_STUDIO}
+      isShortsMode={
+        nav.route === ROUTES.VIDEOS &&
+        videos.mode === 'shorts' &&
+        (videos.isShortsLoading || Boolean(videos.currentShort))
+      }
       isVisionMode={nav.route === ROUTES.VIDEOS && videos.mode === 'vision'}
       isVisionWatching={
         nav.route === ROUTES.VIDEOS && videos.mode === 'vision' && Boolean(videos.watchingVideo)

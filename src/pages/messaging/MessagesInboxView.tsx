@@ -19,6 +19,7 @@ import {
 import { uploadFileToS3 } from '@/services/s3UploadService';
 import { useAppSelector } from '@/store/hooks';
 import { ComingSoonBadge, EmptyState } from '@/components/common';
+import { PHONE_BAR_BUTTON, PhoneTopBar } from '@/components/common/PhoneTopBar';
 import { VideoCallView } from '@/pages/messaging/components/VideoCallView';
 
 interface SuggestedContact {
@@ -121,14 +122,34 @@ export function MessagesInboxView({
   }
 
   return (
-    <div className="mx-auto grid h-[calc(100dvh-136px)] md:h-[calc(100dvh-82px)] max-w-[1280px] grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[320px_1fr] xl:grid-cols-[360px_1fr] overflow-hidden bg-white dark:bg-[#0b0f1a]">
+    <div className="mx-auto grid h-[calc(100dvh-64px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-82px)] max-w-[1280px] grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[320px_1fr] xl:grid-cols-[360px_1fr] overflow-hidden bg-white dark:bg-[#0b0f1a]">
       {/* Left Conversation List */}
       <aside
         className={`flex min-h-0 h-full min-w-0 flex-col overflow-hidden border-r border-black/10 p-4 dark:border-white/10 ${
           messaging.mobileThreadOpen ? 'hidden lg:flex' : 'flex'
         }`}
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="-mx-4 -mt-4 mb-4 md:hidden">
+          <PhoneTopBar
+            title="Messages"
+            onBack={onBack}
+            note={!isRealtimeEnabled() && <ComingSoonBadge />}
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  setNewChatQuery('');
+                  setNewChatOpen(true);
+                }}
+                aria-label="New chat"
+                className={PHONE_BAR_BUTTON}
+              >
+                <SquarePen className="h-5 w-5" />
+              </button>
+            }
+          />
+        </div>
+        <div className="mb-4 hidden items-center justify-between md:flex">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -156,7 +177,7 @@ export function MessagesInboxView({
         </div>
 
         {/* Search */}
-        <label className="mb-4 flex h-11 items-center gap-2 rounded-2xl border border-black/10 bg-[#f7f7fa] px-3.5 dark:border-white/10 dark:bg-[#111827]">
+        <label className="mb-4 flex h-11 shrink-0 items-center gap-2 rounded-2xl border border-black/10 bg-[#f7f7fa] px-3.5 dark:border-white/10 dark:bg-[#111827]">
           <Search className="h-4 w-4 text-slate-400" />
           <input
             type="text"

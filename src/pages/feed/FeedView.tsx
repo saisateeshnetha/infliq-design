@@ -129,7 +129,7 @@ export function FeedView({
       <section className="group relative mb-5">
         <div
           ref={storiesScrollRef}
-          className="no-scrollbar flex items-center gap-[11px] overflow-x-auto pb-1.5"
+          className="no-scrollbar flex items-center gap-[11px] overflow-x-auto pb-1.5 max-sm:-mx-3 max-sm:scroll-px-[23px] max-sm:px-[23px]"
         >
           {/* Add yours Story Tile */}
           <div className="w-[99px] shrink-0">
@@ -233,7 +233,7 @@ export function FeedView({
         </button>
       </section>
 
-      <div role="tablist" aria-label="Feed" className="mb-5 flex gap-2">
+      <div role="tablist" aria-label="Feed" className="mb-5 flex gap-2 max-sm:px-[11px]">
         {(
           [
             ['home', 'For you'],

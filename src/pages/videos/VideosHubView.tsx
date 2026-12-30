@@ -26,6 +26,9 @@ function VisionTabIcon() {
   );
 }
 
+const PHONE_TAB =
+  'max-sm:pointer-events-auto max-sm:pb-0 max-sm:text-[25px] max-sm:leading-[29px] max-sm:font-semibold max-sm:!text-white';
+
 interface VideosHubViewProps {
   videos: ReturnType<typeof useVideosController>;
   onOpenProfile?: (userId: string, username?: string) => void;
@@ -33,22 +36,28 @@ interface VideosHubViewProps {
 
 export function VideosHubView({ videos, onOpenProfile }: VideosHubViewProps) {
   const isShorts = videos.mode === 'shorts';
+  /** On a phone the shorts fill the screen and the tabs lie on top of the video. */
+  const isFullScreen = isShorts && (videos.isShortsLoading || Boolean(videos.currentShort));
 
   return (
     <div
       className={`w-full px-3 sm:px-5 ${
-        isShorts ? 'pt-0 pb-4 xl:px-0' : 'pt-[14px] pb-4 md:pl-[34px] xl:pr-8'
+        isShorts ? `pt-0 pb-4 xl:px-0 ${isFullScreen ? '' : 'max-sm:pt-3'}` : 'pt-[14px] pb-4 md:pl-[34px] xl:pr-8'
       }`}
     >
       {/* Sub-header tabs: Shorts | Vision */}
       <div
         className={`flex items-center justify-between border-b dark:border-white/10 ${
           isShorts ? 'mx-auto mb-[9px] max-w-[776px] border-black/20 xl:max-w-none' : 'mb-6 border-[#f0f0f0]'
+        } ${
+          isFullScreen
+            ? 'max-sm:pointer-events-none max-sm:fixed max-sm:inset-x-0 max-sm:top-0 max-sm:z-[31] max-sm:mb-0 max-sm:border-0 max-sm:bg-linear-to-b max-sm:from-black/45 max-sm:to-transparent max-sm:pt-[calc(24px+env(safe-area-inset-top))] max-sm:pb-8'
+            : ''
         }`}
       >
         <div
           className={`flex w-full items-center justify-around ${
-            isShorts ? '' : 'mx-auto max-w-[540px] sm:justify-start sm:gap-[228px] md:mx-0 md:pl-[10px]'
+            isFullScreen ? 'max-sm:justify-center max-sm:gap-[17px]' : isShorts ? '' : 'mx-auto max-w-[540px] sm:justify-start sm:gap-[228px] md:mx-0 md:pl-[10px]'
           }`}
         >
           <button
@@ -61,26 +70,33 @@ export function VideosHubView({ videos, onOpenProfile }: VideosHubViewProps) {
               isShorts
                 ? 'text-[#5f03ff] dark:text-[#b794ff]'
                 : 'text-[#8c8c8c] hover:text-black dark:text-slate-400 dark:hover:text-white'
-            }`}
+            } ${isFullScreen ? PHONE_TAB : ''}`}
           >
-            <ShortsTabIcon />
+            <span className={isFullScreen ? 'max-sm:hidden' : undefined}>
+              <ShortsTabIcon />
+            </span>
             <span>Shorts</span>
             {isShorts && (
-              <span className="absolute inset-x-[-14px] -bottom-px h-[3px] rounded-full bg-[#5f03ff] dark:bg-[#b794ff]" />
+              <span className="max-sm:hidden absolute inset-x-[-14px] -bottom-px h-[3px] rounded-full bg-[#5f03ff] dark:bg-[#b794ff]" />
             )}
           </button>
 
           <button
             type="button"
-            onClick={() => videos.setMode('vision')}
+            onClick={() => {
+              videos.setWatchingVideo(null);
+              videos.setMode('vision');
+            }}
             className={`relative inline-flex items-center gap-2 pb-[13px] text-[16px] leading-[21px] font-medium transition cursor-pointer ${
               !isShorts
                 ? 'text-[#5f03ff] dark:text-[#b794ff]'
                 : 'text-[#8c8c8c] hover:text-black dark:text-slate-400 dark:hover:text-white'
-            }`}
+            } ${isFullScreen ? PHONE_TAB : ''}`}
           >
-            <VisionTabIcon />
-            <span>Vision</span>
+            <span className={isFullScreen ? 'max-sm:hidden' : undefined}>
+              <VisionTabIcon />
+            </span>
+            <span className={isFullScreen ? 'max-sm:opacity-50' : undefined}>Vision</span>
             {!isShorts && (
               <span className="absolute inset-x-[-14px] -bottom-px h-[3px] rounded-full bg-[#5f03ff] dark:bg-[#b794ff]" />
             )}

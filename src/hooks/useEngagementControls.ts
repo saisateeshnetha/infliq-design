@@ -17,12 +17,16 @@ export function useEngagementControls(post: (EngagementControls & { id: string }
   const [updatePost] = useUpdateFeedPostMutation();
   const [saved, setSaved] = useState<Record<string, EngagementControls>>({});
   const id = post?.id ?? '';
-  const own = saved[id];
-  const controls = {
-    hideLikeCount: own?.hideLikeCount ?? Boolean(post?.hideLikeCount),
-    hideShareCount: own?.hideShareCount ?? Boolean(post?.hideShareCount),
-    commentsDisabled: own?.commentsDisabled ?? Boolean(post?.commentsDisabled),
+  /** Settings of any post in the same list, with changes made here included. */
+  const controlsOf = (item: typeof post): EngagementControls => {
+    const own = saved[item?.id ?? ''];
+    return {
+      hideLikeCount: own?.hideLikeCount ?? Boolean(item?.hideLikeCount),
+      hideShareCount: own?.hideShareCount ?? Boolean(item?.hideShareCount),
+      commentsDisabled: own?.commentsDisabled ?? Boolean(item?.commentsDisabled),
+    };
   };
+  const controls = controlsOf(post);
 
   const toggle = async (key: keyof EngagementControls) => {
     const next = !controls[key];
@@ -34,5 +38,5 @@ export function useEngagementControls(post: (EngagementControls & { id: string }
     if (ok) setSaved((prev) => ({ ...prev, [id]: { ...prev[id], [key]: next } }));
   };
 
-  return { controls, toggle };
+  return { controls, controlsOf, toggle };
 }

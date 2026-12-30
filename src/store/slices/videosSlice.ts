@@ -37,6 +37,9 @@ const videosSlice = createSlice({
     setVideosMode(state, action: PayloadAction<'shorts' | 'vision'>) {
       state.mode = action.payload;
     },
+    setShortIndex(state, action: PayloadAction<number>) {
+      state.currentShortIndex = Math.max(0, action.payload);
+    },
     nextShort(state, action: PayloadAction<number | undefined>) {
       const total = action.payload ?? state.shorts.length;
       if (total <= 0) return;
@@ -84,6 +87,7 @@ const videosSlice = createSlice({
 
 export const {
   setVideosMode,
+  setShortIndex,
   nextShort,
   prevShort,
   toggleLikeShort,

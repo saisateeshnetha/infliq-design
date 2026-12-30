@@ -88,7 +88,7 @@ export function ExploreView({
   return (
     <div className="mx-auto w-full max-w-[776px] px-3 pt-[1px] pb-2 sm:px-5 xl:max-w-none xl:px-0">
       {/* Explore Sub-Tabs: Verified | Global Pulse | Hashtags */}
-      <div className="mb-3 flex items-center justify-around sm:mb-[27px] border-b border-black/20 dark:border-white/10">
+      <div className="flex items-center justify-around max-sm:-mx-3 max-sm:h-[57px] max-sm:justify-between max-sm:border-t max-sm:border-black/10 max-sm:px-[30px] sm:mb-[27px] sm:border-b sm:border-black/20 dark:border-white/10">
         {EXPLORE_TABS.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -96,16 +96,18 @@ export function ExploreView({
               key={tab.id}
               type="button"
               onClick={() => onSelectTab(tab.id)}
-              className={`relative flex items-center gap-1.5 pb-[13px] text-[14px] leading-[21px] min-[380px]:text-[16px] font-semibold transition cursor-pointer ${
+              className={`relative flex items-center gap-1.5 text-[15px] leading-[21px] min-[380px]:text-[18px] sm:pb-[13px] sm:text-[16px] font-semibold transition cursor-pointer ${
                 active
                   ? 'text-[#5f03ff] dark:text-[#b794ff]'
                   : 'text-[#8c8c8c] hover:text-black dark:text-slate-400 dark:hover:text-white'
               }`}
             >
-              <TabIcon id={tab.id} active={active} />
+              <span className="hidden sm:inline-flex">
+                <TabIcon id={tab.id} active={active} />
+              </span>
               <span>{tab.label}</span>
               {active && (
-                <span className="absolute inset-x-[-10px] -bottom-px h-[3px] rounded-full bg-[#5f03ff] dark:bg-[#b794ff]" />
+                <span className="hidden sm:block absolute inset-x-[-10px] -bottom-px h-[3px] rounded-full bg-[#5f03ff] dark:bg-[#b794ff]" />
               )}
             </button>
           );
@@ -114,7 +116,7 @@ export function ExploreView({
 
       {/* ================= TAB 1 & 2: MAP VIEWS (Global Pulse / Verified) ================= */}
       {(activeTab === 'global-pulse' || activeTab === 'verified') && (
-        <div className="min-h-[calc(100dvh-196px)] max-sm:-mx-3 sm:min-h-[calc(100dvh-167px)] sm:rounded-[25px] bg-[#e6eef3] dark:bg-[#141c2f]">
+        <div className="max-sm:-mx-3 max-sm:-mb-[104px] max-sm:min-h-[calc(100dvh-130px)] max-sm:pb-[88px] sm:min-h-[calc(100dvh-167px)] sm:rounded-[25px] bg-[#e6eef3] dark:bg-[#141c2f]">
           {activeTab === 'global-pulse' && (
             <div className="flex justify-end px-4 pt-4">
               <label className="inline-flex items-center gap-2 rounded-[10px] border border-black/15 bg-white/95 px-3.5 py-2 text-[13px] font-semibold text-black shadow-sm dark:border-white/15 dark:bg-[#111827]/95 dark:text-white">
@@ -397,7 +399,7 @@ export function ExploreView({
         </div>
       )}
       {activeTab === 'global-pulse' && (
-        <button type="button" onClick={() => setCreateEventOpen(true)} className={`${SMALL_BTN} mt-3`}>
+        <button type="button" onClick={() => setCreateEventOpen(true)} className={`${SMALL_BTN} max-sm:fixed max-sm:bottom-[calc(80px+env(safe-area-inset-bottom))] max-sm:left-4 max-sm:z-20 max-sm:bg-white max-sm:shadow-md sm:mt-3 dark:max-sm:bg-[#111827]`}>
           Create event
         </button>
       )}

@@ -17,6 +17,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   nextShort,
   prevShort,
+  setShortIndex,
   setVideosMode,
   setVisionCategory,
   setWatchingVideo,
@@ -42,7 +43,7 @@ export function useVideosController() {
     autoplay,
   } = useAppSelector((s) => s.videos);
 
-  const { data: shortsData } = useGetVideosShortsQuery(undefined, { skip: !isAuthenticated });
+  const { data: shortsData, isLoading: isShortsLoading } = useGetVideosShortsQuery(undefined, { skip: !isAuthenticated });
   const { data: visionData } = useGetVisionVideosQuery(
     visionCategory === 'All' || visionCategory === 'For you'
       ? undefined
@@ -259,7 +260,9 @@ export function useVideosController() {
     setMode: (next: 'shorts' | 'vision') => dispatch(setVideosMode(next)),
     shorts: mergedShorts,
     currentShort,
-    currentShortIndex,
+    currentShortIndex: mergedShorts[currentShortIndex] ? currentShortIndex : 0,
+    isShortsLoading,
+    setShortIndex: (index: number) => dispatch(setShortIndex(index)),
     nextShort: () => dispatch(nextShort(mergedShorts.length)),
     prevShort: () => dispatch(prevShort(mergedShorts.length)),
     toggleLikeShort: handleLikeShort,

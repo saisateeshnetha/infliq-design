@@ -7,12 +7,12 @@ import { runOrUndo, runAction } from '@/utils/apiShapes';
 import { commentLike, mapApiComments } from '@/utils/comments';
 import { useRepost } from '@/hooks/useRepost';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { PostMusic } from '@/components/common/PostMusic';
-import { useEffect, useRef, useState, type FormEvent, type WheelEvent } from 'react';
-import { motion } from 'framer-motion';
+import { Overlay } from '@/components/common/Overlay';
+import { useReelScroll } from '@/hooks/useReelScroll';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSwipeable } from 'react-swipeable';
 import toast from 'react-hot-toast';
-import { ArrowUp, ArrowDown, X, Volume2, VolumeX, Play, MoreVertical } from 'lucide-react';
+import { ArrowUp, ArrowDown, LoaderCircle, X, Volume2, VolumeX, MoreVertical } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { FIGMA_ICONS } from '@/constants/media';
 import {
@@ -25,17 +25,21 @@ import {
   useSyncFeedCommentMutation,
   useSyncToggleSaveVideoMutation,
 } from '@/services/api';
-import { attachHlsStream } from '@/services/mediaService';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { removeShortById } from '@/store/slices/videosSlice';
 import type { useVideosController } from '@/hooks/controllers/useVideosController';
-import type { FeedComment } from '@/types';
+import type { FeedComment, ShortItem } from '@/types';
 import { EmptyState } from '@/components/common';
 import { useEngagementControls } from '@/hooks/useEngagementControls';
 import { EngagementBar } from '@/components/engagement/EngagementBar';
 import { EngagementControlItems } from '@/components/engagement/EngagementControlItems';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+import { ShortSlide } from './ShortSlide';
+
+/** Size of the video area: the whole screen on a phone, a rounded card on larger screens. */
+const STAGE_CLASS =
+  'overflow-hidden bg-black max-sm:fixed max-sm:inset-0 max-sm:z-30 sm:relative sm:h-[calc(100dvh-172px)] sm:min-h-[480px] sm:max-h-[945px] sm:min-w-[240px] sm:max-w-[520px] sm:aspect-[509/945] sm:rounded-[36px]';
 
 interface ShortsViewProps {
   videos: ReturnType<typeof useVideosController>;
@@ -57,12 +61,19 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
   const [isMuted, setIsMuted] = useState(true);
   const [pausedShortId, setPausedShortId] = useState<string | null>(null);
   const commentInputRef = useRef<HTMLInputElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const lastWheelAtRef = useRef<number>(0);
+  const areaRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const draggedAtRef = useRef(0);
 
   const s = videos.currentShort;
-  const isPaused = pausedShortId === s?.id;
-  const { controls, toggle: toggleControl } = useEngagementControls(s);
+  const [seenShortId, setSeenShortId] = useState(s?.id);
+  if (seenShortId !== s?.id) {
+    // Another short came on screen: it starts playing, with its options closed.
+    setSeenShortId(s?.id);
+    setPausedShortId(null);
+    setShortMenuOpen(false);
+  }
+  const { controls, controlsOf, toggle: toggleControl } = useEngagementControls(s);
   const { data: commentsData } = useGetPostCommentsQuery(
     { postId: s?.id || '' },
     { skip: !s?.id || !commentsOpen }
@@ -76,16 +87,14 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
   const [deleteShort, { isLoading: isDeleting }] = useDeleteFeedPostMutation();
   const [reportShort] = useSubmitContentReportMutation();
 
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el || !s?.streamUrl) return;
-    if (s.streamUrl.endsWith('.m3u8')) {
-      return attachHlsStream(el, s.streamUrl, s.fallbackUrl);
-    }
-    el.src = s.streamUrl;
-    void el.play().catch(() => undefined);
-    return undefined;
-  }, [s?.fallbackUrl, s?.id, s?.streamUrl]);
+  useReelScroll({
+    scrollerRef,
+    wheelRef: areaRef,
+    ids: videos.shorts.map((short) => short.id),
+    index: videos.currentShortIndex,
+    onIndexChange: videos.setShortIndex,
+    wheelEnabled: !commentsOpen,
+  });
 
   const shortComments: FeedComment[] = mapApiComments(commentsData?.comments, { rawAvatar: true });
 
@@ -117,24 +126,26 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [commentsOpen, videos]);
 
-  const handleWheelSwitch = (e: WheelEvent<HTMLDivElement>) => {
-    if (commentsOpen || videos.shorts.length <= 1) return;
-    if (Math.abs(e.deltaY) < 20) return;
-    const now = Date.now();
-    if (now - lastWheelAtRef.current < 420) return;
-    lastWheelAtRef.current = now;
-    if (e.deltaY > 0) {
-      videos.nextShort();
-    } else {
-      videos.prevShort();
-    }
-  };
-
-  const reelSwipeHandlers = useSwipeable({
+  // Fingers scroll the strip itself; this is for dragging with a mouse.
+  const mouseDragHandlers = useSwipeable({
     onSwipedUp: videos.nextShort,
     onSwipedDown: videos.prevShort,
+    onSwiped: () => {
+      draggedAtRef.current = Date.now();
+    },
     trackMouse: true,
+    trackTouch: false,
   });
+
+  const sheetDragHandlers = useSwipeable({ onSwipedDown: () => setCommentsOpen(false) });
+
+  if (!s && videos.isShortsLoading) {
+    return (
+      <div className={`mx-auto flex items-center justify-center ${STAGE_CLASS}`}>
+        <LoaderCircle className="h-8 w-8 animate-spin text-white/80" aria-label="Loading shorts" />
+      </div>
+    );
+  }
 
   if (!s) {
     return (
@@ -147,20 +158,15 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
     );
   }
 
-  const isOwnShort = s.creator === authUser?.name || s.creator === authUser?.username;
+  const isOwn = (short: ShortItem) => short.creator === authUser?.name || short.creator === authUser?.username;
+  const isOwnShort = isOwn(s);
   const creatorId = s.creatorId ?? '';
   const following = isFollowing(creatorId);
 
   const handleTogglePlay = () => {
-    const el = videoRef.current;
-    if (!el) return;
-    if (el.paused) {
-      void el.play().catch(() => undefined);
-      setPausedShortId(null);
-    } else {
-      el.pause();
-      setPausedShortId(s.id);
-    }
+    // The mouse button was released after a drag, not a click.
+    if (Date.now() - draggedAtRef.current < 250) return;
+    setPausedShortId((id) => (id === s.id ? null : s.id));
   };
 
   const handleOpenComments = () => {
@@ -191,25 +197,72 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
 
   return (
     <div
-      onWheel={handleWheelSwitch}
-      className="relative mx-auto flex max-w-[776px] items-center justify-center max-sm:-mx-3 sm:rounded-[25px] sm:p-4 sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] xl:max-w-none dark:sm:bg-[#111827] dark:sm:shadow-none"
+      ref={areaRef}
+      className="relative mx-auto flex max-w-[776px] items-center justify-center sm:rounded-[25px] sm:p-4 sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] xl:max-w-none dark:sm:bg-[#111827] dark:sm:shadow-none"
     >
       {/* Tall Vertical Reel Card matching shorts.png */}
-      <motion.div
-        key={s.id}
-        {...reelSwipeHandlers}
-        initial={{ opacity: 0.75, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22 }}
-        className="relative h-[calc(100dvh-184px-env(safe-area-inset-bottom))] min-h-[420px] w-full overflow-hidden bg-black sm:h-[calc(100dvh-172px)] sm:min-h-[480px] sm:max-h-[945px] sm:w-auto sm:min-w-[240px] sm:max-w-[520px] sm:aspect-[509/945] sm:rounded-[36px]"
-      >
+      <div {...mouseDragHandlers} className={STAGE_CLASS}>
+        <div
+          ref={scrollerRef}
+          className="no-scrollbar h-full w-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain select-none"
+        >
+          {videos.shorts.map((short, i) => {
+            const active = i === videos.currentShortIndex;
+            const ownerId = short.creatorId ?? '';
+            return (
+              <section
+                key={short.id}
+                aria-label={`Short by ${short.creator}`}
+                aria-hidden={!active}
+                inert={!active}
+                className="relative h-full w-full snap-start snap-always overflow-hidden bg-black"
+              >
+                {/* Only the video on screen and its neighbours are loaded. */}
+                {Math.abs(i - videos.currentShortIndex) <= 1 && (
+                  <ShortSlide
+                    short={short}
+                    controls={controlsOf(short)}
+                    shares={short.shares + (sharedShorts[short.id] ?? 0)}
+                    active={active}
+                    paused={pausedShortId === short.id}
+                    muted={isMuted}
+                    loop={!autoScroll}
+                    isOwn={isOwn(short)}
+                    following={isFollowing(ownerId)}
+                    followDisabled={!ownerId || isFollowPending(ownerId)}
+                    onTogglePlay={handleTogglePlay}
+                    onEnded={() => {
+                      if (active && autoScroll) videos.nextShort();
+                    }}
+                    onSoundBlocked={() => setIsMuted(true)}
+                    onOpenProfile={() => onOpenProfile?.(short.creatorId || short.creator, short.creator)}
+                    onFollow={() => setFollowing(ownerId, !isFollowing(ownerId))}
+                    onLike={() => videos.toggleLikeShort(short.id)}
+                    onComment={handleOpenComments}
+                    onShare={handleShareShort}
+                    onMore={() => setShortMenuOpen((open) => !open)}
+                  />
+                )}
+              </section>
+            );
+          })}
+        </div>
+
+        {shortMenuOpen && (
+          <button
+            type="button"
+            aria-label="Close options"
+            onClick={() => setShortMenuOpen(false)}
+            className="absolute inset-0 z-10 cursor-default"
+          />
+        )}
         {/* Top-left Short Options (Copy link / Report / Delete) */}
-        <div className="absolute top-4 left-4 z-20">
+        <div className="absolute z-20 max-sm:right-[72px] max-sm:bottom-[calc(80px+env(safe-area-inset-bottom))] sm:top-4 sm:left-4">
           <button
             type="button"
             onClick={() => setShortMenuOpen((o) => !o)}
             aria-label="Short options"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm cursor-pointer"
+            className="hidden h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm cursor-pointer sm:inline-flex"
           >
             <MoreVertical className="h-4 w-4" />
           </button>
@@ -321,110 +374,17 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
           )}
         </div>
 
-        {s.streamUrl ? (
-          <>
-            <video
-              ref={videoRef}
-              poster={s.image || undefined}
-              muted={isMuted}
-              loop={!autoScroll}
-              onEnded={() => {
-                if (autoScroll) videos.nextShort();
-              }}
-              playsInline
-              autoPlay
-              onClick={handleTogglePlay}
-              className="h-full w-full cursor-pointer object-cover"
-            />
-            {isPaused && (
-              <button
-                type="button"
-                onClick={handleTogglePlay}
-                aria-label="Play short"
-                className="absolute inset-0 m-auto flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm cursor-pointer"
-              >
-                <Play className="h-6 w-6 fill-white" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setIsMuted((m) => !m)}
-              aria-label={isMuted ? 'Unmute short' : 'Mute short'}
-              className="absolute top-4 left-16 z-10 inline-flex sm:right-4 sm:left-auto h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm cursor-pointer"
-            >
-              {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-            </button>
-          </>
-        ) : s.image ? (
-          <img
-            src={s.image}
-            alt={s.caption}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#5f03ff]/25 via-[#16132b] to-[#0b0f1a] p-8 text-center">
-            <p className="text-sm font-medium text-white/80">{s.caption || 'Short'}</p>
-          </div>
+        {s.streamUrl && (
+          <button
+            type="button"
+            onClick={() => setIsMuted((m) => !m)}
+            aria-label={isMuted ? 'Unmute short' : 'Mute short'}
+            className="absolute right-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm cursor-pointer max-sm:top-[calc(22px+env(safe-area-inset-top))] sm:top-4 sm:bg-black/50"
+          >
+            {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </button>
         )}
-
-        {/* Mobile bottom creator info & overlay controls */}
-        <div className="sm:hidden absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
-        <div className="sm:hidden absolute right-3 bottom-16 text-white">
-          <EngagementBar
-            layout="vertical"
-            onMedia
-            likes={s.likes}
-            liked={s.liked}
-            commentsCount={s.comments}
-            reposts={reposts}
-            reposted={reposted}
-            shares={s.shares + (sharedShorts[s.id] ?? 0)}
-            onLike={() => videos.toggleLikeShort(s.id)}
-            hideLikes={controls.hideLikeCount}
-            hideShares={controls.hideShareCount}
-            hideComments={controls.commentsDisabled}
-            onComment={handleOpenComments}
-            onRepost={toggleRepost}
-            onShare={handleShareShort}
-          />
-        </div>
-        <div className="sm:hidden absolute inset-x-0 bottom-0 p-4 text-white">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onOpenProfile?.(s.creatorId || s.creator, s.creator)}
-              className="flex items-center gap-2 text-left cursor-pointer hover:opacity-85"
-            >
-              <img src={s.avatar || defaultAvatar} alt={s.creator} className="h-9 w-9 rounded-full border border-white object-cover bg-white" />
-              <span className="text-sm font-semibold">{s.creator}</span>
-              {s.verified && <VerifiedBadge size={16} />}
-            </button>
-            {!isOwnShort && (
-              <button
-                type="button"
-                onClick={() => setFollowing(creatorId, !following)}
-                disabled={!creatorId || isFollowPending(creatorId)}
-                className="ml-1 rounded-full bg-[#5f03ff] px-3 py-1 text-xs font-semibold text-white disabled:opacity-60 cursor-pointer"
-              >
-                {following ? 'Following' : '+ Follow'}
-              </button>
-            )}
-          </div>
-          <p className="mt-1.5 text-xs text-white/90">
-            {s.caption} <span className="font-semibold">{s.hashtag}</span>
-          </p>
-          {s.audio && (
-            <div className="mt-2 pr-14">
-              <PostMusic key={s.id} audio={s.audio} onMedia />
-            </div>
-          )}
-        </div>
-        {s.audio && (
-          <div className="absolute inset-x-4 bottom-4 hidden sm:block">
-            <PostMusic key={s.id} audio={s.audio} onMedia />
-          </div>
-        )}
-      </motion.div>
+      </div>
 
       {/* Desktop Right Column matching shorts.png */}
       <div className="hidden sm:flex h-[calc(100dvh-172px)] min-h-[480px] max-h-[945px] min-w-[165px] flex-1 flex-col items-center justify-between gap-4 pr-[55px] min-[1700px]:pr-0">
@@ -524,15 +484,25 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
 
       {/* Slide-over Comments_1 Drawer matching comments_1.png */}
       {commentsOpen && (
-        <div
-          onClick={() => setCommentsOpen(false)}
-          className="animate-[infliq-fade-in_0.16s_ease-out] fixed inset-0 z-50 flex justify-end bg-black/25 backdrop-blur-[1px]"
+        <Overlay
+          label="Comments"
+          onClose={() => setCommentsOpen(false)}
+          className="!items-stretch !justify-end !p-0 bg-black/25 max-sm:!items-end"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-[infliq-slide-left_0.22s_ease-out] flex h-full w-full sm:w-[453px] flex-col bg-white shadow-[-10px_0_32px_rgba(0,0,0,0.18)] dark:border-l dark:border-white/10 dark:bg-[#161428]"
+            className="flex w-full flex-col overflow-hidden bg-white max-sm:h-[75dvh] max-sm:animate-[infliq-slide-up_0.24s_ease-out] max-sm:rounded-t-[40px] sm:h-full sm:w-[453px] sm:animate-[infliq-slide-left_0.22s_ease-out] shadow-[-10px_0_32px_rgba(0,0,0,0.18)] dark:border-l dark:border-white/10 dark:bg-[#161428]"
           >
-          <div className="flex items-center justify-between px-6 py-5 border-b border-black/5 dark:border-white/10">
+          <button
+            type="button"
+            {...sheetDragHandlers}
+            onClick={() => setCommentsOpen(false)}
+            aria-label="Close comments"
+            className="flex h-9 w-full shrink-0 touch-none items-center justify-center cursor-pointer sm:hidden"
+          >
+            <span className="h-1 w-[66px] rounded-full bg-[#5e5e5e] dark:bg-slate-500" />
+          </button>
+          <div className="hidden items-center justify-between px-6 py-5 border-b border-black/5 sm:flex dark:border-white/10">
             <h3 className="text-[18px] font-bold text-black dark:text-white">Comments</h3>
             <button
               type="button"
@@ -544,7 +514,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
             </button>
           </div>
 
-          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+          <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 py-5 max-sm:pt-2">
             {shortComments.length === 0 && (
               <p className="pt-10 text-center text-[13px] text-[#8e8e93]">No comments yet. Be the first to comment.</p>
             )}
@@ -619,7 +589,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
           ) : (
             <form
               onSubmit={(e) => void handleSendComment(e)}
-              className="flex items-center gap-3 border-t border-black/10 px-6 py-4 dark:border-white/10"
+              className="flex items-center gap-3 border-t border-black/10 px-6 py-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-white/10"
             >
               <img
                 src={authUser?.avatar || defaultAvatar}
@@ -632,19 +602,20 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder="Type Comment"
-                className="flex-1 bg-transparent text-[14px] text-black outline-none placeholder:text-[#737373] dark:text-white"
+                className="min-w-0 flex-1 bg-transparent text-[16px] text-black sm:text-[14px] outline-none placeholder:text-[#737373] dark:text-white"
               />
               <button
                 type="submit"
-                className="inline-flex h-[40px] items-center gap-2 rounded-[10px] bg-black px-5 text-[13.5px] font-semibold text-white transition hover:bg-neutral-800 dark:bg-[#5f03ff] cursor-pointer"
+                aria-label="Send"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] text-[13.5px] font-semibold text-white transition cursor-pointer max-sm:h-[52px] max-sm:w-[52px] max-sm:bg-[#5f03ff] sm:h-[40px] sm:bg-black sm:px-5 sm:hover:bg-neutral-800 dark:bg-[#5f03ff]"
               >
-                <FigmaIcon src={FIGMA_ICONS.sendOutline} mode="mask" className="h-4 w-4 text-white" />
-                <span>Send</span>
+                <FigmaIcon src={FIGMA_ICONS.sendOutline} mode="mask" className="h-4 w-4 text-white max-sm:h-6 max-sm:w-6" />
+                <span className="max-sm:hidden">Send</span>
               </button>
             </form>
           )}
           </div>
-        </div>
+        </Overlay>
       )}
     </div>
   );

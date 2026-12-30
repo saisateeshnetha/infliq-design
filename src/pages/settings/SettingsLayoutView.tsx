@@ -5,7 +5,6 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import {
-  ArrowLeft,
   User,
   KeyRound,
   TrendingUp,
@@ -27,6 +26,7 @@ import { FIGMA_ICONS } from '@/constants/media';
 import type { useProfileSettingsController } from '@/hooks/controllers/useProfileSettingsController';
 import { BrandMark } from '@/components/common/BrandMark';
 import { ConfirmDialog } from '@/components/common';
+import { PHONE_BAR_BUTTON, PhoneTopBar } from '@/components/common/PhoneTopBar';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { formatDate, errorMessage } from '@/utils/apiShapes';
 import { UnreadDot } from '@/components/notifications/UnreadDot';
@@ -81,27 +81,30 @@ export function SettingsLayoutView({
 }: SettingsLayoutViewProps) {
   const { t } = useAppTranslation();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const openItem = ctrl.settingsGroups.flatMap((group) => group.items).find((item) => item.id === ctrl.settingsSection);
+  const isDetailOpen = ctrl.mobileSettingsDetailOpen && Boolean(openItem);
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#f2f2f2_45px,#f7f7f7_82px,#fbfbfb_140px,#fff_200px)] bg-white text-black dark:bg-none transition-colors dark:bg-[#0b0f1a] dark:text-slate-100">
-      {/* Top Bar matching Settings Figma screens */}
-      <header className="sticky top-0 z-30 bg-[linear-gradient(180deg,#f2f2f2_45px,#f7f7f7_82px)] dark:bg-[#0b0f1a] dark:bg-none">
-      <div className="mx-auto flex h-[82px] max-w-[1728px] items-center justify-between gap-2 px-4 pt-[10px] sm:px-[22px]">
-        <div className="flex items-center gap-3">
+      <PhoneTopBar
+        title={isDetailOpen && openItem ? t(`settings.${openItem.id}`, openItem.label) : ctrl.userProfile.name}
+        image={isDetailOpen ? undefined : ctrl.userProfile.avatar}
+        onBack={() => (ctrl.mobileSettingsDetailOpen ? ctrl.setMobileSettingsDetailOpen(false) : onBackToApp())}
+        action={
           <button
             type="button"
-            onClick={() => {
-              if (ctrl.mobileSettingsDetailOpen) {
-                ctrl.setMobileSettingsDetailOpen(false);
-              } else {
-                onBackToApp();
-              }
-            }}
-            aria-label="Back"
-            className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-full bg-[#efefef] dark:bg-[#111827] cursor-pointer"
+            onClick={onBackToApp}
+            aria-label="Back to app notifications"
+            className={PHONE_BAR_BUTTON}
           >
-            <ArrowLeft className="h-4 w-4" />
+            <FigmaIcon src={FIGMA_ICONS.notifBell} mode="mask" className="h-[20px] w-[18px]" />
+            <UnreadDot className="absolute top-[10px] right-[12px]" />
           </button>
-
+        }
+      />
+      {/* Top Bar matching Settings Figma screens */}
+      <header className="sticky top-0 z-30 hidden md:block bg-[linear-gradient(180deg,#f2f2f2_45px,#f7f7f7_82px)] dark:bg-[#0b0f1a] dark:bg-none">
+      <div className="mx-auto flex h-[82px] max-w-[1728px] items-center justify-between gap-2 px-4 pt-[10px] sm:px-[22px]">
+        <div className="flex items-center gap-3">
           <button type="button" onClick={onBackToApp} aria-label="INFLIQ home" className="cursor-pointer">
             <BrandMark variant="header" isDark={isDark} />
           </button>
@@ -237,9 +240,9 @@ export function SettingsLayoutView({
 
         {/* Right Detail Panel */}
         <main
-          className={`min-w-0 flex-1 px-6 py-8 md:px-14 md:pt-6 [@media(min-width:1024px)_and_(min-height:1000px)]:pt-[68px] lg:pr-10 lg:pl-[88px] ${
+          className={`min-w-0 flex-1 px-6 py-8 max-md:py-6 md:px-14 md:pt-6 [@media(min-width:1024px)_and_(min-height:1000px)]:pt-[68px] lg:pr-10 lg:pl-[88px] ${
             ctrl.mobileSettingsDetailOpen ? 'block' : 'hidden md:block'
-          }`}
+          } ${isDetailOpen ? 'max-md:[&_h1]:sr-only' : ''}`}
         >
           <SettingsPanels
             ctrl={ctrl}

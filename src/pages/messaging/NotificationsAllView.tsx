@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCheck } from 'lucide-react';
 import type { NotificationItem } from '@/types';
 import { EmptyState } from '@/components/common';
+import { PhoneTopBar } from '@/components/common/PhoneTopBar';
 import { NOTIFICATION_GROUPS } from '@/hooks/controllers/useMessagingController';
 import { NotificationRow } from '@/components/notifications/NotificationRow';
 
@@ -52,9 +53,23 @@ export function NotificationsAllView({
   const unread = unreadCount ?? activeList.filter((n) => n.isRead === false).length;
 
   return (
-    <div className="mx-auto w-full max-w-[776px] px-3 py-4 sm:px-5 xl:max-w-none xl:px-0 xl:pt-7">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+    <>
+    <PhoneTopBar
+      title="Notifications"
+      onBack={onBack}
+      action={
+        unread > 0 ? (
+          <span className="inline-flex w-[47px] shrink-0 justify-end">
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#ff0379] px-2 text-xs font-bold text-white">
+              {String(unread).padStart(2, '0')}
+            </span>
+          </span>
+        ) : undefined
+      }
+    />
+    <div className="mx-auto w-full max-w-[776px] px-3 py-4 max-md:px-[23px] sm:px-5 xl:max-w-none xl:px-0 xl:pt-7">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 max-md:justify-center">
+        <div className="hidden items-center gap-3 md:flex">
           <button
             type="button"
             onClick={onBack}
@@ -71,7 +86,7 @@ export function NotificationsAllView({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-md:justify-center">
           {onMarkAllRead && unread > 0 && (
             <button
               type="button"
@@ -101,7 +116,7 @@ export function NotificationsAllView({
         </div>
       </div>
 
-      <div className="space-y-6 rounded-3xl border border-black/5 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-[#111827]">
+      <div className="space-y-6 md:rounded-3xl md:border md:border-black/5 md:bg-white md:p-5 md:shadow-xs md:dark:border-white/10 md:dark:bg-[#111827]">
         {visible.length === 0 && (
           <EmptyState
             title="No notifications"
@@ -140,5 +155,6 @@ export function NotificationsAllView({
         })}
       </div>
     </div>
+    </>
   );
 }

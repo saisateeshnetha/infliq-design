@@ -19,6 +19,9 @@ import { NotificationsPopover } from './components/NotificationsPopover';
 import { UserDropdownMenu } from './components/UserDropdownMenu';
 import { NavIcon } from './components/NavIcon';
 
+/** Pages that draw their own top bar on a phone. */
+const PAGES_WITH_OWN_PHONE_BAR = new Set<RouteId>([ROUTES.PROFILE, ROUTES.MESSAGES, ROUTES.NOTIFICATIONS]);
+
 interface AppShellViewProps {
   route: RouteId;
   /** False on pages that belong to no menu item, such as another person's profile. */
@@ -32,6 +35,8 @@ interface AppShellViewProps {
   chats: ChatThread[];
   onOpenChatThread: (chatId: string) => void;
   showMessagesRail?: boolean;
+  /** Shorts fill the whole phone screen: no top bar, and a dark see-through tab bar. */
+  isShortsMode?: boolean;
   isVisionMode?: boolean;
   isVisionWatching?: boolean;
   onVisionBack?: () => void;
@@ -68,6 +73,7 @@ export function AppShellView({
   chats,
   onOpenChatThread,
   showMessagesRail = true,
+  isShortsMode = false,
   isVisionMode = false,
   isVisionWatching = false,
   onVisionBack,
@@ -301,7 +307,7 @@ export function AppShellView({
       {/* ================= MOBILE TOP HEADER ================= */}
       <header
         className={`sticky top-0 z-40 md:hidden bg-linear-to-b from-[#e9e9e9] to-white dark:from-[#111827] dark:to-[#0b0f1a] ${
-          route === ROUTES.PROFILE ? 'hidden' : ''
+          PAGES_WITH_OWN_PHONE_BAR.has(route) ? 'hidden' : isShortsMode || isVisionWatching ? 'max-sm:hidden' : ''
         }`}
       >
         <div className="flex h-[72px] items-center justify-between px-[23px]">
@@ -511,7 +517,11 @@ export function AppShellView({
       {/* ================= MOBILE BOTTOM GLASS TAB BAR ================= */}
       <nav
         aria-label="Mobile navigation"
-        className="safe-bottom fixed inset-x-0 bottom-0 z-40 flex md:hidden h-16 items-center justify-around border-t border-black/10 bg-white/80 px-2 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0b0f1a]/85"
+        className={`fixed inset-x-0 bottom-0 z-40 flex md:hidden h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-black/10 bg-white/80 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0b0f1a]/85 ${
+          isShortsMode
+            ? 'max-sm:border-white/35 max-sm:bg-black/45 dark:max-sm:border-white/35 dark:max-sm:bg-black/45 max-sm:[&_button]:!text-white'
+            : ''
+        }`}
       >
         {MOBILE_TAB_ITEMS.map((tab) => {
           const isCreate = tab.id === 'create';
@@ -526,7 +536,7 @@ export function AppShellView({
                 aria-label="Create post"
                 className="inline-flex h-11 w-11 items-center justify-center text-[#3b3b3b] dark:text-slate-300 cursor-pointer"
               >
-                <FigmaIcon src={FIGMA_ICONS.plusSolid} mode="mask" className="h-[23px] w-[23px]" />
+                <FigmaIcon src={FIGMA_ICONS.plusSolid} mode="mask" className="h-[44px] w-[44px]" />
               </button>
             );
           }
@@ -563,7 +573,11 @@ export function AppShellView({
                   : 'text-[#3b3b3b] dark:text-slate-400'
               }`}
             >
-              <NavIcon id={tab.id} active={active} className="h-6 w-6" />
+              <NavIcon
+                id={tab.id}
+                active={active}
+                className={`h-6 w-6 ${isShortsMode && active ? 'max-sm:[&_path]:fill-current' : ''}`}
+              />
             </button>
           );
         })}

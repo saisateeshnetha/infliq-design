@@ -2,7 +2,7 @@
  * @module components/engagement/EngagementBar.tsx
  * Shared application shell and layout component (EngagementBar).
  */
-import { Bookmark } from 'lucide-react';
+import { Bookmark, MoreVertical } from 'lucide-react';
 import { FIGMA_ICONS } from '@/constants/media';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 
@@ -108,9 +108,74 @@ export function EngagementBar({
     );
   }
 
-  const tone = onMedia
-    ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]'
-    : 'text-black dark:text-slate-100';
+  if (layout === 'vertical' && onMedia) {
+    const actions = [
+      {
+        label: 'Like',
+        icon: liked ? FIGMA_ICONS.fingerLoveActive : FIGMA_ICONS.fingerLove,
+        size: 'h-[27px] w-[20px]',
+        count: hideLikes ? null : formattedLikes,
+        onClick: onLike,
+        tint: liked ? 'text-[#ff049f]' : '',
+      },
+      {
+        label: 'Comments',
+        icon: FIGMA_ICONS.commentsOutline,
+        size: 'h-[23px] w-[23px]',
+        count: hideComments ? null : commentsCount,
+        onClick: onComment,
+        tint: '',
+      },
+      {
+        label: 'Repost',
+        icon: FIGMA_ICONS.splitRepost,
+        size: 'h-[20px] w-[20px]',
+        count: reposts,
+        onClick: onRepost,
+        tint: reposted ? 'text-[#b794ff]' : '',
+        pressed: reposted,
+      },
+      {
+        label: 'Share',
+        icon: FIGMA_ICONS.reshare,
+        size: 'h-[20px] w-[23px]',
+        count: hideShares ? null : shares,
+        onClick: onShare,
+        tint: '',
+      },
+    ];
+    return (
+      <div className="flex w-[61px] flex-col items-center text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]">
+        {actions.map((action) => (
+          <button
+            key={action.label}
+            type="button"
+            onClick={action.onClick}
+            aria-label={action.label}
+            aria-pressed={action.pressed}
+            className={`flex min-h-[68px] w-full flex-col items-center justify-center gap-1 transition active:scale-95 cursor-pointer ${action.tint}`}
+          >
+            <span className="flex h-[27px] items-center">
+              <FigmaIcon src={action.icon} mode="mask" className={action.size} />
+            </span>
+            {action.count !== null && (
+              <span className="text-[15px] leading-[18px] font-extrabold text-white">{action.count}</span>
+            )}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={onMore}
+          aria-label="More options"
+          className="flex h-11 w-full items-center justify-center cursor-pointer"
+        >
+          <MoreVertical className="h-[27px] w-[27px] fill-current stroke-[2.5]" />
+        </button>
+      </div>
+    );
+  }
+
+  const tone = 'text-black dark:text-slate-100';
 
   if (layout === 'vertical') {
     return (
