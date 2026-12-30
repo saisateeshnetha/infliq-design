@@ -2,10 +2,9 @@
  * @module pages/creation/CreatePostStudioView.tsx
  * Content creation and live streaming view component (CreatePostStudioView).
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import Cropper, { type Area } from 'react-easy-crop';
-import { Stage, Layer, Text as KonvaText } from 'react-konva';
 import {
   X,
   Plus,
@@ -35,21 +34,81 @@ import defaultAvatar from '@/assets/default-avatar.svg';
 import { FIGMA_ICONS, MEDIA } from '@/constants/media';
 import { uploadFileToS3 } from '@/services/s3UploadService';
 import { useAppSelector } from '@/store/hooks';
-import { useAuxSessionStore } from '@/store/auxSessionStore';
-import { isTextKind, type useCreationController } from '@/hooks/controllers/useCreationController';
+import {
+  isTextKind,
+  isUploadedId,
+  type useCreationController,
+} from '@/hooks/controllers/useCreationController';
 import { BrandMark } from '@/components/common/BrandMark';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { UnreadDot } from '@/components/notifications/UnreadDot';
 import { SMALL_BTN } from '@/components/common/ui';
+import { AudioTrimmer } from '@/pages/creation/components/AudioTrimmer';
 import { SavedWorkPanel } from '@/pages/creation/components/SavedWorkPanel';
+import { StudioCanvas } from '@/pages/creation/components/StudioCanvas';
+import type { StudioMediaItem } from '@/types';
+import {
+  filterString,
+  hasEdits,
+  NEUTRAL_EDITS,
+  renderStudioFile,
+  type CropArea,
+  type StudioEdits,
+  type StudioText,
+} from '@/utils/studioImage';
 
-const WAVE_BARS = [
-  16, 28, 42, 22, 54, 38, 18, 48, 30, 58, 26, 40, 20, 44, 56, 32, 24, 52, 64, 46,
-  34, 62, 48, 30, 68, 50, 26, 42, 58, 36, 24, 44, 30, 52, 38, 22, 48, 60, 34, 28,
-  54, 42, 20, 36, 56, 46, 26, 40, 32, 58, 24, 46, 38, 50, 20, 36, 48, 28, 42, 30,
-  52, 34, 22, 44, 28, 38, 18, 30, 22, 16,
-];
+const TEXT_FONTS = [
+  ['DM Sans', "'DM Sans', sans-serif"],
+  ['Inter', "'Inter', sans-serif"],
+  ['Plus Jakarta Sans', "'Plus Jakarta Sans', sans-serif"],
+  ['Georgia', 'Georgia, serif'],
+  ['Courier New', "'Courier New', monospace"],
+  ['Impact', 'Impact, sans-serif'],
+] as const;
+
+const CROP_SHAPES = [
+  ['Original', null],
+  ['1:1', 1],
+  ['4:5', 4 / 5],
+  ['16:9', 16 / 9],
+  ['9:16', 9 / 16],
+] as const;
+
+const TEXT_EFFECTS = [
+  { id: 'shadow', label: 'Drop Shadow' },
+  { id: 'outline', label: 'Outline' },
+  { id: 'neon', label: 'Neon Glow' },
+] as const;
+
+const isVideoItem = (m: StudioMediaItem) => m.isVideo || /\.(mp4|webm|mov)(\?|$)/i.test(m.src);
+
+interface StudioSelectProps {
+  label: string;
+  value: string | number;
+  options: ReadonlyArray<readonly [value: string | number, text: string]>;
+  onChange: (value: string) => void;
+}
+
+function StudioSelect({ label, value, options, onChange }: StudioSelectProps) {
+  return (
+    <label className="relative block">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={label}
+        className="w-full appearance-none rounded-[10px] border border-[#e5e5ea] bg-transparent py-2 pr-8 pl-3 text-[#555555] outline-none dark:border-white/15 dark:bg-[#111827] dark:text-slate-300 cursor-pointer"
+      >
+        {options.map(([v, text]) => (
+          <option key={v} value={v}>
+            {text}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-3.5 w-3.5 -translate-y-1/2 text-[#555555] dark:text-slate-300" />
+    </label>
+  );
+}
 
 interface StudioHeaderRightProps {
   isDark: boolean;
@@ -96,70 +155,142 @@ export function CreatePostStudioView({
   onClose,
 }: CreatePostStudioViewProps) {
   const authUser = useAppSelector((s) => s.auth.user);
-  const [fontWeight, setFontWeight] = useState('Regular');
-  const [fontSize, setFontSize] = useState('42px');
-  const [lineHeightLabel, setLineHeightLabel] = useState('Auto');
-  const [trackingLabel, setTrackingLabel] = useState('0%');
-  const [isBold, setIsBold] = useState(true);
-  const [isItalic, setIsItalic] = useState(true);
-  const [isUnderline, setIsUnderline] = useState(false);
-  const [selectedMusic, setSelectedMusic] = useState('None');
-  const [postFormat, setPostFormat] = useState<'post' | 'video' | 'short'>('post');
-  const activeFilterEngine = useAuxSessionStore((s) => s.activeFilterEngine);
-  const setActiveFilterEngine = useAuxSessionStore((s) => s.setActiveFilterEngine);
-  const [textOpacity, setTextOpacity] = useState(88);
-  const [textBlendMode, setTextBlendMode] = useState<'normal' | 'multiply' | 'screen' | 'overlay'>('normal');
-  const [textEffect, setTextEffect] = useState('shadow');
-  const [adjustBlur, setAdjustBlur] = useState(0);
-  const [rotationDeg, setRotationDeg] = useState(0);
-  const [audioTrimStart, setAudioTrimStart] = useState(24);
-  const [audioTrimEnd, setAudioTrimEnd] = useState(56);
-  const [audioPlaying, setAudioPlaying] = useState(false);
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const [textStyle, setTextStyle] = useState<Omit<StudioText, 'value' | 'align' | 'color'>>({
+    font: TEXT_FONTS[0][1],
+    weight: 700,
+    italic: true,
+    underline: false,
+    size: 42,
+    lineHeight: 1.05,
+    spacing: 0,
+    blend: 'normal',
+    opacity: 88,
+    effect: 'shadow',
+    x: 0,
+    y: null,
+  });
+  const patchText = useCallback(
+    (patch: Partial<typeof textStyle>) => setTextStyle((t) => ({ ...t, ...patch })),
+    []
+  );
+  const moveText = useCallback((x: number, y: number) => patchText({ x, y }), [patchText]);
+  const isBold = textStyle.weight >= 700;
+  const [adjustBlur, setAdjustBlur] = useState(NEUTRAL_EDITS.blur);
+  const [rotationDeg, setRotationDeg] = useState(NEUTRAL_EDITS.rotation);
+  const [saturation, setSaturation] = useState(NEUTRAL_EDITS.saturation);
+  const [imported, setImported] = useState<StudioMediaItem[]>([]);
   const [scheduleAt, setScheduleAt] = useState('');
-  const [saturation, setSaturation] = useState(105);
   const [tagInput, setTagInput] = useState('');
   const [cropMode, setCropMode] = useState(false);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
-  const [_croppedArea, setCroppedArea] = useState<Area | null>(null);
+  const [cropShape, setCropShape] = useState<number | null>(null);
+  const [mediaShape, setMediaShape] = useState(16 / 9);
+  const [cropArea, setCropArea] = useState<CropArea | null>(null);
+  const pendingCrop = useRef<{ percent: Area; pixels: Area } | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+
+  const media = creation.selectedMedia;
+  const isVideo = isVideoItem(media);
+
+  const { activeFilter, brightness, contrast, overlayText, textAlign, textColor } = creation;
+  const edits = useMemo<StudioEdits>(
+    () => ({
+      filterCss: activeFilter.css,
+      brightness,
+      contrast,
+      saturation,
+      blur: adjustBlur,
+      rotation: rotationDeg,
+      crop: cropArea,
+      text: { ...textStyle, value: overlayText, align: textAlign, color: textColor },
+    }),
+    [activeFilter, brightness, contrast, saturation, adjustBlur, rotationDeg, cropArea, textStyle, overlayText, textAlign, textColor]
+  );
+
+  /** A crop belongs to one picture only. */
+  const resetCrop = useCallback(() => {
+    pendingCrop.current = null;
+    setCropMode(false);
+    setCropArea(null);
+    setCropShape(null);
+    setCrop({ x: 0, y: 0 });
+    setZoom(1);
+  }, []);
+
+  const finishCrop = () => {
+    const area = pendingCrop.current;
+    if (cropMode && area) {
+      const whole = area.percent.width > 99.5 && area.percent.height > 99.5;
+      setCropArea(whole ? null : area.pixels);
+    }
+    setCropMode(false);
+  };
+
+  /** Uploads the edited picture and gives its id. An untouched upload is posted as it is. */
+  const lastRender = useRef<{ key: string; id: string } | null>(null);
+  const prepareMedia = async (): Promise<string[]> => {
+    if (isVideo || !hasEdits(edits)) {
+      if (isUploadedId(media.id)) return [media.id];
+      const isSample = creation.gallery.some((g) => g.id === media.id);
+      if (isVideo || (isSample && isTextKind(creation.postKind))) return [];
+    }
+    if (!media.src) return [];
+    const key = JSON.stringify([media.id, media.src, edits]);
+    if (lastRender.current?.key !== key) {
+      const { mediaId } = await uploadFileToS3(await renderStudioFile(media.src, edits));
+      if (!mediaId) throw new Error('Upload did not return a media id');
+      lastRender.current = { key, id: mediaId };
+    }
+    return [lastRender.current.id];
+  };
+
+  const cropButton = (
+  <button
+    type="button"
+    onClick={() => (cropMode ? finishCrop() : setCropMode(true))}
+    className="absolute top-3 right-3 z-20 rounded-full bg-black/65 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs transition hover:bg-[#5f03ff] cursor-pointer"
+  >
+    {cropMode ? 'Done Crop' : 'Crop'}
+  </button>
+  );
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
       const file = acceptedFiles[0];
       if (!file) return;
-      const previewUrl = URL.createObjectURL(file);
+      // The local copy is shown and edited; the uploaded one is only referred to by its id.
+      const src = URL.createObjectURL(file);
+      const use = (id: string) => {
+        const added = { id, label: file.name, src, isVideo: file.type.startsWith('video/') };
+        setImported((list) => [added, ...list]);
+        creation.setSelectedMedia(added);
+        resetCrop();
+      };
       setIsUploading(true);
       setUploadProgress(5);
       try {
         const uploaded = await uploadFileToS3(file, (pct) => setUploadProgress(pct));
-        creation.setSelectedMedia({
-          id: uploaded.mediaId || `upload-${Date.now()}`,
-          label: file.name,
-          src: uploaded.publicUrl || previewUrl,
-        });
+        use(uploaded.mediaId || `upload-${Date.now()}`);
         toast.success('Media uploaded');
         creation.setStep('editor');
       } catch {
         toast.error('Upload failed — using local preview');
-        creation.setSelectedMedia({
-          id: `upload-${Date.now()}`,
-          label: file.name,
-          src: previewUrl,
-        });
+        use(`upload-${Date.now()}`);
         creation.setStep('editor');
       } finally {
         setIsUploading(false);
         setUploadProgress(0);
       }
     },
-    [creation]
+    [creation, resetCrop]
   );
 
   const { getRootProps, getInputProps, isDragActive, open: openFilePicker } = useDropzone({
     onDrop,
+    onDropRejected: () => toast.error('Choose one photo or video'),
+    disabled: isUploading,
     accept: { 'image/*': [], 'video/*': [] },
     multiple: false,
     noClick: true,
@@ -173,6 +304,13 @@ export function CreatePostStudioView({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [creation]);
+
+  // A picked track stays in the list even when a search hides it.
+  const pickedTrack = creation.selectedAudio;
+  const musicOptions =
+    pickedTrack && !creation.tracks.some((t) => t.id === pickedTrack.id)
+      ? [pickedTrack, ...creation.tracks]
+      : creation.tracks;
 
   const titleMap: Record<string, string> = {
     post: 'Create a post',
@@ -294,7 +432,10 @@ export function CreatePostStudioView({
         {/* LEFT COLUMN: Filters + Import Media */}
         <div className="space-y-4">
           {/* Filters Panel (12 filters Aura..Halo) */}
-          <section className="rounded-[24px] bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]">
+          <section
+            inert={isVideo}
+            className="rounded-[24px] bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,0.04)] inert:opacity-50 dark:border dark:border-white/10 dark:bg-[#111827]"
+          >
             <div className="mb-3 flex items-center gap-2">
               <FigmaIcon src={FIGMA_ICONS.studioFilters} mode="mask" className="h-4 w-4" />
               <h2 className="text-[13.5px] font-bold text-black dark:text-white">Filters</h2>
@@ -307,6 +448,7 @@ export function CreatePostStudioView({
                   <button
                     key={f.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => creation.setActiveFilter(f)}
                     className="text-center cursor-pointer group"
                   >
@@ -338,7 +480,11 @@ export function CreatePostStudioView({
           </section>
 
           {/* Import Media Panel */}
-          <section className="rounded-[24px] bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]">
+          <section
+            {...getRootProps()}
+            className={`${isDragActive ? 'ring-2 ring-[#5f03ff]' : ''} rounded-[24px] bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]`}
+          >
+            <input {...getInputProps()} />
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ImagePlus className="h-4 w-4 text-black dark:text-white" />
@@ -346,30 +492,35 @@ export function CreatePostStudioView({
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  const nextIdx =
-                    (creation.gallery.findIndex((g) => g.id === creation.selectedMedia.id) + 1) %
-                    creation.gallery.length;
-                  creation.setSelectedMedia(creation.gallery[nextIdx]);
-                }}
+                disabled={isUploading}
+                onClick={openFilePicker}
                 aria-label="Add media"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#d0d5dd] text-black transition hover:border-[#5f03ff] hover:text-[#5f03ff] dark:border-white/20 dark:text-white cursor-pointer"
+                className="inline-flex h-7 min-w-7 items-center justify-center rounded-full border border-[#d0d5dd] text-[10px] font-semibold text-black transition hover:border-[#5f03ff] hover:text-[#5f03ff] dark:border-white/20 dark:text-white cursor-pointer"
               >
-                <Plus className="h-4 w-4" />
+                {isUploading ? <span className="px-1.5">{uploadProgress}%</span> : <Plus className="h-4 w-4" />}
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              {creation.gallery.map((g) => {
+              {[...imported, ...creation.gallery].map((g) => {
                 const selected = creation.selectedMedia.id === g.id;
                 return (
                   <button
                     key={g.id}
                     type="button"
-                    onClick={() => creation.setSelectedMedia(g)}
+                    aria-pressed={selected}
+                    onClick={() => {
+                      if (selected) return;
+                      creation.setSelectedMedia(g);
+                      resetCrop();
+                    }}
                     className="group relative h-[84px] overflow-hidden rounded-[14px] cursor-pointer"
                   >
-                    <img src={g.src} alt={g.label} className="h-full w-full object-cover" />
+                    {isVideoItem(g) ? (
+                      <video src={g.src} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+                    ) : (
+                      <img src={g.src} alt={g.label} className="h-full w-full object-cover" />
+                    )}
                     <span
                       className={`absolute top-2 right-2 inline-flex h-[18px] w-[18px] items-center justify-center rounded-full border transition ${
                         selected
@@ -379,7 +530,7 @@ export function CreatePostStudioView({
                     >
                       {selected && <Check className="h-3 w-3" strokeWidth={3} />}
                     </span>
-                    <span className="absolute bottom-1.5 left-2 text-[11px] font-medium text-white drop-shadow">
+                    <span className="absolute right-2 bottom-1.5 left-2 truncate text-left text-[11px] font-medium text-white drop-shadow">
                       {g.label}
                     </span>
                   </button>
@@ -405,83 +556,65 @@ export function CreatePostStudioView({
             />
 
             <div className="relative z-10 flex h-full w-full items-center justify-center">
-              <div className="relative w-full max-w-[780px] overflow-hidden rounded-[24px] shadow-xl">
-                {/\.(mp4|webm|mov)(\?|$)/i.test(creation.selectedMedia.src) ? (
-                  <video
-                    src={creation.selectedMedia.src}
-                    controls
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    style={{
-                      filter: `${creation.activeFilter.css === 'none' ? '' : creation.activeFilter.css} brightness(${creation.brightness}%) contrast(${creation.contrast}%) saturate(${saturation}%) blur(${adjustBlur}px)`,
-                      transform: `scale(${zoom}) rotate(${rotationDeg}deg)`,
-                    }}
-                    className="max-h-[460px] w-full object-cover transition-transform duration-150"
-                  />
-                ) : cropMode ? (
-                  <div className="relative h-[420px] w-full bg-black">
-                    <Cropper
-                      image={creation.selectedMedia.src}
-                      crop={crop}
-                      zoom={zoom}
-                      aspect={16 / 9}
-                      onCropChange={setCrop}
-                      onZoomChange={setZoom}
-                      onCropComplete={(_, areaPixels) => setCroppedArea(areaPixels)}
+              <div className="relative w-full max-w-[780px]">
+                {isVideo ? (
+                  <>
+                    <video
+                      src={media.src}
+                      controls
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      className="max-h-[460px] w-full rounded-[24px] bg-black object-contain shadow-xl"
                     />
-                  </div>
+                    <p className="mt-3 text-center text-[12px] text-[#737373] dark:text-slate-400">
+                      Filters, text and image edits work on photos. Videos are posted as they are.
+                    </p>
+                  </>
+                ) : cropMode ? (
+                  <>
+                    <div className="relative h-[420px] w-full overflow-hidden rounded-[24px] bg-black shadow-xl">
+                      <Cropper
+                        image={media.src}
+                        crop={crop}
+                        zoom={zoom}
+                        maxZoom={2.2}
+                        aspect={cropShape ?? mediaShape}
+                        mediaProps={/^https?:/i.test(media.src) ? { crossOrigin: 'anonymous' } : {}}
+                        style={{ mediaStyle: { filter: filterString(edits) || undefined } }}
+                        onMediaLoaded={(size) => setMediaShape(size.naturalWidth / size.naturalHeight)}
+                        onCropChange={setCrop}
+                        onZoomChange={setZoom}
+                        onCropComplete={(percent, pixels) => {
+                          pendingCrop.current = { percent, pixels };
+                        }}
+                      />
+                    </div>
+                    <div className="mt-3 flex flex-wrap justify-center gap-2" role="group" aria-label="Crop shape">
+                      {CROP_SHAPES.map(([name, shape]) => (
+                        <button
+                          key={name}
+                          type="button"
+                          aria-pressed={cropShape === shape}
+                          onClick={() => setCropShape(shape)}
+                          className={`rounded-full border px-3 py-1 text-[11px] font-semibold cursor-pointer ${
+                            cropShape === shape
+                              ? 'border-[#5f03ff] bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/20 dark:text-[#b794ff]'
+                              : 'border-[#e5e5ea] bg-white text-black dark:border-white/15 dark:bg-[#111827] dark:text-white'
+                          }`}
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                  </>
                 ) : (
-                  <img
-                    src={creation.selectedMedia.src}
-                    alt="Canvas Preview"
-                    style={{
-                      filter: `${creation.activeFilter.css === 'none' ? '' : creation.activeFilter.css} brightness(${creation.brightness}%) contrast(${creation.contrast}%) saturate(${saturation}%) blur(${adjustBlur}px)`,
-                      transform: `scale(${zoom}) rotate(${rotationDeg}deg)`,
-                    }}
-                    className="max-h-[460px] w-full object-cover transition-transform duration-150"
-                  />
+                  <StudioCanvas src={media.src} edits={edits} onMoveText={moveText}>
+                    {cropButton}
+                  </StudioCanvas>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setCropMode((c) => !c)}
-                  className="absolute top-3 right-3 z-20 rounded-full bg-black/65 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs transition hover:bg-[#5f03ff] cursor-pointer"
-                >
-                  {cropMode ? 'Done Crop' : 'Crop'}
-                </button>
-                <div className="hidden" aria-hidden="true">
-                  <Stage width={100} height={40}>
-                    <Layer>
-                      <KonvaText text={creation.overlayText} fill={creation.textColor} />
-                    </Layer>
-                  </Stage>
-                </div>
-                {creation.overlayText && (
-                  <p
-                    style={{
-                      color: creation.textColor,
-                      textAlign: creation.textAlign,
-                      opacity: textOpacity / 100,
-                      fontSize,
-                      lineHeight: lineHeightLabel === 'Auto' ? 1.05 : 1.35,
-                      letterSpacing: trackingLabel === '0%' ? '-0.02em' : '0.06em',
-                      fontWeight: isBold ? 800 : fontWeight === 'Regular' ? 500 : 700,
-                      mixBlendMode: textBlendMode,
-                      WebkitTextStroke:
-                        textEffect === 'outline' ? '1.5px rgba(0,0,0,0.75)' : undefined,
-                      textShadow:
-                        textEffect === 'neon'
-                          ? '0 0 18px rgba(95,3,255,0.85), 0 4px 12px rgba(0,0,0,0.45)'
-                          : '0 4px 12px rgba(0,0,0,0.45)',
-                    }}
-                    className={`pointer-events-none absolute inset-x-8 top-1/2 -translate-y-1/2 leading-none tracking-tight ${
-                      isBold ? 'font-extrabold' : 'font-medium'
-                    } ${isItalic ? 'italic' : ''} ${isUnderline ? 'underline' : ''}`}
-                  >
-                    {creation.overlayText}
-                  </p>
-                )}
+                {cropMode && !isVideo && cropButton}
               </div>
             </div>
           </div>
@@ -507,15 +640,20 @@ export function CreatePostStudioView({
             </div>
 
             <div className="no-scrollbar flex gap-5 overflow-x-auto pb-3">
+              {creation.audioMessage && (
+                <p role="status" className="py-4 text-[12px] text-[#737373] dark:text-slate-400">
+                  {creation.audioMessage}
+                </p>
+              )}
               {creation.tracks.map((t) => {
                 const selected = creation.selectedAudio?.id === t.id;
                 return (
                   <button
                     key={t.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => {
-                      setAudioPlaying(false);
-                      creation.setSelectedAudio(t);
+                      creation.setSelectedAudio(selected ? null : t);
                     }}
                     className={`flex shrink-0 items-center gap-3 rounded-[12px] p-1.5 text-left transition cursor-pointer ${
                       selected ? 'bg-[#f2eefd] dark:bg-[#5f03ff]/20' : 'hover:bg-black/5'
@@ -543,88 +681,16 @@ export function CreatePostStudioView({
 
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15 dark:bg-white/20" />
 
-            {/* Purple Audio Waveform with Trim Window */}
-            <div className="space-y-2">
-              <div className="relative flex h-[74px] items-center justify-center gap-[4px] overflow-hidden">
-                {WAVE_BARS.map((h, i) => {
-                  const pct = (i / WAVE_BARS.length) * 100;
-                  const inTrim = pct >= audioTrimStart && pct <= audioTrimEnd;
-                  return (
-                    <span
-                      key={i}
-                      style={{ height: `${h}px` }}
-                      className={`w-[3px] rounded-full transition-colors ${
-                        inTrim ? 'bg-[#5f03ff]' : 'bg-[#d5bdfc] dark:bg-[#5f03ff]/35'
-                      }`}
-                    />
-                  );
-                })}
-                {/* Active Scrubber Trim Frame */}
-                <div
-                  style={{ left: `${audioTrimStart}%`, right: `${100 - audioTrimEnd}%` }}
-                  className="pointer-events-none absolute top-0 bottom-0 rounded-[12px] border-[1.5px] border-black dark:border-white"
-                >
-                  <span className="absolute top-1/2 -left-1.5 -translate-y-1/2 h-5 w-2 rounded-full bg-[#181818] dark:bg-white" />
-                  <span className="absolute top-1/2 -right-1.5 -translate-y-1/2 h-5 w-2 rounded-full bg-[#181818] dark:bg-white" />
-                </div>
-              </div>
-              <div className="flex items-center gap-3 text-[11px] text-[#737373]">
-                <button
-                  type="button"
-                  disabled={!creation.selectedAudio?.audioUrl}
-                  onClick={() => {
-                    const el = audioRef.current;
-                    if (!el) return;
-                    if (audioPlaying) {
-                      el.pause();
-                      return;
-                    }
-                    if (Number.isFinite(el.duration)) el.currentTime = (audioTrimStart / 100) * el.duration;
-                    el.play().catch(() => toast.error('This track could not be played'));
-                  }}
-                  className="rounded-full bg-[#f2eefd] px-3 py-1 font-semibold text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff] cursor-pointer"
-                >
-                  {audioPlaying ? 'Pause preview' : 'Play preview'}
-                </button>
-                {creation.selectedAudio?.audioUrl && (
-                  <audio
-                    ref={audioRef}
-                    src={creation.selectedAudio.audioUrl}
-                    preload="metadata"
-                    onPlay={() => setAudioPlaying(true)}
-                    onPause={() => setAudioPlaying(false)}
-                    onTimeUpdate={(e) => {
-                      const el = e.currentTarget;
-                      if (el.currentTime >= (audioTrimEnd / 100) * el.duration) el.pause();
-                    }}
-                  />
-                )}
-                <input
-                  type="range"
-                  min={0}
-                  max={Math.max(10, audioTrimEnd - 15)}
-                  value={audioTrimStart}
-                  onChange={(e) => setAudioTrimStart(Number(e.target.value))}
-                  aria-label="Audio trim start"
-                  className="flex-1 accent-[#5f03ff]"
-                />
-                <input
-                  type="range"
-                  min={Math.min(90, audioTrimStart + 15)}
-                  max={100}
-                  value={audioTrimEnd}
-                  onChange={(e) => setAudioTrimEnd(Number(e.target.value))}
-                  aria-label="Audio trim end"
-                  className="flex-1 accent-[#5f03ff]"
-                />
-              </div>
-            </div>
+            <AudioTrimmer track={creation.selectedAudio} paused={creation.step === 'details'} />
 
             {/* Bottom Centered Share Button matching create_post_2.png */}
             <div className="mt-4 flex justify-center">
               <button
                 type="button"
-                onClick={() => creation.setStep('details')}
+                onClick={() => {
+                  finishCrop();
+                  creation.setStep('details');
+                }}
                 className="inline-flex h-[46px] w-[154px] items-center justify-center gap-2 rounded-[12px] bg-[#5f03ff] text-[14px] font-semibold text-white shadow-md shadow-[#5f03ff]/25 transition hover:bg-[#4900cc] cursor-pointer"
               >
                 <FigmaIcon src={FIGMA_ICONS.sendOutline} mode="mask" className="h-4 w-4 text-white" />
@@ -637,7 +703,10 @@ export function CreatePostStudioView({
         {/* RIGHT COLUMN: Text Inspector + Image Edit */}
         <div className="space-y-4">
           {/* Text Controls Card */}
-          <section className="rounded-[24px] bg-white p-4 space-y-3.5 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]">
+          <section
+            inert={isVideo}
+            className="rounded-[24px] bg-white p-4 space-y-3.5 shadow-[0_1px_6px_rgba(0,0,0,0.04)] inert:opacity-50 dark:border dark:border-white/10 dark:bg-[#111827]"
+          >
             <div className="flex items-center gap-2">
               <FigmaIcon src={FIGMA_ICONS.studioText} mode="mask" className="h-4 w-4" />
               <h2 className="text-[13.5px] font-bold text-black dark:text-white">Text</h2>
@@ -648,44 +717,53 @@ export function CreatePostStudioView({
                 type="text"
                 value={creation.overlayText}
                 onChange={(e) => creation.setOverlayText(e.target.value)}
+                placeholder="Type text"
+                aria-label="Text on picture"
+                maxLength={200}
                 className="w-full bg-transparent text-[13px] text-black outline-none dark:text-white"
               />
-              <ChevronDown className="h-4 w-4 text-[#737373]" />
+              <label className="relative inline-flex h-4 w-4 shrink-0" title="Font">
+                <ChevronDown className="h-4 w-4 text-[#737373]" />
+                <select
+                  value={textStyle.font}
+                  onChange={(e) => patchText({ font: e.target.value })}
+                  aria-label="Font"
+                  className="absolute inset-0 h-full w-full opacity-0 dark:bg-[#111827] cursor-pointer"
+                >
+                  {TEXT_FONTS.map(([name, font]) => (
+                    <option key={name} value={font}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-[12.5px]">
-              <button
-                type="button"
-                onClick={() => setFontWeight((w) => (w === 'Regular' ? 'Medium' : 'Regular'))}
-                className="flex items-center justify-between rounded-[10px] border border-[#e5e5ea] px-3 py-2 text-[#555555] dark:border-white/15 dark:text-slate-300 cursor-pointer"
-              >
-                <span>{fontWeight}</span>
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setFontSize((s) => (s === '42px' ? '34px' : '42px'))}
-                className="flex items-center justify-between rounded-[10px] border border-[#e5e5ea] px-3 py-2 text-[#555555] dark:border-white/15 dark:text-slate-300 cursor-pointer"
-              >
-                <span>↑ Size</span>
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setLineHeightLabel((l) => (l === 'Auto' ? '1.2' : 'Auto'))}
-                className="flex items-center justify-between rounded-[10px] border border-[#e5e5ea] px-3 py-2 text-[#555555] dark:border-white/15 dark:text-slate-300 cursor-pointer"
-              >
-                <span>≡ {lineHeightLabel}</span>
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setTrackingLabel((t) => (t === '0%' ? '2%' : '0%'))}
-                className="flex items-center justify-between rounded-[10px] border border-[#e5e5ea] px-3 py-2 text-[#555555] dark:border-white/15 dark:text-slate-300 cursor-pointer"
-              >
-                <span>[||] {trackingLabel}</span>
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
+              <StudioSelect
+                label="Text weight"
+                value={textStyle.weight}
+                options={[[300, 'Light'], [400, 'Regular'], [500, 'Medium'], [700, 'Bold'], [800, 'Extra bold']]}
+                onChange={(v) => patchText({ weight: Number(v) })}
+              />
+              <StudioSelect
+                label="Text size"
+                value={textStyle.size}
+                options={[18, 24, 34, 42, 56, 72, 96].map((n) => [n, `↑ ${n}px`] as const)}
+                onChange={(v) => patchText({ size: Number(v) })}
+              />
+              <StudioSelect
+                label="Line height"
+                value={textStyle.lineHeight}
+                options={[[1.05, '≡ Auto'], [1.2, '≡ 1.2'], [1.5, '≡ 1.5'], [2, '≡ 2']]}
+                onChange={(v) => patchText({ lineHeight: Number(v) })}
+              />
+              <StudioSelect
+                label="Letter spacing"
+                value={textStyle.spacing}
+                options={[-2, 0, 2, 5, 10, 20].map((n) => [n, `[||] ${n}%`] as const)}
+                onChange={(v) => patchText({ spacing: Number(v) })}
+              />
             </div>
 
             <div>
@@ -701,6 +779,8 @@ export function CreatePostStudioView({
                     <button
                       key={align}
                       type="button"
+                      aria-label={`Align ${align}`}
+                      aria-pressed={creation.textAlign === align}
                       onClick={() => creation.setTextAlign(align)}
                       className={`p-1 rounded cursor-pointer ${
                         creation.textAlign === align
@@ -716,36 +796,38 @@ export function CreatePostStudioView({
                 <div className="flex flex-1 items-center justify-between rounded-[10px] border border-[#e5e5ea] px-2.5 py-1.5 text-[12px] font-bold dark:border-white/15">
                   <button
                     type="button"
-                    onClick={() => setIsBold((b) => !b)}
+                    aria-label="Bold"
+                    aria-pressed={isBold}
+                    onClick={() => patchText({ weight: isBold ? 400 : 700 })}
                     className={`px-1 cursor-pointer ${isBold ? 'text-[#5f03ff]' : 'text-[#555555]'}`}
                   >
                     B
                   </button>
                   <button
                     type="button"
-                    onClick={() => setIsItalic((i) => !i)}
+                    aria-label="Italic"
+                    aria-pressed={textStyle.italic}
+                    onClick={() => patchText({ italic: !textStyle.italic })}
                     className={`px-1 italic cursor-pointer ${
-                      isItalic ? 'text-[#5f03ff]' : 'text-[#555555]'
+                      textStyle.italic ? 'text-[#5f03ff]' : 'text-[#555555]'
                     }`}
                   >
                     I
                   </button>
                   <button
                     type="button"
-                    onClick={() => setIsUnderline((u) => !u)}
+                    aria-label="Underline"
+                    aria-pressed={textStyle.underline}
+                    onClick={() => patchText({ underline: !textStyle.underline })}
                     className={`px-1 underline cursor-pointer ${
-                      isUnderline ? 'text-[#5f03ff]' : 'text-[#555555]'
+                      textStyle.underline ? 'text-[#5f03ff]' : 'text-[#555555]'
                     }`}
                   >
                     U
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setIsBold(false);
-                      setIsItalic(false);
-                      setIsUnderline(false);
-                    }}
+                    onClick={() => patchText({ weight: 400, italic: false, underline: false })}
                     title="Reset text formatting"
                     aria-label="Reset text formatting"
                     className="px-1 text-[#555555] hover:text-[#5f03ff] cursor-pointer"
@@ -769,10 +851,8 @@ export function CreatePostStudioView({
                   <span className="text-[#555555] dark:text-slate-300">{creation.textColor}</span>
                 </label>
                 <select
-                  value={textBlendMode}
-                  onChange={(e) =>
-                    setTextBlendMode(e.target.value as 'normal' | 'multiply' | 'screen' | 'overlay')
-                  }
+                  value={textStyle.blend}
+                  onChange={(e) => patchText({ blend: e.target.value as StudioText['blend'] })}
                   aria-label="Text blend mode"
                   className="rounded-[10px] border border-[#e5e5ea] bg-transparent px-3 py-2 text-[12px] text-[#555555] outline-none dark:border-white/15 dark:bg-[#111827] dark:text-slate-300 cursor-pointer"
                 >
@@ -786,8 +866,9 @@ export function CreatePostStudioView({
                 type="range"
                 min="20"
                 max="100"
-                value={textOpacity}
-                onChange={(e) => setTextOpacity(Number(e.target.value))}
+                value={textStyle.opacity}
+                onChange={(e) => patchText({ opacity: Number(e.target.value) })}
+                aria-label="Text opacity"
                 className="mt-3 w-full accent-black dark:accent-[#5f03ff]"
               />
             </div>
@@ -795,17 +876,14 @@ export function CreatePostStudioView({
             <div>
               <p className="mb-2 text-[12px] font-bold text-black dark:text-white">Effects</p>
               <div className="grid grid-cols-3 gap-2">
-                {[
-                  { id: 'shadow', label: 'Drop Shadow' },
-                  { id: 'outline', label: 'Outline' },
-                  { id: 'neon', label: 'Neon Glow' },
-                ].map((eff) => (
+                {TEXT_EFFECTS.map((eff) => (
                   <button
                     key={eff.id}
                     type="button"
-                    onClick={() => setTextEffect(eff.id)}
+                    aria-pressed={textStyle.effect === eff.id}
+                    onClick={() => patchText({ effect: textStyle.effect === eff.id ? 'none' : eff.id })}
                     className={`rounded-[12px] border px-2 py-2.5 text-center text-[11.5px] font-medium whitespace-nowrap transition cursor-pointer ${
-                      textEffect === eff.id
+                      textStyle.effect === eff.id
                         ? 'border-[#5f03ff] bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/20 dark:text-[#b794ff]'
                         : 'border-[#e5e5ea] text-black hover:border-[#5f03ff] dark:border-white/15 dark:text-white'
                     }`}
@@ -818,7 +896,10 @@ export function CreatePostStudioView({
           </section>
 
           {/* Image Edit Sliders Card */}
-          <section className="rounded-[24px] bg-white p-4 space-y-3.5 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]">
+          <section
+            inert={isVideo}
+            className="rounded-[24px] bg-white p-4 space-y-3.5 shadow-[0_1px_6px_rgba(0,0,0,0.04)] inert:opacity-50 dark:border dark:border-white/10 dark:bg-[#111827]"
+          >
             <div className="flex items-center gap-2">
               <FigmaIcon src={FIGMA_ICONS.studioImageEdit} mode="mask" className="h-4 w-4" />
               <h2 className="text-[13.5px] font-bold text-black dark:text-white">Image Edit</h2>
@@ -839,7 +920,10 @@ export function CreatePostStudioView({
                 value: Math.round(zoom * 100),
                 min: 100,
                 max: 220,
-                set: (v: number) => setZoom(v / 100),
+                set: (v: number) => {
+                  setCropMode(true);
+                  setZoom(v / 100);
+                },
               },
               {
                 label: 'Rotate',
@@ -971,10 +1055,10 @@ export function CreatePostStudioView({
                             creation.setLocation(
                               `${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)}`
                             ),
-                          () => creation.setLocation('San Francisco, CA')
+                          () => toast.error('Could not get your location. Please type it.')
                         );
                       } else {
-                        creation.setLocation('San Francisco, CA');
+                        toast.error('This browser cannot share your location. Please type it.');
                       }
                     }}
                     className="text-[11.5px] font-semibold text-[#5f03ff] hover:underline dark:text-[#b794ff] cursor-pointer"
@@ -1019,46 +1103,59 @@ export function CreatePostStudioView({
                 <label className="mt-1.5 flex h-[46px] items-center gap-2 rounded-[12px] border border-[#d0d5dd] px-3.5 text-[13.5px] dark:border-white/15">
                   <Music className="h-4 w-4 shrink-0 text-[#737373]" />
                   <select
-                    value={selectedMusic}
-                    onChange={(e) => setSelectedMusic(e.target.value)}
+                    value={creation.selectedAudio?.id ?? 'None'}
+                    onChange={(e) =>
+                      creation.setSelectedAudio(musicOptions.find((t) => t.id === e.target.value) ?? null)
+                    }
+                    aria-label="Music and audio"
                     className="w-full bg-transparent outline-none dark:bg-[#111827]"
                   >
                     <option value="None">No background audio</option>
-                    {creation.tracks.map((t) => (
+                    {musicOptions.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.title} — {t.artist}
                       </option>
                     ))}
                   </select>
                 </label>
+                {creation.selectedAudio && (
+                  <p className="mt-1 text-[11px] text-[#737373] dark:text-slate-400">
+                    Preview only: music can&apos;t be saved with posts yet.
+                  </p>
+                )}
               </div>
 
               {!isTextKind(creation.postKind) && (
                 <div>
                   <span className="text-[14px] font-medium text-black dark:text-white">
-                    Format &amp; Filter Engine
+                    Format &amp; Filter
                   </span>
                   <div className="mt-1.5 flex gap-2">
                     <select
-                      value={postFormat}
-                      onChange={(e) => setPostFormat(e.target.value as 'post' | 'video' | 'short')}
+                      value={creation.postKind}
+                      onChange={(e) => creation.setPostKind(e.target.value)}
+                      aria-label="Format"
                       className="h-[46px] flex-1 rounded-[12px] border border-[#d0d5dd] bg-transparent px-3 text-[13px] outline-none dark:border-white/15 dark:bg-[#111827]"
                     >
-                      <option value="post">Feed Post (Image)</option>
-                      <option value="video">Vision Video</option>
+                      <option value="post">Feed Post</option>
+                      <option value="story">Story</option>
                       <option value="short">Reel / Short</option>
                     </select>
                     <select
-                      value={activeFilterEngine}
-                      onChange={(e) =>
-                        setActiveFilterEngine(e.target.value as 'css' | 'fabric' | 'konva' | 'pixi')
-                      }
+                      value={creation.activeFilter.id}
+                      disabled={isVideo}
+                      onChange={(e) => {
+                        const picked = creation.filters.find((f) => f.id === e.target.value);
+                        if (picked) creation.setActiveFilter(picked);
+                      }}
+                      aria-label="Filter"
                       className="h-[46px] flex-1 rounded-[12px] border border-[#d0d5dd] bg-transparent px-3 text-[13px] outline-none dark:border-white/15 dark:bg-[#111827]"
                     >
-                      <option value="css">CSS Filter</option>
-                      <option value="fabric">Fabric.js</option>
-                      <option value="konva">Konva</option>
-                      <option value="pixi">PixiJS</option>
+                      {creation.filters.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.name}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -1070,21 +1167,21 @@ export function CreatePostStudioView({
             <div className="flex flex-col items-center gap-3">
               <button
                 type="button"
-                disabled={creation.isPublishing}
+                disabled={creation.isPublishing || creation.isPreparing}
                 onClick={async () => {
-                  if (await creation.publishPost()) onClose();
+                  if (await creation.publishPost(prepareMedia)) onClose();
                 }}
                 className="inline-flex h-[48px] w-[156px] items-center justify-center gap-2 rounded-[12px] bg-[#5f03ff] text-[14.5px] font-semibold text-white shadow-md shadow-[#5f03ff]/25 transition hover:bg-[#4900cc] disabled:opacity-60 cursor-pointer"
               >
                 <FigmaIcon src={FIGMA_ICONS.sendOutline} mode="mask" className="h-4 w-4 text-white" />
-                <span>{creation.isPublishing ? 'Posting...' : 'Post'}</span>
+                <span>{creation.isPreparing ? 'Preparing...' : creation.isPublishing ? 'Posting...' : 'Post'}</span>
               </button>
 
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
-                  disabled={creation.isSavingDraft}
-                  onClick={() => void creation.saveDraft()}
+                  disabled={creation.isSavingDraft || creation.isPreparing}
+                  onClick={() => void creation.saveDraft(prepareMedia)}
                   className={SMALL_BTN}
                 >
                   {creation.isSavingDraft ? 'Saving…' : 'Save draft'}
@@ -1098,8 +1195,8 @@ export function CreatePostStudioView({
                 />
                 <button
                   type="button"
-                  disabled={!scheduleAt || creation.isScheduling}
-                  onClick={() => void creation.schedulePost(scheduleAt)}
+                  disabled={!scheduleAt || creation.isScheduling || creation.isPreparing}
+                  onClick={() => void creation.schedulePost(scheduleAt, prepareMedia)}
                   className={SMALL_BTN}
                 >
                   {creation.isScheduling ? 'Scheduling…' : 'Schedule'}

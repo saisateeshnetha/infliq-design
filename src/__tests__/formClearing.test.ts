@@ -8,6 +8,7 @@ import creationReducer, {
   setCreationStep,
   setOverlayText,
   setPostKind,
+  setSelectedAudio,
 } from '@/store/slices/creationSlice';
 import feedReducer, {
   addCommentToPost,
@@ -39,6 +40,7 @@ describe('form clearing', () => {
       setCreationCaption('Hello'),
       setCreationLocation('Pune'),
       setOverlayText('Text'),
+      setSelectedAudio({ id: 't1', title: 'Track', artist: 'A', bpm: 'lofi', duration: '0:30', cover: '' }),
       resetComposer(),
     ]) {
       state = creationReducer(state, action);

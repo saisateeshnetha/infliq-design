@@ -64,8 +64,11 @@ const API_TYPE_BY_KIND: Record<string, string> = {
 /** Notes that are complete with text alone. */
 export const isTextKind = (kind: string) => kind === 'hashtag' || kind === 'verified-voice';
 
+/** Gives the ids of the finished media; the studio uses it to upload the edited picture first. */
+type PrepareMedia = () => Promise<string[]>;
+
 /** Sample pictures and failed uploads have other ids, which the server refuses. */
-const isUploadedId = (id: string) => /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
+export const isUploadedId = (id: string) => /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
 
 function mapAudioTrack(raw: ApiRecord): AudioTrack {
   const seconds = Number(pick(raw, 'duration_seconds', 'durationSeconds')) || 0;
@@ -97,32 +100,63 @@ export function useCreationController() {
   const inStudio = isAuthenticated && state.step !== 'dropzone';
   const [audioSearch, setAudioSearch] = useState('');
   const audioQuery = audioSearch.trim();
-  const { data: trendingAudio } = useGetTrendingAudioTracksQuery(undefined, {
+  const { data: trendingAudio, isError: trendingFailed } = useGetTrendingAudioTracksQuery(undefined, {
     skip: !inStudio || Boolean(audioQuery),
   });
-  const { data: searchedAudio } = useGetAudioTracksQuery(
+  const { currentData: searchedAudio, isError: searchFailed } = useGetAudioTracksQuery(
     { q: audioQuery },
     { skip: !inStudio || !audioQuery }
   );
   const audioData = audioQuery ? searchedAudio : trendingAudio;
   const tracks = useMemo(
-    () => (audioData ? asList(audioData.tracks).map(mapAudioTrack) : state.tracks),
+    () => {
+      if (audioData) return asList(audioData.tracks).map(mapAudioTrack);
+      // The sample tracks have no sound, so they are for mock mode only.
+      return ENV.useMockApi ? state.tracks : [];
+    },
     [audioData, state.tracks]
   );
+
+  const audioFailed = audioQuery ? searchFailed : trendingFailed;
+  const audioMessage =
+    tracks.length > 0
+      ? ''
+      : audioFailed
+        ? 'Could not load music. Please try again later.'
+        : audioData
+          ? 'No tracks found'
+          : 'Loading music…';
 
   const apiMediaIds = useMemo(
     () => (isUploadedId(state.selectedMedia.id) ? [state.selectedMedia.id] : []),
     [state.selectedMedia.id]
   );
+  const [isPreparing, setIsPreparing] = useState(false);
+  /** Null means the picture could not be uploaded, and the user has been told. */
+  const resolveMediaIds = useCallback(
+    async (prepare?: PrepareMedia): Promise<string[] | null> => {
+      if (!prepare || ENV.useMockApi) return apiMediaIds;
+      setIsPreparing(true);
+      try {
+        return await prepare();
+      } catch (error) {
+        reportError(error, 'Could not upload your picture. Please try again.');
+        return null;
+      } finally {
+        setIsPreparing(false);
+      }
+    },
+    [apiMediaIds]
+  );
   const buildPayload = useCallback(
-    () => ({
+    (mediaIds: string[]) => ({
       type: API_TYPE_BY_KIND[state.postKind] || 'post',
       caption: state.caption.trim(),
       location: state.location,
       visibility: 'public',
-      mediaIds: apiMediaIds,
+      mediaIds,
     }),
-    [apiMediaIds, state.caption, state.location, state.postKind]
+    [state.caption, state.location, state.postKind]
   );
 
   const clearComposer = useCallback(() => {
@@ -132,8 +166,10 @@ export function useCreationController() {
     dispatch(resetComposer());
   }, [dispatch]);
 
-  const saveDraft = useCallback(async () => {
-    const body = buildPayload();
+  const saveDraft = useCallback(async (prepare?: PrepareMedia) => {
+    const mediaIds = await resolveMediaIds(prepare);
+    if (!mediaIds) return false;
+    const body = buildPayload(mediaIds);
     if (!body.caption && body.mediaIds.length === 0) {
       toast.error('Add a caption or media before saving a draft');
       return false;
@@ -145,16 +181,18 @@ export function useCreationController() {
     );
     if (ok) clearComposer();
     return ok;
-  }, [buildPayload, clearComposer, createDraft, draftId, updateDraft]);
+  }, [buildPayload, clearComposer, createDraft, draftId, resolveMediaIds, updateDraft]);
 
   const schedulePost = useCallback(
-    async (localDateTime: string) => {
+    async (localDateTime: string, prepare?: PrepareMedia) => {
       const when = new Date(localDateTime);
       if (Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
         toast.error('Choose a future date and time');
         return false;
       }
-      const body = buildPayload();
+      const mediaIds = await resolveMediaIds(prepare);
+      if (!mediaIds) return false;
+      const body = buildPayload(mediaIds);
       if (!body.caption && body.mediaIds.length === 0) {
         toast.error('Add a caption or media before scheduling');
         return false;
@@ -168,7 +206,7 @@ export function useCreationController() {
       if (ok) clearComposer();
       return ok;
     },
-    [buildPayload, clearComposer, createScheduled, deleteDraft, draftId]
+    [buildPayload, clearComposer, createScheduled, deleteDraft, draftId, resolveMediaIds]
   );
 
   const openDraft = useCallback(
@@ -187,6 +225,7 @@ export function useCreationController() {
           id: mediaId || 'upload-draft',
           label: 'Draft media',
           src: resolveMediaUrl(pick(media, 'cdn_url', 'cdnUrl', 'thumbnail_url')),
+          isVideo: pick(media, 'media_type', 'type') === 'video',
         })
       );
       dispatch(setCreationStep('details'));
@@ -194,7 +233,7 @@ export function useCreationController() {
     [dispatch]
   );
 
-  const publishPost = useCallback(async (): Promise<boolean> => {
+  const publishPost = useCallback(async (prepare?: PrepareMedia): Promise<boolean> => {
     const captionCheck = validateWithSchema(postCreationSchema, {
       caption: state.caption,
       location: state.location,
@@ -203,7 +242,9 @@ export function useCreationController() {
       toast.error(captionCheck.error);
       return false;
     }
-    const hasMedia = apiMediaIds.length > 0;
+    const mediaIds = await resolveMediaIds(prepare);
+    if (!mediaIds) return false;
+    const hasMedia = mediaIds.length > 0;
     const isTextDraft = state.postKind === 'post' && state.selectedMedia.id === 'upload-draft';
     if (!hasMedia && (isTextKind(state.postKind) || isTextDraft)) {
       if (!captionCheck.data.caption) {
@@ -281,7 +322,7 @@ export function useCreationController() {
         postKind: state.postKind,
         caption: captionText,
         location: state.location,
-        mediaIds: apiMediaIds,
+        mediaIds,
       }).unwrap();
       if (!ENV.useMockApi) {
         if (state.postKind === 'short') dispatch(removeShortById(tempId));
@@ -302,7 +343,6 @@ export function useCreationController() {
       return false;
     }
   }, [
-    apiMediaIds,
     authUser?.avatar,
     authUser?.id,
     authUser?.location,
@@ -314,6 +354,7 @@ export function useCreationController() {
     dispatch,
     draftId,
     publishMutation,
+    resolveMediaIds,
     state.caption,
     state.location,
     state.overlayText,
@@ -336,8 +377,10 @@ export function useCreationController() {
     tracks,
     audioSearch,
     setAudioSearch,
+    audioMessage,
     saveDraft,
     isSavingDraft: isCreatingDraft || isUpdatingDraft,
+    isPreparing,
     schedulePost,
     isScheduling,
     openDraft,
@@ -361,7 +404,7 @@ export function useCreationController() {
     textAlign: state.textAlign,
     setTextAlign: (a: 'left' | 'center' | 'right' | 'justify') => dispatch(setTextAlign(a)),
     selectedAudio: state.selectedAudio,
-    setSelectedAudio: (a: AudioTrack) => dispatch(setSelectedAudio(a)),
+    setSelectedAudio: (a: AudioTrack | null) => dispatch(setSelectedAudio(a)),
     caption: state.caption,
     captionError,
     setCaption: (c: string) => {

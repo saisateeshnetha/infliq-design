@@ -374,6 +374,7 @@ export interface StudioMediaItem {
   id: string;
   label: string;
   src: string;
+  isVideo?: boolean;
 }
 
 export interface AudioTrack {

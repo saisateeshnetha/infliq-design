@@ -31,7 +31,8 @@ export interface CreationSliceState {
   overlayText: string;
   textColor: string;
   textAlign: 'left' | 'center' | 'right' | 'justify';
-  selectedAudio: AudioTrack;
+  /** Null until the user picks a track. */
+  selectedAudio: AudioTrack | null;
   caption: string;
   location: string;
   publishedBanner: boolean;
@@ -56,7 +57,7 @@ const initialState: CreationSliceState = {
   overlayText: '',
   textColor: '#ffffff',
   textAlign: 'center',
-  selectedAudio: AUDIO_TRACKS[0],
+  selectedAudio: null,
   caption: '',
   location: '',
   publishedBanner: false,
@@ -97,7 +98,7 @@ const creationSlice = createSlice({
     setTextAlign(state, action: PayloadAction<'left' | 'center' | 'right' | 'justify'>) {
       state.textAlign = action.payload;
     },
-    setSelectedAudio(state, action: PayloadAction<AudioTrack>) {
+    setSelectedAudio(state, action: PayloadAction<AudioTrack | null>) {
       state.selectedAudio = action.payload;
     },
     setCreationCaption(state, action: PayloadAction<string>) {
