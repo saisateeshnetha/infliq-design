@@ -4,8 +4,20 @@
  */
 import { z } from 'zod';
 
+/** Only rejects text that cannot be any of the three; the server decides the rest. */
+export function isLoginIdentifier(value: string): boolean {
+  const text = value.trim();
+  if (/^\+?[\d\s()-]+$/.test(text)) return text.replace(/\D/g, '').length >= 3;
+  if (text.lastIndexOf('@') > 0) return z.string().email().safeParse(text).success;
+  return /^@?[^\s@]{2,}$/.test(text);
+}
+
 export const loginSchema = z.object({
-  identifier: z.string().trim().min(2, 'Please enter your email, username, or mobile.'),
+  identifier: z
+    .string()
+    .trim()
+    .min(1, 'Please enter your username, email, or mobile')
+    .refine(isLoginIdentifier, 'Enter a valid username, email or mobile'),
   password: z.string().trim().min(1, 'Please enter your password.'),
 });
 

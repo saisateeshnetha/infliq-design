@@ -5,10 +5,16 @@
 import { ToggleRow, NavRow } from '@/pages/settings/components/SettingsRows';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
+const TEXT_SIZES: Record<string, string> = {
+  small: 'Small',
+  medium: 'Standard',
+  large: 'Large',
+  xlarge: 'Extra large',
+};
+
 export function AccessibilitySection({ panel }: { panel: SettingsPanelState }) {
   const {
-    textSize,
-    setTextSize,
+    ctrl,
     showSaved,
     toggles,
     toggleSetting,
@@ -46,16 +52,11 @@ export function AccessibilitySection({ panel }: { panel: SettingsPanelState }) {
       />
       <NavRow
         title="Text size"
-        subtitle={`${textSize} · Click to cycle text size`}
-        onClick={() => {
-          const order: Array<'Small' | 'Standard' | 'Large'> = ['Small', 'Standard', 'Large'];
-          const next = order[(order.indexOf(textSize) + 1) % order.length];
-          setTextSize(next);
-          if (typeof document !== 'undefined') {
-            document.documentElement.style.fontSize =
-              next === 'Small' ? '14px' : next === 'Large' ? '18px' : '16px';
-          }
-          showSaved(`Text size set to ${next}`);
+        subtitle={`${TEXT_SIZES[ctrl.textSize] ?? ctrl.textSize} · Click to cycle text size`}
+        onClick={async () => {
+          const order = Object.keys(TEXT_SIZES);
+          const next = order[(order.indexOf(ctrl.textSize) + 1) % order.length];
+          if (await ctrl.saveTextSize(next)) showSaved(`Text size set to ${TEXT_SIZES[next]}`);
         }}
       />
 

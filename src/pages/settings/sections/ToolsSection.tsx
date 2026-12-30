@@ -4,6 +4,8 @@
  */
 import { ToolsExtrasPanel } from '@/pages/settings/components/ToolsExtrasPanel';
 import { NavRow } from '@/pages/settings/components/SettingsRows';
+import { useGetDataExportsQuery } from '@/services/api';
+import { asList, formatDate, pick } from '@/utils/apiShapes';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
 export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
@@ -16,6 +18,12 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
     showSaved,
     ctrl,
   } = panel;
+  const { data: exportsData } = useGetDataExportsQuery();
+  const lastExport = asList(exportsData?.exports)[0];
+  const exportStatus = pick(lastExport, 'status').replace(/_/g, ' ');
+  const exportDate = formatDate(pick(lastExport, 'createdAt', 'created_at', 'requestedAt', 'requested_at'));
+  const exportUrl = pick(lastExport, 'download_url', 'downloadUrl');
+  const exportReady = exportStatus === 'ready' && exportUrl.startsWith('https://');
 
   return (
     <div className="space-y-5">
@@ -59,7 +67,11 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
         )}
         <NavRow
           title="Download your information"
-          subtitle="Request a copy of the information linked to your account"
+          subtitle={
+            exportStatus
+              ? `Last request: ${exportStatus}${exportDate ? ` · ${exportDate}` : ''}`
+              : 'Request a copy of the information linked to your account'
+          }
           onClick={async () => {
             try {
               await ctrl.requestDataExport().unwrap();
@@ -69,6 +81,16 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
             }
           }}
         />
+        {exportReady && (
+          <a
+            href={exportUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-block rounded-full bg-[#5f03ff] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4900cc]"
+          >
+            Download file
+          </a>
+        )}
         <NavRow
           title="Account type and creator tools"
           subtitle={`Current: ${accountTypeChoice} account`}

@@ -12,6 +12,7 @@ import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState'
 
 export function FollowingListSection({ panel }: { panel: SettingsPanelState }) {
   const {
+    ctrl,
     followSearch,
     setFollowSearch,
     followTab,
@@ -23,6 +24,7 @@ export function FollowingListSection({ panel }: { panel: SettingsPanelState }) {
     toggleFollowAccount,
     onOpenProfile,
   } = panel;
+  const isRequests = followTab === 'Requests';
 
   return (
     <div className="space-y-5">
@@ -143,14 +145,16 @@ export function FollowingListSection({ panel }: { panel: SettingsPanelState }) {
               </button>
               <button
                 type="button"
-                onClick={() => toggleFollowAccount(acc.id)}
+                onClick={() =>
+                  isRequests ? void ctrl.cancelFollowRequest(acc.id) : toggleFollowAccount(acc.id)
+                }
                 className={`h-[40px] rounded-full px-6 sm:px-8 text-[13px] font-semibold cursor-pointer ${
-                  acc.following
+                  acc.following || isRequests
                     ? 'border border-[#d0d5dd] text-black dark:border-white/20 dark:text-white'
                     : 'bg-[#5f03ff] text-white'
                 }`}
               >
-                {acc.following ? 'Following' : 'Follow'}
+                {isRequests ? 'Cancel request' : acc.following ? 'Following' : 'Follow'}
               </button>
             </div>
           </div>

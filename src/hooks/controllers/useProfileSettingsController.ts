@@ -7,6 +7,8 @@ import toast from 'react-hot-toast';
 import { i18n } from '@/lib/i18n';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import {
+  useCancelAccountDeletionMutation,
+  useCancelFollowRequestMutation,
   useChangePasswordMutation,
   useDeactivateAccountMutation,
   useDeleteProfileAccountMutation,
@@ -38,6 +40,7 @@ import {
   useUpdateSecuritySettingsMutation,
   useUpdateSocialPrivacyMutation,
 } from '@/services/api';
+import { runAction } from '@/utils/apiShapes';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   hydrateProfileFromApi,
@@ -52,6 +55,9 @@ import {
   toggleSetting,
 } from '@/store/slices/profileSlice';
 import type { AuthUser, PersonalFormState } from '@/types';
+
+/** Page font size for each saved text size; medium is the browser default. */
+const TEXT_SIZE_PX: Record<string, string> = { small: '14px', large: '18px', xlarge: '20px' };
 
 export function useProfileSettingsController() {
   const dispatch = useAppDispatch();
@@ -100,11 +106,13 @@ export function useProfileSettingsController() {
   const [revokeSession] = useRevokeSessionMutation();
   const [revokeAllOtherSessions] = useRevokeAllOtherSessionsMutation();
   const [updatePrivacy] = useUpdateSocialPrivacyMutation();
+  const [cancelFollowRequest] = useCancelFollowRequestMutation();
   const [submitVerification] = useSubmitVerificationRequestMutation();
   const [updateAccountType] = useUpdateAccountTypeMutation();
   const [requestDataExport] = useRequestDataExportMutation();
   const [deactivateAccount] = useDeactivateAccountMutation();
   const [deleteAccount] = useDeleteProfileAccountMutation();
+  const [cancelAccountDeletion] = useCancelAccountDeletionMutation();
   const [submitContentReport] = useSubmitContentReportMutation();
   const [syncFollowProfile] = useSyncFollowProfileMutation();
 
@@ -384,9 +392,9 @@ export function useProfileSettingsController() {
   const outgoingRequestsList = useMemo(() => {
     const raw = (outgoingReqData?.requests ?? []) as Array<Record<string, unknown>>;
     return raw.map((r) => {
-      const target = (r.targetUser as Record<string, unknown> | undefined) ?? r;
+      const target = ((r.recipient ?? r.targetUser ?? r.toUser ?? r.user) as Record<string, unknown> | undefined) ?? r;
       return {
-        id: String(target.id || r.id || ''),
+        id: String(r.recipient_id || r.targetUserId || r.target_user_id || target.id || ''),
         name: String(target.name || target.username || 'User'),
         handle: `@${String(target.username || 'user')}`,
         bio: String(target.bio || 'Pending follow request'),
@@ -426,6 +434,13 @@ export function useProfileSettingsController() {
     [dispatch, mergedFollowingList, syncFollowProfile]
   );
 
+  const whoCanTag = String(privData?.privacy?.whoCanTag || 'everyone').replace('following', 'followers');
+  const savedTextSize = (prefData?.preferences as { accessibility?: { textSize?: string } } | undefined)
+    ?.accessibility?.textSize;
+  useEffect(() => {
+    if (savedTextSize) document.documentElement.style.fontSize = TEXT_SIZE_PX[savedTextSize] ?? '';
+  }, [savedTextSize]);
+
   return {
     userProfile: {
       ...state.userProfile,
@@ -446,6 +461,14 @@ export function useProfileSettingsController() {
     archivedPosts,
     followersList: mergedFollowersList,
     outgoingRequestsList,
+    cancelFollowRequest: (userId: string) =>
+      runAction(cancelFollowRequest(userId), 'Follow request cancelled', 'Could not cancel the request'),
+    whoCanTag,
+    saveWhoCanTag: (value: string) =>
+      runAction(updatePrivacy({ whoCanTag: value }), '', 'Could not save who can tag you'),
+    textSize: savedTextSize ?? 'medium',
+    saveTextSize: (value: string) =>
+      runAction(updateAccessibility({ textSize: value }), '', 'Could not save the text size'),
     blockedUsersList,
     submitContentReport: (reason: string, targetType = 'bug') =>
       submitContentReport({ targetType, reason }),
@@ -481,6 +504,10 @@ export function useProfileSettingsController() {
     requestDataExport: () => requestDataExport(),
     deactivateAccount: (reason?: string) => deactivateAccount({ reason }),
     deleteAccount: (reason?: string) => deleteAccount({ reason }),
+    deletionScheduledAt: (meData && 'user' in meData ? meData.user : (meData as AuthUser | undefined))
+      ?.deletionScheduledAt,
+    cancelAccountDeletion: () =>
+      runAction(cancelAccountDeletion(), 'Account deletion cancelled', 'Could not cancel the deletion'),
     updateAvatar: async (avatarUrl: string) => {
       dispatch(hydrateProfileFromApi({ avatar: avatarUrl }));
       await updateProfileMe({ avatar: avatarUrl }).unwrap();

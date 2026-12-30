@@ -69,6 +69,13 @@ const socialApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Notifications', 'Profile'],
     }),
+    cancelFollowRequest: builder.mutation<unknown, string>({
+      query: (targetUserId) => ({
+        url: API_ENDPOINTS.SOCIAL.REQUEST_SEND(targetUserId),
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Notifications', 'Profile'],
+    }),
     getBlockedUsers: builder.query<{ success?: boolean; blocked?: unknown[] }, void>({
       query: () => API_ENDPOINTS.SOCIAL.BLOCKED,
       providesTags: ['Profile'],
@@ -148,6 +155,7 @@ export const {
   useGetFollowingListQuery,
   useGetOutgoingRequestsQuery,
   useSendFollowRequestMutation,
+  useCancelFollowRequestMutation,
   useGetBlockedUsersQuery,
   useGetMutedUsersQuery,
   useBlockUserMutation,

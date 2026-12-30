@@ -74,3 +74,10 @@ describe('validationSchemas', () => {
     expect(validateWithSchema(chatMessageSchema, { text: 'Hello!' }).success).toBe(true);
   });
 });
+
+it.each([
+  ['abc@', false], ['abc@mail', false], ['two words', false], ['', false],
+  ['vamsireddy', true], ['@vamsireddy', true], ['a.b_c', true], ['a@mail.com', true], ['+91 98765 43210', true],
+])('login identifier %s is valid: %s', (value, valid) => {
+  expect(loginSchema.shape.identifier.safeParse(value).success).toBe(valid);
+});

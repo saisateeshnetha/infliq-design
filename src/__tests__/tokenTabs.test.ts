@@ -8,6 +8,8 @@ vi.mock('@/config/env', async (original) => {
 
 import { isRefreshRejected, refreshAccessToken } from '@/lib/httpClient';
 import { createSignedToken, loadPersistedSession, savePersistedSession } from '@/lib/tokenManager';
+import { store } from '@/store';
+import { setCredentials, updateAuthUser } from '@/store/slices/authSlice';
 import type { AuthUser } from '@/types';
 
 const user = { id: 'u1', email: 'test@example.test', username: 'tester' } as AuthUser;
@@ -42,4 +44,12 @@ it('treats only a refusal, not a network failure, as the end of the session', as
   post.mockRejectedValue(new AxiosError('no', '401', undefined, undefined, { status: 401 } as AxiosResponse));
   expect(await refreshAccessToken(oldAccess)).toBeNull();
   expect(isRefreshRejected()).toBe(true);
+});
+
+it('keeps renewed tokens when the store saves the profile afterwards', async () => {
+  store.dispatch(setCredentials({ accessToken: oldAccess, refreshToken: refresh, user, rememberMe: true }));
+  vi.spyOn(axios, 'post').mockResolvedValue({ data: { accessToken: newAccess, refreshToken: nextRefresh } });
+  await refreshAccessToken(oldAccess);
+  store.dispatch(updateAuthUser({ name: 'Tester' }));
+  expect(loadPersistedSession().refreshToken).toBe(nextRefresh);
 });

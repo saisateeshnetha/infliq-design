@@ -105,7 +105,6 @@ export function useSettingsPanelState({ ctrl, isDark, onToggleTheme, onOpenProfi
   const [uploadingProof, setUploadingProof] = useState(false);
   const [followSortMode, setFollowSortMode] = useState<'default' | 'least' | 'most'>('default');
   const [friendsSubModal, setFriendsSubModal] = useState<'tags' | 'close-friends' | 'blocked' | null>(null);
-  const [tagSetting, setTagSetting] = useState<'everyone' | 'following' | 'none'>('following');
   const closeFriendsCount = useCloseFriendsCount();
   const [helpTopicDetail, setHelpTopicDetail] = useState<{ title: string; desc: string } | null>(null);
   const [reportProblemOpen, setReportProblemOpen] = useState(false);
@@ -113,7 +112,6 @@ export function useSettingsPanelState({ ctrl, isDark, onToggleTheme, onOpenProfi
   const [aboutDocModal, setAboutDocModal] = useState<{ title: string; body: string } | null>(null);
   const [toolsSubPanel, setToolsSubPanel] = useState<'activity' | 'saved' | 'account-type' | null>(null);
   const [accountTypeChoice, setAccountTypeChoice] = useState<'personal' | 'creator' | 'business'>('creator');
-  const [textSize, setTextSize] = useState<'Small' | 'Standard' | 'Large'>('Standard');
   const { t } = useAppTranslation();
   const dispatch = useAppDispatch();
   const authSession = useAppSelector((s) => s.auth);
@@ -235,8 +233,6 @@ export function useSettingsPanelState({ ctrl, isDark, onToggleTheme, onOpenProfi
     setFollowSortMode,
     friendsSubModal,
     setFriendsSubModal,
-    tagSetting,
-    setTagSetting,
     closeFriendsCount,
     helpTopicDetail,
     setHelpTopicDetail,
@@ -250,8 +246,6 @@ export function useSettingsPanelState({ ctrl, isDark, onToggleTheme, onOpenProfi
     setToolsSubPanel,
     accountTypeChoice,
     setAccountTypeChoice,
-    textSize,
-    setTextSize,
     dispatch,
     authSession,
     filteredFollowing,

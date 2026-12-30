@@ -27,7 +27,7 @@ const profileApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Profile'],
     }),
-    updateAccessibilityPreferences: builder.mutation<unknown, Record<string, boolean>>({
+    updateAccessibilityPreferences: builder.mutation<unknown, Record<string, boolean | string>>({
       query: (body) => ({
         url: API_ENDPOINTS.USERS.PREFERENCES_ACCESSIBILITY,
         method: 'PATCH',
@@ -55,6 +55,10 @@ const profileApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Profile'],
     }),
+    getDataExports: builder.query<{ success?: boolean; exports?: unknown[] }, void>({
+      query: () => API_ENDPOINTS.USERS.DATA_EXPORT,
+      providesTags: ['Profile'],
+    }),
     requestDataExport: builder.mutation<unknown, void>({
       query: () => ({
         url: API_ENDPOINTS.USERS.DATA_EXPORT,
@@ -76,6 +80,10 @@ const profileApi = baseApi.injectEndpoints({
         method: 'POST',
         body: body || {},
       }),
+      invalidatesTags: ['Profile', 'Auth'],
+    }),
+    cancelAccountDeletion: builder.mutation<unknown, void>({
+      query: () => ({ url: API_ENDPOINTS.USERS.DELETE_REQUEST, method: 'DELETE' }),
       invalidatesTags: ['Profile', 'Auth'],
     }),
     getUserHighlights: builder.query<{ success?: boolean; highlights?: unknown[] }, string>({
@@ -122,9 +130,11 @@ export const {
   useGetVerificationStatusQuery,
   useSubmitVerificationRequestMutation,
   useUpdateAccountTypeMutation,
+  useGetDataExportsQuery,
   useRequestDataExportMutation,
   useDeactivateAccountMutation,
   useDeleteProfileAccountMutation,
+  useCancelAccountDeletionMutation,
   useGetUserHighlightsQuery,
   useGetTimeSpentQuery,
   useLogTimeSpentMutation,

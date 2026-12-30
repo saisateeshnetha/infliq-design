@@ -18,6 +18,11 @@ import { PostCard } from './components/PostCard';
 interface FeedViewProps {
   stories: StoryItem[];
   posts: FeedPost[];
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  searchQuery: string;
+  onClearSearch: () => void;
   onOpenStory: (idx: number) => void;
   onOpenPostModal: (post: FeedPost) => void;
   onToggleLike: (postId: string) => void;
@@ -30,6 +35,11 @@ interface FeedViewProps {
 export function FeedView({
   stories,
   posts,
+  isLoading,
+  isError,
+  onRetry,
+  searchQuery,
+  onClearSearch,
   onOpenStory,
   onOpenPostModal,
   onToggleLike,
@@ -83,6 +93,31 @@ export function FeedView({
     setChannelLikes((prev) => ({ ...prev, [postId]: !liked }));
     void syncChannelLike({ postId, unlike: liked });
   };
+
+  const loading = channel === 'home' ? isLoading : channelFeed.isFetching;
+  const failed = channel === 'home' ? isError : channelFeed.isError;
+  const emptyState = loading
+    ? { title: 'Loading…' }
+    : failed
+      ? {
+          title: 'Could not load this feed',
+          description: 'Check your connection and try again.',
+          actionLabel: 'Try again',
+          onAction: channel === 'home' ? onRetry : () => void channelFeed.refetch(),
+        }
+      : channel === 'home' && searchQuery
+        ? {
+            title: `No posts match “${searchQuery}”`,
+            actionLabel: 'Clear search',
+            onAction: onClearSearch,
+          }
+        : {
+            title: 'No posts yet',
+            description:
+              channel === 'home'
+                ? 'Follow creators or create your first post to see updates in your feed.'
+                : 'New posts in this feed will appear here.',
+          };
 
   return (
     <div className="mx-auto w-full max-w-[776px] px-3 py-4 sm:px-5 xl:max-w-none xl:px-0 xl:pt-[35px]">
@@ -222,16 +257,7 @@ export function FeedView({
       {/* Main Feed Stream */}
       <div className="space-y-6 sm:space-y-[33px]">
         {visiblePosts.length === 0 ? (
-          <EmptyState
-            title={channel !== 'home' && channelFeed.isFetching ? 'Loading…' : 'No posts yet'}
-            description={
-              channel === 'home'
-                ? 'Follow creators or create your first post to see updates in your feed.'
-                : channelFeed.isError
-                  ? 'Could not load this feed right now.'
-                  : 'New posts in this feed will appear here.'
-            }
-          />
+          <EmptyState {...emptyState} />
         ) : (
           visiblePosts.map((post) => (
             <PostCard

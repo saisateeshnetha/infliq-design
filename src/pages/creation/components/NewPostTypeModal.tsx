@@ -2,6 +2,7 @@
  * @module pages/creation/components/NewPostTypeModal.tsx
  * Content creation and live streaming view component (NewPostTypeModal).
  */
+import { ComingSoonBadge } from '@/components/common';
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { FIGMA_ICONS } from '@/constants/media';
@@ -80,6 +81,7 @@ export function NewPostTypeModal({
               <span className="text-[16px] font-medium text-black dark:text-slate-100">
                 {item.label}
               </span>
+              {item.id === 'live' && <ComingSoonBadge className="ml-auto" />}
             </button>
           ))}
         </div>

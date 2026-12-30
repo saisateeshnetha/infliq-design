@@ -28,6 +28,7 @@ import type { useProfileSettingsController } from '@/hooks/controllers/useProfil
 import { BrandMark } from '@/components/common/BrandMark';
 import { ConfirmDialog } from '@/components/common';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
+import { formatDate } from '@/utils/apiShapes';
 import { UnreadDot } from '@/components/notifications/UnreadDot';
 import { SettingsPanels } from './SettingsPanels';
 
@@ -199,13 +200,20 @@ export function SettingsLayoutView({
             )}
             <button
               type="button"
-              onClick={() => setDeleteDialogOpen(true)}
+              onClick={() =>
+                ctrl.deletionScheduledAt ? void ctrl.cancelAccountDeletion() : setDeleteDialogOpen(true)
+              }
               className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold text-[#e11d48] transition hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
             >
               <Trash2 className="h-4 w-4" />
-              <span>Delete Account</span>
+              <span>{ctrl.deletionScheduledAt ? 'Cancel Account Deletion' : 'Delete Account'}</span>
             </button>
           </div>
+          {ctrl.deletionScheduledAt && (
+            <p className="mt-3 px-5 text-[12px] text-[#e11d48]">
+              Your account will be deleted on {formatDate(ctrl.deletionScheduledAt)}.
+            </p>
+          )}
           <p className="mt-6 px-5 text-[11px] text-slate-400">Version V.01</p>
         </aside>
 

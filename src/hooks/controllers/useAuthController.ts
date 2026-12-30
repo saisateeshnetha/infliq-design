@@ -93,13 +93,18 @@ import {
   toggleShowPassword,
   updateAuthUser,
 } from '@/store/slices/authSlice';
-import type { AuthUser } from '@/types';
+import type { AuthUser, LoginResponse } from '@/types';
 
 interface UseAuthControllerOptions {
   onLoginSuccess?: () => void;
   onLogoutSuccess?: () => void;
   /** A verified phone number has no account yet: open the sign-up form. */
   onPhoneNeedsSignUp?: () => void;
+}
+
+function welcomeBack({ user, restoredFromPendingDeletion }: LoginResponse) {
+  toast.success(`Welcome back, ${user.name || user.username}`);
+  if (restoredFromPendingDeletion) toast.success('Your account deletion was cancelled');
 }
 
 export function useAuthController({
@@ -253,9 +258,8 @@ export function useAuthController({
     async (event?: FormEvent) => {
       if (event) event.preventDefault();
       const nextErrors: LoginFieldErrors = {};
-      if (identifier.trim().length < 2) {
-        nextErrors.identifier = 'Please enter your username, email, or mobile';
-      }
+      const identifierCheck = validateWithSchema(loginSchema.shape.identifier, identifier);
+      if (!identifierCheck.success) nextErrors.identifier = identifierCheck.error;
       if (password.trim().length < 1) {
         nextErrors.password = 'Please enter your password';
       }
@@ -291,7 +295,7 @@ export function useAuthController({
         }
         dispatch(setCredentials({ ...res, rememberMe }));
         void registerFcmDeviceWithBackend();
-        toast.success(`Welcome back, ${res.user.name || res.user.username}`);
+        welcomeBack(res);
         onLoginSuccess?.();
       } catch (error) {
         const apiErr = extractApiError(error, 'Sign in failed.');
@@ -328,7 +332,7 @@ export function useAuthController({
         setTwoFactorCode('');
         dispatch(setCredentials({ ...res, rememberMe }));
         void registerFcmDeviceWithBackend();
-        toast.success(`Welcome back, ${res.user.name || res.user.username}`);
+        welcomeBack(res);
         onLoginSuccess?.();
       } catch (error) {
         const apiErr = extractApiError(error, 'Invalid 2FA code.');
@@ -358,7 +362,7 @@ export function useAuthController({
         setLoginAccounts([]);
         dispatch(setCredentials({ ...res, rememberMe }));
         void registerFcmDeviceWithBackend();
-        toast.success(`Welcome back, ${res.user.name || res.user.username}`);
+        welcomeBack(res);
         onLoginSuccess?.();
       } catch (error) {
         const apiErr = extractApiError(error, 'Could not select account.');

@@ -7,12 +7,17 @@ import { CloseFriendsPanel, LimitedAccountsPanel } from '@/pages/settings/compon
 import { ToggleRow, NavRow } from '@/pages/settings/components/SettingsRows';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
+const TAG_LABELS: Record<string, string> = {
+  everyone: 'Everyone',
+  followers: 'Followers',
+  none: 'No one',
+};
+
 export function FriendsSocialSection({ panel }: { panel: SettingsPanelState }) {
   const {
+    ctrl,
     friendsSubModal,
     setFriendsSubModal,
-    tagSetting,
-    setTagSetting,
     closeFriendsCount,
     showSaved,
     toggles,
@@ -59,27 +64,26 @@ export function FriendsSocialSection({ panel }: { panel: SettingsPanelState }) {
       <div>
         <NavRow
           title="Tags and mentions"
-          subtitle={`Currently: ${tagSetting === 'everyone' ? 'Everyone' : tagSetting === 'following' ? 'People you follow' : 'No one'}`}
+          subtitle={`Currently: ${TAG_LABELS[ctrl.whoCanTag] ?? ctrl.whoCanTag}`}
           expanded={friendsSubModal === 'tags'}
           onClick={() => setFriendsSubModal((m) => (m === 'tags' ? null : 'tags'))}
         />
         {friendsSubModal === 'tags' && (
           <div className="my-2 flex flex-wrap gap-2 rounded-[12px] bg-[#f7f7fa] p-3.5 dark:bg-[#111827]">
-            {(['everyone', 'following', 'none'] as const).map((opt) => (
+            {(['everyone', 'followers', 'none'] as const).map((opt) => (
               <button
                 key={opt}
                 type="button"
-                onClick={() => {
-                  setTagSetting(opt);
-                  showSaved(`Tags & mentions set to ${opt}`);
+                onClick={async () => {
+                  if (await ctrl.saveWhoCanTag(opt)) showSaved(`Tags & mentions set to ${TAG_LABELS[opt]}`);
                 }}
                 className={`rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer ${
-                  tagSetting === opt
+                  ctrl.whoCanTag === opt
                     ? 'bg-[#5f03ff] text-white'
                     : 'bg-white text-black border border-black/10 dark:bg-[#141226] dark:text-white dark:border-white/15'
                 }`}
               >
-                {opt === 'everyone' ? 'Everyone' : opt === 'following' ? 'People you follow' : 'No one'}
+                {TAG_LABELS[opt]}
               </button>
             ))}
           </div>

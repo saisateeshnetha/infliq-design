@@ -157,6 +157,11 @@ export function AppRoutes({ app }: { app: AppController }) {
                 <FeedView
                   stories={feed.stories}
                   posts={filteredPosts}
+                  isLoading={feed.isFeedLoading}
+                  isError={feed.isFeedError}
+                  onRetry={() => void feed.refetchFeed()}
+                  searchQuery={debouncedQuery}
+                  onClearSearch={() => nav.setSearchQuery('')}
                   onOpenStory={(idx) => feed.setActiveStoryIndex(idx)}
                   onOpenPostModal={(post) => feed.setActivePostModal(post)}
                   onToggleLike={feed.toggleLikePost}

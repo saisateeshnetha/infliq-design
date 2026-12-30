@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { X, MapPin, ArrowLeft, Share2, MessageCircle, Search, MoreVertical, ShieldBan, VolumeX, Flag, Link2, Sparkles, Star, UserX } from 'lucide-react';
 import tabPosts from '@/assets/figma/icons/profile-posts.svg';
 import tabShorts from '@/assets/figma/icons/profile-shorts.svg';
-import { asList, pick, runAction, toEngagementControls, toPerson, formatTimeAgo } from '@/utils/apiShapes';
+import { asList, pick, runAction, toEngagementControls, toPerson, formatTimeAgo, type ApiRecord } from '@/utils/apiShapes';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import {
   useBlockUserMutation,
@@ -20,6 +20,8 @@ import {
   useGetSocialStatsQuery,
   useGetUserHighlightsQuery,
   useMuteUserMutation,
+  useCancelFollowRequestMutation,
+  useGetOutgoingRequestsQuery,
   useSendFollowRequestMutation,
   useSubmitContentReportMutation,
   useSyncFollowProfileMutation,
@@ -111,7 +113,10 @@ export function PublicProfileModal({
   const [sendFollowRequest, { isLoading: requesting }] = useSendFollowRequestMutation();
   const [toggleCloseFriend] = useToggleCloseFriendMutation();
   const [toggleRestrict] = useToggleRestrictUserMutation();
-  const [requestedIds, setRequestedIds] = useState<string[]>([]);
+  const [cancelFollowRequest, { isLoading: cancelling }] = useCancelFollowRequestMutation();
+  /** Changes made here, until the list of sent requests is read again. */
+  const [requestOverride, setRequestOverride] = useState<Record<string, boolean>>({});
+  const { data: outgoingData } = useGetOutgoingRequestsQuery();
   const { data: closeFriendsData } = useGetCloseFriendsQuery(undefined, { skip: !menuOpen });
   const { data: restrictedData } = useGetRestrictedUsersQuery(undefined, { skip: !menuOpen });
 
@@ -158,18 +163,32 @@ export function PublicProfileModal({
       : myFollowingIds.has(userId) || Boolean((user as Record<string, unknown> | undefined)?.isFollowing);
 
   const isPrivate = Boolean((user as Record<string, unknown> | undefined)?.isPrivate);
-  const requested = requestedIds.includes(userId);
+  const requested =
+    requestOverride[userId] ??
+    asList(outgoingData?.requests).some((r) =>
+      [r.recipient_id, r.targetUserId, r.target_user_id, toPerson((r.recipient ?? r.targetUser ?? r.toUser ?? r) as ApiRecord).id].includes(userId)
+    );
   const isCloseFriend = asList(closeFriendsData?.closeFriends).some((r) => toPerson(r).id === userId);
   const isRestricted = asList(restrictedData?.restricted).some((r) => toPerson(r).id === userId);
 
   const handleToggleFollow = () => {
+    if (requested && !isFollowing) {
+      void runAction(
+        cancelFollowRequest(userId),
+        'Follow request cancelled',
+        'Could not cancel the request'
+      ).then((ok) => {
+        if (ok) setRequestOverride((prev) => ({ ...prev, [userId]: false }));
+      });
+      return;
+    }
     if (isPrivate && !isFollowing) {
       void runAction(
         sendFollowRequest(userId),
         `Follow request sent to ${displayName}`,
         'Could not send follow request'
       ).then((ok) => {
-        if (ok) setRequestedIds((prev) => [...prev, userId]);
+        if (ok) setRequestOverride((prev) => ({ ...prev, [userId]: true }));
       });
       return;
     }
@@ -234,7 +253,7 @@ export function PublicProfileModal({
       caption: String(raw.caption || ''),
       hashtags: [],
       likes: Number(raw.likesCount ?? 0),
-      liked: Boolean(raw.viewerHasLiked ?? false),
+      liked: Boolean(raw.viewerHasLiked ?? raw.isLiked ?? false),
       commentsCount: Number(raw.commentsCount ?? 0),
       reposts: Number(raw.repostsCount ?? 0),
       shares: Number(raw.sharesCount ?? 0),
@@ -516,7 +535,8 @@ export function PublicProfileModal({
                 <button
                   type="button"
                   onClick={handleToggleFollow}
-                  disabled={requesting || (requested && !isFollowing)}
+                  disabled={requesting || cancelling}
+                  title={requested && !isFollowing ? 'Cancel request' : undefined}
                   className={`${PROFILE_ACTION} ${
                     isFollowing
                       ? 'bg-[#efefef] text-black hover:bg-[#e4e4e4] dark:bg-[#1e293b] dark:text-white dark:hover:bg-[#334155]'

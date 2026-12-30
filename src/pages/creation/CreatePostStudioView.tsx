@@ -36,7 +36,7 @@ import { FIGMA_ICONS, MEDIA } from '@/constants/media';
 import { uploadFileToS3 } from '@/services/s3UploadService';
 import { useAppSelector } from '@/store/hooks';
 import { useAuxSessionStore } from '@/store/auxSessionStore';
-import type { useCreationController } from '@/hooks/controllers/useCreationController';
+import { isTextKind, type useCreationController } from '@/hooks/controllers/useCreationController';
 import { BrandMark } from '@/components/common/BrandMark';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
@@ -226,11 +226,15 @@ export function CreatePostStudioView({
                   {isUploading ? `Uploading (${uploadProgress}%)...` : 'Select from computer'}
                 </span>
               </button>
-              {(creation.postKind === 'hashtag' || creation.postKind === 'verified-voice') && (
+              {isTextKind(creation.postKind) && (
                 <button
                   type="button"
                   disabled={isUploading}
-                  onClick={() => creation.setStep('details')}
+                  onClick={() => {
+                    // Drops a photo left over from an earlier post.
+                    creation.setSelectedMedia(creation.gallery[3]);
+                    creation.setStep('details');
+                  }}
                   className="inline-flex h-[46px] items-center rounded-[12px] border border-[#d0d5dd] px-5 text-[13.5px] font-semibold text-black transition hover:border-[#5f03ff] dark:border-white/20 dark:text-white cursor-pointer"
                 >
                   {creation.postKind === 'hashtag' ? 'Write Ghost note' : 'Write Verified voice'}
@@ -947,6 +951,11 @@ export function CreatePostStudioView({
                   <span className="text-[12px]">{creation.caption.length}/3000</span>
                 </div>
               </div>
+              {creation.captionError && (
+                <p role="alert" className="mt-1.5 text-[12px] text-[#e11d48]">
+                  {creation.captionError}
+                </p>
+              )}
             </label>
 
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1024,34 +1033,36 @@ export function CreatePostStudioView({
                 </label>
               </div>
 
-              <div>
-                <span className="text-[14px] font-medium text-black dark:text-white">
-                  Format &amp; Filter Engine
-                </span>
-                <div className="mt-1.5 flex gap-2">
-                  <select
-                    value={postFormat}
-                    onChange={(e) => setPostFormat(e.target.value as 'post' | 'video' | 'short')}
-                    className="h-[46px] flex-1 rounded-[12px] border border-[#d0d5dd] bg-transparent px-3 text-[13px] outline-none dark:border-white/15 dark:bg-[#111827]"
-                  >
-                    <option value="post">Feed Post (Image)</option>
-                    <option value="video">Vision Video</option>
-                    <option value="short">Reel / Short</option>
-                  </select>
-                  <select
-                    value={activeFilterEngine}
-                    onChange={(e) =>
-                      setActiveFilterEngine(e.target.value as 'css' | 'fabric' | 'konva' | 'pixi')
-                    }
-                    className="h-[46px] flex-1 rounded-[12px] border border-[#d0d5dd] bg-transparent px-3 text-[13px] outline-none dark:border-white/15 dark:bg-[#111827]"
-                  >
-                    <option value="css">CSS Filter</option>
-                    <option value="fabric">Fabric.js</option>
-                    <option value="konva">Konva</option>
-                    <option value="pixi">PixiJS</option>
-                  </select>
+              {!isTextKind(creation.postKind) && (
+                <div>
+                  <span className="text-[14px] font-medium text-black dark:text-white">
+                    Format &amp; Filter Engine
+                  </span>
+                  <div className="mt-1.5 flex gap-2">
+                    <select
+                      value={postFormat}
+                      onChange={(e) => setPostFormat(e.target.value as 'post' | 'video' | 'short')}
+                      className="h-[46px] flex-1 rounded-[12px] border border-[#d0d5dd] bg-transparent px-3 text-[13px] outline-none dark:border-white/15 dark:bg-[#111827]"
+                    >
+                      <option value="post">Feed Post (Image)</option>
+                      <option value="video">Vision Video</option>
+                      <option value="short">Reel / Short</option>
+                    </select>
+                    <select
+                      value={activeFilterEngine}
+                      onChange={(e) =>
+                        setActiveFilterEngine(e.target.value as 'css' | 'fabric' | 'konva' | 'pixi')
+                      }
+                      className="h-[46px] flex-1 rounded-[12px] border border-[#d0d5dd] bg-transparent px-3 text-[13px] outline-none dark:border-white/15 dark:bg-[#111827]"
+                    >
+                      <option value="css">CSS Filter</option>
+                      <option value="fabric">Fabric.js</option>
+                      <option value="konva">Konva</option>
+                      <option value="pixi">PixiJS</option>
+                    </select>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             <div className="my-6 border-t border-dashed border-[#d9d9d9] dark:border-white/15" />
@@ -1061,7 +1072,7 @@ export function CreatePostStudioView({
                 type="button"
                 disabled={creation.isPublishing}
                 onClick={async () => {
-                  await creation.publishPost();
+                  if (!(await creation.publishPost())) return;
                   creation.setStep('dropzone');
                   onClose();
                 }}

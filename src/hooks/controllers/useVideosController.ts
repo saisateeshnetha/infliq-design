@@ -2,7 +2,7 @@
  * @module hooks/controllers/useVideosController.ts
  * Controller hook managing Videos (Shorts & Vision) state, live API queries, and engagement actions.
  */
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import {
   useGetVideosShortsQuery,
@@ -23,11 +23,10 @@ import {
   setWatchingVideo,
   toggleAutoplay,
   toggleFollowCreator,
-  toggleLikeShort,
   toggleSaveVideo,
   toggleSubscribe,
 } from '@/store/slices/videosSlice';
-import { toEngagementControls, formatTimeAgo } from '@/utils/apiShapes';
+import { formatTimeAgo, runAction, toEngagementControls } from '@/utils/apiShapes';
 import type { VisionVideo } from '@/types';
 
 export function useVideosController() {
@@ -65,6 +64,8 @@ export function useVideosController() {
   });
 
   const [syncShortLike] = useSyncShortLikeMutation();
+  /** What the viewer last chose, until the server's list says the same. */
+  const [likeChoices, setLikeChoices] = useState<Record<string, boolean>>({});
   const [syncSaveVideo] = useSyncToggleSaveVideoMutation();
   const [syncFollowProfile] = useSyncFollowProfileMutation();
   const [incrementPostView] = useIncrementPostViewMutation();
@@ -109,7 +110,7 @@ export function useVideosController() {
             caption: String(s.caption || ''),
             hashtag: String(s.caption || '').match(/#[a-zA-Z0-9_]+/g)?.join(' ') || '#INFLIQ',
             likes: Number(s.likesCount ?? 0),
-            liked: Boolean(s.viewerHasLiked ?? false),
+            liked: Boolean(s.viewerHasLiked ?? s.isLiked ?? false),
             comments: Number(s.commentsCount ?? 0),
             reposts: Number(s.repostsCount ?? 0),
             shares: Number(s.sharesCount ?? 0),
@@ -118,8 +119,11 @@ export function useVideosController() {
         })
       : [];
     const seen = new Set(apiShorts.map((x) => x.id));
-    return [...apiShorts, ...shorts.filter((x) => !seen.has(x.id))];
-  }, [shorts, shortsData]);
+    return [...apiShorts, ...shorts.filter((x) => !seen.has(x.id))].map((short) => {
+      const liked = likeChoices[short.id] ?? short.liked;
+      return { ...short, liked, likes: short.likes + Number(liked) - Number(short.liked) };
+    });
+  }, [likeChoices, shorts, shortsData]);
 
   const currentShort = mergedShorts[currentShortIndex] || mergedShorts[0];
 
@@ -217,11 +221,17 @@ export function useVideosController() {
 
   const handleLikeShort = useCallback(
     (id: string) => {
-      const target = mergedShorts.find((s) => s.id === id);
-      dispatch(toggleLikeShort(id));
-      void syncShortLike({ shortId: id, unlike: Boolean(target?.liked) });
+      const wasLiked = Boolean(mergedShorts.find((s) => s.id === id)?.liked);
+      setLikeChoices((prev) => ({ ...prev, [id]: !wasLiked }));
+      void runAction(
+        syncShortLike({ shortId: id, unlike: wasLiked }),
+        '',
+        'Could not update your like'
+      ).then((ok) => {
+        if (!ok) setLikeChoices((prev) => ({ ...prev, [id]: wasLiked }));
+      });
     },
-    [dispatch, mergedShorts, syncShortLike]
+    [mergedShorts, syncShortLike]
   );
 
   const handleToggleSaveVideo = useCallback(

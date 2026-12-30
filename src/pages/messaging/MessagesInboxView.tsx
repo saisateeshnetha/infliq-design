@@ -18,7 +18,7 @@ import {
 } from '@/services/realtimeChatService';
 import { uploadFileToS3 } from '@/services/s3UploadService';
 import { useAppSelector } from '@/store/hooks';
-import { EmptyState, StatusBadge } from '@/components/common';
+import { ComingSoonBadge, EmptyState } from '@/components/common';
 import { VideoCallView } from '@/pages/messaging/components/VideoCallView';
 
 interface SuggestedContact {
@@ -139,6 +139,7 @@ export function MessagesInboxView({
               <ArrowLeft className="h-4 w-4" />
             </button>
             <h1 className="text-lg font-bold text-black dark:text-white">Messages</h1>
+            {!isRealtimeEnabled() && <ComingSoonBadge />}
           </div>
           <button
             type="button"
@@ -179,7 +180,7 @@ export function MessagesInboxView({
               className="flex shrink-0 flex-col items-center gap-1 cursor-pointer"
             >
               <div className="relative">
-                <img src={c.avatar} alt={c.name} className="h-12 w-12 rounded-full object-cover" />
+                <img src={c.avatar || defaultAvatar} alt={c.name} className="h-12 w-12 rounded-full object-cover" />
                 <span className="absolute right-0 bottom-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-[#0b0f1a]" />
               </div>
               <span className="text-[11px] font-medium text-black dark:text-slate-200">
@@ -273,8 +274,12 @@ export function MessagesInboxView({
         {!messaging.activeChat ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
             <EmptyState
-              title="No messages yet"
-              description="Direct messages and group chats will appear here once you start a conversation."
+              title={isRealtimeEnabled() ? 'No messages yet' : 'Messages are coming soon'}
+              description={
+                isRealtimeEnabled()
+                  ? 'Direct messages and group chats will appear here once you start a conversation.'
+                  : 'Chat, audio and video calls arrive in Phase 2.'
+              }
             />
             {suggestedContacts.length > 0 && (
               <div className="flex flex-wrap justify-center gap-2 max-w-[440px]">
@@ -339,9 +344,7 @@ export function MessagesInboxView({
 
               <div className="flex items-center gap-2">
                 {!isRealtimeEnabled() && (
-                  <StatusBadge tone="brand" dot className="hidden sm:inline-flex">
-                    Coming Soon · Phase 2
-                  </StatusBadge>
+                  <ComingSoonBadge className="max-sm:hidden" />
                 )}
                 <button
                   type="button"
@@ -350,7 +353,8 @@ export function MessagesInboxView({
                     messaging.setInVideoCall(true);
                     notifyComingSoon('Live audio calling');
                   }}
-                  aria-label="Audio call"
+                  aria-label="Audio call, coming soon"
+                  title="Coming soon"
                   className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#1e293b] dark:text-slate-200 dark:hover:bg-[#334155] cursor-pointer"
                 >
                   <Phone className="h-4 w-4" />
@@ -362,7 +366,8 @@ export function MessagesInboxView({
                     messaging.setInVideoCall(true);
                     notifyComingSoon('Live video calling');
                   }}
-                  aria-label="Video call"
+                  aria-label="Video call, coming soon"
+                  title="Coming soon"
                   className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#1e293b] dark:text-slate-200 dark:hover:bg-[#334155] cursor-pointer"
                 >
                   <Video className="h-4 w-4" />
@@ -443,6 +448,12 @@ export function MessagesInboxView({
               <div className="shrink-0 bg-[#f7f7fb] px-5 py-1.5 text-xs font-medium text-[#5f03ff] dark:bg-[#121526] dark:text-[#b794ff]">
                 {typingUser} is typing...
               </div>
+            )}
+
+            {!isRealtimeEnabled() && (
+              <p className="shrink-0 bg-[#f7f7fa] px-5 py-1.5 text-center text-xs text-slate-500 dark:bg-[#0f172a] dark:text-slate-400">
+                Chat is coming soon. Messages are not delivered yet.
+              </p>
             )}
 
             {/* Composer */}

@@ -27,6 +27,12 @@ export const httpClient = axios.create({
 
 let refreshPromise: Promise<string | null> | null = null;
 let refreshRejected = false;
+let onRenewed: (() => void) | null = null;
+
+/** Tells the store about every renewal, or it would later save its used-up tokens over the new ones. */
+export function onSessionRenewed(listener: () => void): void {
+  onRenewed = listener;
+}
 
 /** True when the last renewal was refused, not merely unreachable, so the session is really over. */
 export function isRefreshRejected(): boolean {
@@ -82,6 +88,7 @@ export async function refreshAccessToken(staleToken?: string | null): Promise<st
           refreshToken: res.data.refreshToken ?? session.refreshToken,
           expiresAt: res.data.expiresAt ?? Date.now() + 3600_000,
         });
+        onRenewed?.();
         return res.data.accessToken;
       }
       return null;

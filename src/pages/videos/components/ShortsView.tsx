@@ -436,7 +436,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
       </motion.div>
 
       {/* Desktop Right Column matching shorts.png */}
-      <div className="hidden sm:flex h-[calc(100dvh-172px)] min-h-[480px] max-h-[945px] min-w-[165px] flex-1 flex-col items-center justify-between pr-[55px] min-[1700px]:pr-0">
+      <div className="hidden sm:flex h-[calc(100dvh-172px)] min-h-[480px] max-h-[945px] min-w-[165px] flex-1 flex-col items-center justify-between gap-4 pr-[55px] min-[1700px]:pr-0">
         <div className="flex flex-col items-center gap-2">
           <button
             type="button"

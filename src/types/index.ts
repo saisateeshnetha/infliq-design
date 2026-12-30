@@ -31,6 +31,7 @@ export interface AuthUser {
   bio?: string;
   accountType?: 'personal' | 'creator' | 'business';
   accountStatus?: string;
+  deletionScheduledAt?: string | null;
 }
 
 export interface AuthSession {
@@ -60,6 +61,8 @@ export interface LoginResponse {
   user: AuthUser;
   /** With no tokens: the phone number is verified but has no account yet, so the person must sign up. */
   isNewUser?: boolean;
+  /** Signing in during the grace period cancelled a scheduled deletion. */
+  restoredFromPendingDeletion?: boolean;
 }
 
 export interface OtpSendRequest {

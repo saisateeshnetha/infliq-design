@@ -17,7 +17,7 @@ const creationApi = baseApi.injectEndpoints({
           short: 'short',
           story: 'story',
           vision: 'vision',
-          'ghost-note': 'ghost_note',
+          hashtag: 'ghost_note',
           'verified-voice': 'verified_voice',
         };
         return {

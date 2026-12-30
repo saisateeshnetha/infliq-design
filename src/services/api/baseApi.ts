@@ -46,7 +46,7 @@ function refreshedSession(accessToken: string) {
   };
 }
 
-const baseQueryWithAuthAndFallback: BaseQueryFn<
+const baseQueryWithAuth: BaseQueryFn<
   string | FetchArgs,
   unknown,
   FetchBaseQueryError
@@ -95,19 +95,12 @@ const baseQueryWithAuthAndFallback: BaseQueryFn<
     }
   }
 
-  if (result.error && result.error.status === 'FETCH_ERROR') {
-    const mockResult = await handleMockApiRequest(args, api);
-    if (mockResult !== null) {
-      return mockResult;
-    }
-  }
-
   return result;
 };
 
 export const baseApi = createApi({
   reducerPath: 'infliqApi',
-  baseQuery: baseQueryWithAuthAndFallback,
+  baseQuery: baseQueryWithAuth,
   keepUnusedDataFor: 120,
   refetchOnReconnect: true,
   tagTypes: [

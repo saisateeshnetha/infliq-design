@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { baseApi } from '@/services/api/baseApi';
+import { onSessionRenewed } from '@/lib/httpClient';
 import { AUTH_STORAGE_KEY, loadPersistedSession } from '@/lib/tokenManager';
 import authReducer, { syncTokens } from '@/store/slices/authSlice';
 import uiReducer from '@/store/slices/uiSlice';
@@ -30,9 +31,8 @@ export const store = configureStore({
     }).concat(baseApi.middleware),
 });
 
-// Another tab renewed the session: use its tokens here too, or this tab would later save the used-up ones.
-window.addEventListener('storage', (event) => {
-  if (event.key !== AUTH_STORAGE_KEY || !event.newValue) return;
+/** Takes over tokens renewed outside the store, so the used-up ones are never saved again. */
+function syncSavedTokens() {
   const session = loadPersistedSession();
   const { user, accessToken } = store.getState().auth;
   if (!session.accessToken || session.accessToken === accessToken || session.user?.id !== user?.id) return;
@@ -43,6 +43,11 @@ window.addEventListener('storage', (event) => {
       expiresAt: session.expiresAt ?? null,
     })
   );
+}
+
+onSessionRenewed(syncSavedTokens);
+window.addEventListener('storage', (event) => {
+  if (event.key === AUTH_STORAGE_KEY && event.newValue) syncSavedTokens();
 });
 
 export type RootState = ReturnType<typeof store.getState>;

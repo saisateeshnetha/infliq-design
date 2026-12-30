@@ -92,7 +92,7 @@ export function mapApiPost(raw: Record<string, unknown>): FeedPost {
     caption,
     hashtags,
     likes: Number(raw.likesCount ?? raw.likes ?? 0),
-    liked: Boolean(raw.viewerHasLiked ?? raw.liked),
+    liked: Boolean(raw.viewerHasLiked ?? raw.isLiked ?? raw.liked),
     commentsCount: Number(raw.commentsCount ?? 0),
     reposts: Number(raw.repostsCount ?? raw.reposts ?? 0),
     shares: Number(raw.sharesCount ?? raw.shares ?? 0),
@@ -123,7 +123,12 @@ export function useFeedController() {
     extraCommentsByPostId,
   } = useAppSelector((s) => s.feed);
 
-  const { data: homeFeedData } = useGetHomeFeedQuery(undefined, { skip: !isAuthenticated });
+  const {
+    data: homeFeedData,
+    isFetching: isFeedLoading,
+    isError: isFeedError,
+    refetch: refetchFeed,
+  } = useGetHomeFeedQuery(undefined, { skip: !isAuthenticated });
   const { data: storiesData } = useGetStoriesQuery(undefined, { skip: !isAuthenticated });
   const { data: incomingReqData } = useGetIncomingRequestsQuery(undefined, { skip: !isAuthenticated });
   const { data: globalPulseData } = useGetGlobalPulseFeedQuery(undefined, { skip: !isAuthenticated });
@@ -360,8 +365,8 @@ export function useFeedController() {
             image: img,
             alt: String(p.caption || 'Buzz highlight'),
             category,
-            liked: Boolean(p.viewerHasLiked ?? p.liked),
-            saved: Boolean(p.viewerHasSaved ?? p.saved),
+            liked: Boolean(p.viewerHasLiked ?? p.isLiked ?? p.liked),
+            saved: Boolean(p.viewerHasSaved ?? p.isSaved ?? p.saved),
           };
         })
         .filter((x): x is BuzzItem => x !== null);
@@ -500,6 +505,9 @@ export function useFeedController() {
   return {
     stories: mergedStories,
     posts: mergedPosts,
+    isFeedLoading,
+    isFeedError,
+    refetchFeed,
     requests: mergedRequests,
     popularProfiles: mergedPopularProfiles,
     buzzItems: mergedBuzzItems,

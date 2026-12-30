@@ -60,6 +60,12 @@ const API_TYPE_BY_KIND: Record<string, string> = {
   'verified-voice': 'verified_voice',
 };
 
+/** Notes that are complete with text alone. */
+export const isTextKind = (kind: string) => kind === 'hashtag' || kind === 'verified-voice';
+
+/** Sample pictures and failed uploads have other ids, which the server refuses. */
+const isUploadedId = (id: string) => /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
+
 function mapAudioTrack(raw: ApiRecord): AudioTrack {
   const seconds = Number(pick(raw, 'duration_seconds', 'durationSeconds')) || 0;
   return {
@@ -84,6 +90,7 @@ export function useCreationController() {
   const [deleteDraft] = useDeleteDraftMutation();
   const [createScheduled, { isLoading: isScheduling }] = useCreateScheduledPostMutation();
   const [draftId, setDraftId] = useState<string | null>(null);
+  const [captionError, setCaptionError] = useState('');
 
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
   const inStudio = isAuthenticated && state.step !== 'dropzone';
@@ -103,7 +110,7 @@ export function useCreationController() {
   );
 
   const apiMediaIds = useMemo(
-    () => (/^(sm|upload-)/.test(state.selectedMedia.id) ? [] : [state.selectedMedia.id].filter(Boolean)),
+    () => (isUploadedId(state.selectedMedia.id) ? [state.selectedMedia.id] : []),
     [state.selectedMedia.id]
   );
   const buildPayload = useCallback(
@@ -188,9 +195,20 @@ export function useCreationController() {
       toast.error(captionCheck.error);
       return false;
     }
+    const hasMedia = apiMediaIds.length > 0;
+    const isTextDraft = state.postKind === 'post' && state.selectedMedia.id === 'upload-draft';
+    if (!hasMedia && (isTextKind(state.postKind) || isTextDraft)) {
+      if (!captionCheck.data.caption) {
+        setCaptionError('Message is required');
+        return false;
+      }
+    } else if (!hasMedia && !ENV.useMockApi) {
+      toast.error('Upload a photo or video from your computer first');
+      return false;
+    }
     const captionText =
       captionCheck.data.caption || state.overlayText.trim() || `Shared a new ${state.postKind} on INFLIQ`;
-    const mediaSrc = state.selectedMedia.src;
+    const mediaSrc = isTextKind(state.postKind) && !hasMedia ? '' : state.selectedMedia.src;
     const authorName = authUser?.name || authUser?.username || 'INFLIQ User';
     const authorAvatar = authUser?.avatar || defaultAvatar;
 
@@ -249,17 +267,12 @@ export function useCreationController() {
       );
     }
 
-    const isRealMediaId =
-      Boolean(state.selectedMedia.id) &&
-      !state.selectedMedia.id.startsWith('sm') &&
-      !state.selectedMedia.id.startsWith('upload-');
-
     try {
       await publishMutation({
         postKind: state.postKind,
         caption: captionText,
         location: state.location,
-        mediaIds: isRealMediaId ? [state.selectedMedia.id] : [],
+        mediaIds: apiMediaIds,
       }).unwrap();
       if (!ENV.useMockApi) {
         if (state.postKind === 'short') dispatch(removeShortById(tempId));
@@ -270,6 +283,7 @@ export function useCreationController() {
         void deleteDraft(draftId);
         setDraftId(null);
       }
+      dispatch(setCreationCaption(''));
       dispatch(setPublishedBanner(true));
       toast.success('Published to your INFLIQ stream!');
       setTimeout(() => dispatch(setPublishedBanner(false)), 2500);
@@ -282,6 +296,7 @@ export function useCreationController() {
       return false;
     }
   }, [
+    apiMediaIds,
     authUser?.avatar,
     authUser?.id,
     authUser?.location,
@@ -340,7 +355,11 @@ export function useCreationController() {
     selectedAudio: state.selectedAudio,
     setSelectedAudio: (a: AudioTrack) => dispatch(setSelectedAudio(a)),
     caption: state.caption,
-    setCaption: (c: string) => dispatch(setCreationCaption(c)),
+    captionError,
+    setCaption: (c: string) => {
+      setCaptionError('');
+      dispatch(setCreationCaption(c));
+    },
     location: state.location,
     setLocation: (l: string) => dispatch(setCreationLocation(l)),
     publishedBanner: state.publishedBanner,

@@ -10,6 +10,8 @@ import { PRIMARY_NAV_ITEMS, MOBILE_TAB_ITEMS, ROUTES } from '@/constants/navigat
 import { FIGMA_ICONS } from '@/constants/media';
 import { useAppSelector } from '@/store/hooks';
 import type { ChatThread, FeedPost, NotificationItem, RouteId } from '@/types';
+import { ComingSoonBadge } from '@/components/common';
+import { isRealtimeEnabled } from '@/services/realtimeChatService';
 import { BrandMark } from '@/components/common/BrandMark';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { GlobalSearchResults } from './components/GlobalSearchResults';
@@ -196,6 +198,7 @@ export function AppShellView({
             />
             <input
               type="text"
+              autoComplete="off"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={isVisionMode ? 'Search videos, creators and more' : 'Search'}
@@ -348,6 +351,7 @@ export function AppShellView({
               />
               <input
                 type="text"
+                autoComplete="off"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={isVisionMode ? 'Search videos, creators and more' : 'Search'}
@@ -421,6 +425,7 @@ export function AppShellView({
                   <div className="mt-5 mb-[23px] ml-[10px] border-t border-dashed border-[#bdbdbd] dark:border-[#1e293b]" />
                   <h3 className="mb-[18px] pl-2 text-[16px] leading-[21px] font-bold text-black dark:text-[#f8fafc]">
                     {t('nav.messages', 'Messages')}
+                    {!isRealtimeEnabled() && <ComingSoonBadge className="ml-2 align-middle" />}
                   </h3>
 
                   <div className="no-scrollbar min-h-0 flex-1 space-y-[9px] overflow-y-auto">

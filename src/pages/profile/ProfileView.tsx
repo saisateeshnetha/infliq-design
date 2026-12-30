@@ -511,7 +511,7 @@ export function ProfileView({
                 caption: item.caption || String(raw?.caption || ''),
                 hashtags: [],
                 likes: Number(raw?.likesCount ?? shortItem?.likes ?? 0),
-                liked: Boolean(raw?.viewerHasLiked ?? shortItem?.liked ?? false),
+                liked: Boolean(raw?.viewerHasLiked ?? raw?.isLiked ?? shortItem?.liked ?? false),
                 commentsCount: Number(raw?.commentsCount ?? shortItem?.comments ?? 0),
                 reposts: Number(raw?.repostsCount ?? shortItem?.reposts ?? 0),
                 shares: Number(raw?.sharesCount ?? shortItem?.shares ?? 0),
