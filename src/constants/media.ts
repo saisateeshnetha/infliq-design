@@ -167,6 +167,7 @@ import navBuzzActive from '@/assets/figma/icons/nav-buzz-active.svg';
 import navCommunity from '@/assets/figma/icons/nav-community.svg';
 import navExplore from '@/assets/figma/icons/nav-explore.svg';
 import navExploreActive from '@/assets/figma/icons/nav-explore-active.svg';
+import navExploreSolid from '@/assets/figma/icons/nav-explore-solid.svg';
 import navFeed from '@/assets/figma/icons/nav-feed.svg';
 import navFeedInactive from '@/assets/figma/icons/nav-feed-inactive.svg';
 import navVideos from '@/assets/figma/icons/nav-videos.svg';
@@ -182,6 +183,18 @@ import searchBold from '@/assets/figma/icons/search-bold.svg';
 import searchSettings from '@/assets/figma/icons/search-settings.svg';
 import sendFilled from '@/assets/figma/icons/send-filled.svg';
 import sendOutline from '@/assets/figma/icons/send-outline.svg';
+import settingsAbout from '@/assets/figma/icons/settings-about.svg';
+import settingsAccessibility from '@/assets/figma/icons/settings-accessibility.svg';
+import settingsBell from '@/assets/figma/icons/settings-bell.svg';
+import settingsFaq from '@/assets/figma/icons/settings-faq.svg';
+import settingsHelp from '@/assets/figma/icons/settings-help.svg';
+import settingsKey from '@/assets/figma/icons/settings-key.svg';
+import settingsLanguage from '@/assets/figma/icons/settings-language.svg';
+import settingsTools from '@/assets/figma/icons/settings-tools.svg';
+import settingsUser from '@/assets/figma/icons/settings-user.svg';
+import settingsUserPlus from '@/assets/figma/icons/settings-user-plus.svg';
+import settingsUsers from '@/assets/figma/icons/settings-users.svg';
+import settingsVerified from '@/assets/figma/icons/settings-verified.svg';
 import splitRepost from '@/assets/figma/icons/split-repost.svg';
 import storyNextArrow from '@/assets/figma/icons/story-next-arrow.svg';
 import studioAudio from '@/assets/figma/icons/studio-audio.svg';
@@ -189,6 +202,7 @@ import studioAudioHandle from '@/assets/figma/icons/studio-audio-handle.svg';
 import studioFilters from '@/assets/figma/icons/studio-filters.svg';
 import studioImageEdit from '@/assets/figma/icons/studio-image-edit.svg';
 import studioText from '@/assets/figma/icons/studio-text.svg';
+import successBadge from '@/assets/figma/icons/success-badge.svg';
 import trendGlyph1 from '@/assets/figma/icons/trend-glyph-1.svg';
 import trendGlyph2 from '@/assets/figma/icons/trend-glyph-2.svg';
 import typeGhost from '@/assets/figma/icons/type-ghost.svg';
@@ -239,6 +253,7 @@ export const FIGMA_ICONS = {
   navCommunity,
   navExplore,
   navExploreActive,
+  navExploreSolid,
   navFeed,
   navFeedInactive,
   navVideos,
@@ -254,6 +269,18 @@ export const FIGMA_ICONS = {
   searchSettings,
   sendFilled,
   sendOutline,
+  settingsAbout,
+  settingsAccessibility,
+  settingsBell,
+  settingsFaq,
+  settingsHelp,
+  settingsKey,
+  settingsLanguage,
+  settingsTools,
+  settingsUser,
+  settingsUserPlus,
+  settingsUsers,
+  settingsVerified,
   splitRepost,
   storyNextArrow,
   studioAudio,
@@ -261,6 +288,7 @@ export const FIGMA_ICONS = {
   studioFilters,
   studioImageEdit,
   studioText,
+  successBadge,
   trendGlyph1,
   trendGlyph2,
   typeGhost,

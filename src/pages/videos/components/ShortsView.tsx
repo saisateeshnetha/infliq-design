@@ -12,7 +12,7 @@ import { useReelScroll } from '@/hooks/useReelScroll';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSwipeable } from 'react-swipeable';
 import toast from 'react-hot-toast';
-import { ArrowUp, ArrowDown, LoaderCircle, X, Volume2, VolumeX, MoreVertical } from 'lucide-react';
+import { Angry, ArrowUp, ArrowDown, Heart, Laugh, LoaderCircle, Smile, ThumbsUp, X, Volume2, VolumeX, MoreVertical } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { FIGMA_ICONS } from '@/constants/media';
 import {
@@ -40,6 +40,15 @@ import { ShortSlide } from './ShortSlide';
 /** Size of the video area: the whole screen on a phone, a rounded card on larger screens. */
 const STAGE_CLASS =
   'overflow-hidden bg-black max-sm:fixed max-sm:inset-0 max-sm:z-30 sm:relative sm:h-[calc(100dvh-172px)] sm:min-h-[480px] sm:max-h-[945px] sm:min-w-[240px] sm:max-w-[520px] sm:aspect-[509/945] sm:rounded-[36px]';
+
+/** Quick reactions a phone user can add to a comment. */
+const COMMENT_REACTIONS = [
+  ['thumbs up', '👍', ThumbsUp],
+  ['heart', '❤️', Heart],
+  ['smile', '🙂', Smile],
+  ['laugh', '😄', Laugh],
+  ['angry', '😠', Angry],
+] as const;
 
 interface ShortsViewProps {
   videos: ReturnType<typeof useVideosController>;
@@ -526,9 +535,9 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
                     <img
                       src={c.avatar || defaultAvatar}
                       alt={c.author}
-                      className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd]"
+                      className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd] max-sm:h-[52px] max-sm:w-[52px]"
                     />
-                    <div className="min-w-0">
+                    <div className="min-w-0 max-sm:pt-1.5">
                       <p className="text-[13.5px] font-bold text-black dark:text-white">
                         {c.author}{' '}
                         <span className="ml-1 font-normal italic text-[#8e8e93]">{c.time}</span>
@@ -536,13 +545,13 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
                       <p className="mt-0.5 wrap-anywhere text-[13px] text-[#222222] dark:text-slate-300">
                         {c.text}
                       </p>
-                      <p className="mt-1.5 text-[12px] text-[#8e8e93]">
+                      <p className="mt-1.5 text-[12px] text-[#8e8e93] max-sm:hidden">
                         {cLikes} {cLikes === 1 ? 'Like' : 'Likes'} &nbsp;&nbsp;&nbsp; {c.replies}{' '}
                         {c.replies === 1 ? 'Reply' : 'Replies'}
                       </p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-3 pt-1 text-black dark:text-slate-300">
+                  <div className="flex shrink-0 items-center gap-3 pt-1 text-black max-sm:flex-row-reverse max-sm:gap-9 dark:text-slate-300">
                     <button
                       type="button"
                       onClick={() => {
@@ -550,9 +559,10 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
                         commentInputRef.current?.focus();
                       }}
                       aria-label={`Reply to ${c.author}`}
-                      className="cursor-pointer transition hover:text-[#5f03ff]"
+                      className="flex flex-col items-center gap-1 cursor-pointer transition hover:text-[#5f03ff]"
                     >
-                      <FigmaIcon src={FIGMA_ICONS.reply} mode="mask" className="h-[18px] w-[18px]" />
+                      <FigmaIcon src={FIGMA_ICONS.reply} mode="mask" className="h-[18px] w-[18px] max-sm:h-6 max-sm:w-5" />
+                      <span className="text-[11px] leading-none font-medium sm:hidden">{c.replies}</span>
                     </button>
                     <button
                       type="button"
@@ -566,15 +576,16 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
                         );
                       }}
                       aria-label="Like comment"
-                      className={`cursor-pointer transition hover:text-[#ff049f] ${
+                      className={`flex flex-col items-center gap-1 cursor-pointer transition hover:text-[#ff049f] ${
                         cLiked ? 'text-[#ff049f]' : ''
                       }`}
                     >
                       <FigmaIcon
                         src={cLiked ? FIGMA_ICONS.fingerLoveActive : FIGMA_ICONS.fingerLove}
                         mode="mask"
-                        className="h-[22px] w-[16px]"
+                        className="h-[22px] w-[16px] max-sm:h-6 max-sm:w-[18px]"
                       />
+                      <span className="text-[11px] leading-none font-medium text-black sm:hidden dark:text-slate-300">{cLikes}</span>
                     </button>
                   </div>
                 </div>
@@ -587,6 +598,20 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
               Comments are turned off for this short
             </p>
           ) : (
+            <>
+            <div className="flex items-center justify-between border-t border-black/20 px-6 py-3.5 sm:hidden dark:border-white/10">
+              {COMMENT_REACTIONS.map(([name, emoji, Icon]) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-label={`Add ${name}`}
+                  onClick={() => setCommentText(`${commentText}${emoji}`)}
+                  className="text-black dark:text-white cursor-pointer"
+                >
+                  <Icon className={`h-6 w-6 ${name === 'heart' || name === 'thumbs up' ? 'fill-current' : ''}`} />
+                </button>
+              ))}
+            </div>
             <form
               onSubmit={(e) => void handleSendComment(e)}
               className="flex items-center gap-3 border-t border-black/10 px-6 py-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-white/10"
@@ -613,6 +638,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
                 <span className="max-sm:hidden">Send</span>
               </button>
             </form>
+            </>
           )}
           </div>
         </Overlay>

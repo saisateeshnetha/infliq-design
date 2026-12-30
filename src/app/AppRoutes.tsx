@@ -133,6 +133,7 @@ export function AppRoutes({ app }: { app: AppController }) {
                 isDark={isDark}
                 onToggleTheme={toggleTheme}
                 onOpenNotifications={() => nav.navigate(ROUTES.NOTIFICATIONS)}
+                onGoLive={() => nav.navigate(ROUTES.GO_LIVE)}
                 onClose={() => nav.navigate(ROUTES.FEED)}
               />
             }

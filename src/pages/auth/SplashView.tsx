@@ -1,32 +1,37 @@
 /**
  * @module pages/auth/SplashView.tsx
- * Authentication view component (SplashView).
+ * Opening screen with the app icon. Moves on by itself, or on tap.
  */
-import logoQ from '@/assets/logo-q.svg';
-import logoSpark from '@/assets/logo-spark.svg';
+import { useEffect, useRef } from 'react';
+import { BrandMark } from '@/components/common/BrandMark';
+
+const STAY_MS = 1800;
 
 interface SplashViewProps {
   onContinue: () => void;
 }
 
 export function SplashView({ onContinue }: SplashViewProps) {
+  const next = useRef(onContinue);
+  useEffect(() => {
+    next.current = onContinue;
+  }, [onContinue]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => next.current(), STAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-white px-6 dark:bg-[#0b0f1a]">
+    <main className="flex min-h-dvh bg-white dark:bg-[#0b0f1a]">
       <button
         type="button"
         onClick={onContinue}
-        className="group flex flex-col items-center gap-6 cursor-pointer"
+        aria-label="Enter INFLIQ"
+        className="flex flex-1 items-center justify-center cursor-pointer"
       >
-        <div
-          className="relative flex h-24 w-24 items-center justify-center rounded-[30px] shadow-xl shadow-[#5f03ff]/30 transition group-hover:scale-105"
-          style={{
-            backgroundImage: 'linear-gradient(127deg, rgb(19, 25, 125) -31%, rgb(93, 37, 180) 87%)',
-          }}
-        >
-          <img src={logoQ} alt="INFLIQ" className="h-11 w-11 -translate-x-0.5 translate-y-1" />
-          <img src={logoSpark} alt="" className="absolute top-3.5 right-3.5 h-6 w-6" />
-        </div>
-        <span className="text-xs font-medium text-slate-400">Tap to enter INFLIQ</span>
+        <span className="scale-[1.2]">
+          <BrandMark variant="app-icon" />
+        </span>
       </button>
     </main>
   );

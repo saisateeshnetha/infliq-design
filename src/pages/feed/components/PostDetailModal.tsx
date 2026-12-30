@@ -143,15 +143,16 @@ export function PostDetailModal({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
+      data-full-page
       aria-label="Post"
-      className="animate-[infliq-fade-in_0.18s_ease-out] fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-6 md:p-10 backdrop-blur-xs"
+      className="animate-[infliq-fade-in_0.18s_ease-out] fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-6 md:p-0 backdrop-blur-xs"
     >
       {/* Close Button Top Right */}
       <button
         type="button"
         onClick={onClose}
         aria-label="Close post view"
-        className="fixed top-4 right-4 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-black/80 cursor-pointer"
+        className="fixed top-4 right-4 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white transition max-md:hover:bg-black/80 md:top-6 md:right-auto md:left-6 md:bg-white md:text-black md:shadow-sm md:dark:bg-[#111827] md:dark:text-white cursor-pointer"
       >
         <X className="h-5 w-5" />
       </button>
@@ -165,7 +166,7 @@ export function PostDetailModal({
             onPrevPost();
           }}
           aria-label="Previous post"
-          className="hidden md:inline-flex fixed left-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-lg transition hover:scale-105 cursor-pointer"
+          className="hidden md:inline-flex fixed left-6 top-1/2 -translate-y-1/2 z-30 h-[52px] w-[52px] items-center justify-center rounded-[10px] bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:scale-105 dark:bg-[#111827] dark:text-white cursor-pointer"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
@@ -180,7 +181,7 @@ export function PostDetailModal({
             onNextPost();
           }}
           aria-label="Next post"
-          className="hidden md:inline-flex fixed right-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-lg transition hover:scale-105 cursor-pointer"
+          className="hidden md:inline-flex fixed right-[calc(clamp(340px,31vw,535px)+24px)] top-1/2 -translate-y-1/2 z-30 h-[52px] w-[52px] items-center justify-center rounded-[10px] bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:scale-105 dark:bg-[#111827] dark:text-white cursor-pointer"
         >
           <ChevronRight className="h-5 w-5" />
         </button>
@@ -189,10 +190,10 @@ export function PostDetailModal({
       {/* Centered Instagram Split Modal */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-[infliq-pop-in_0.18s_ease-out] grid h-[92vh] md:h-[86vh] max-h-[820px] w-full max-w-[1060px] grid-cols-1 md:grid-cols-[1.15fr_1fr] overflow-hidden rounded-[16px] bg-white shadow-2xl dark:border dark:border-white/15 dark:bg-[#141226]"
+        className="animate-[infliq-pop-in_0.18s_ease-out] grid h-[92vh] w-full grid-cols-1 overflow-hidden rounded-[16px] bg-white shadow-2xl max-md:grid-rows-[minmax(200px,38%)_minmax(0,1fr)] md:h-dvh md:grid-cols-[1fr_clamp(340px,31vw,535px)] md:rounded-none md:bg-[#f7f7f7] dark:bg-[#0b0f1a]"
       >
         {/* Left Media Stage */}
-        <div className="relative flex min-h-[260px] md:min-h-0 items-center justify-center overflow-hidden bg-black">
+        <div className="relative flex min-h-0 items-center justify-center overflow-hidden bg-black md:bg-transparent md:px-[104px] md:py-[72px]">
           {images.length > 1 && imageIndex > 0 && (
             <button
               type="button"
@@ -214,7 +215,7 @@ export function PostDetailModal({
               muted
               playsInline
               preload="metadata"
-              className="h-full max-h-full w-full object-contain bg-black"
+              className="h-full max-h-full w-full object-contain bg-black md:h-auto md:w-auto md:max-w-full md:rounded-[24px] md:border-8 md:border-white md:shadow-[0_3px_6px_rgba(0,0,0,0.25)] md:dark:border-[#1e293b]"
             />
           ) : images[imageIndex] ? (
             <>
@@ -222,7 +223,7 @@ export function PostDetailModal({
                 src={images[imageIndex]}
                 alt=""
                 onClick={() => setLightboxOpen(true)}
-                className="h-full max-h-full w-full object-contain cursor-zoom-in"
+                className="h-full max-h-full w-full object-contain cursor-zoom-in md:h-auto md:w-auto md:min-h-[45%] md:max-w-full md:rounded-[24px] md:border-8 md:border-white md:shadow-[0_3px_6px_rgba(0,0,0,0.25)] md:dark:border-[#1e293b]"
               />
               <button
                 type="button"
@@ -234,7 +235,7 @@ export function PostDetailModal({
               </button>
             </>
           ) : (
-            <div className="flex h-full w-full items-center justify-center p-8 text-center text-white/80">
+            <div className="flex h-full w-full items-center justify-center p-8 text-center text-white/80 md:text-black md:dark:text-white">
               <p className="max-w-sm text-sm">{post.caption || 'Post'}</p>
             </div>
           )}
@@ -275,7 +276,7 @@ export function PostDetailModal({
 
         {/* Right Comments & Actions Drawer */}
         <aside className="flex min-h-0 flex-col border-l border-black/10 bg-white dark:border-white/10 dark:bg-[#141226]">
-          <div className="flex items-center justify-between border-b border-black/10 px-5 py-3.5 dark:border-white/10">
+          <div className="flex items-center justify-between border-b border-black/10 px-5 py-3.5 md:border-0 md:pt-5 md:pb-0 dark:border-white/10">
             <button
               type="button"
               onClick={() => post.authorId && onOpenProfile?.(post.authorId, post.author)}
@@ -284,7 +285,7 @@ export function PostDetailModal({
               <img
                 src={post.avatar || defaultAvatar}
                 alt={post.author}
-                className="h-9 w-9 shrink-0 rounded-full object-cover bg-[#f2eefd]"
+                className="h-9 w-9 md:h-12 md:w-12 shrink-0 rounded-full object-cover bg-[#f2eefd]"
               />
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
@@ -316,41 +317,47 @@ export function PostDetailModal({
             </button>
           </div>
 
-          <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-            {/* Author Caption as top comment block (Instagram style) */}
-            {(post.caption || post.audio || post.hashtags.length > 0) && (
-              <div className="flex items-start gap-3 pb-3 border-b border-black/5 dark:border-white/10">
-                <img
-                  src={post.avatar || defaultAvatar}
-                  alt={post.author}
-                  className="h-8 w-8 shrink-0 rounded-full object-cover bg-[#f2eefd]"
-                />
-                <div className="min-w-0 wrap-anywhere text-[13px] leading-relaxed text-[#222222] dark:text-slate-200">
-                  <span className="mr-1.5 font-semibold text-black dark:text-white">
-                    {post.author}
-                  </span>
-                  {post.caption}
-                  {post.audio && (
-                    <div className="mt-2">
-                      <PostMusic audio={post.audio} />
-                    </div>
-                  )}
-                  {post.hashtags.length > 0 && (
-                    <div className="mt-1.5 flex flex-wrap gap-2">
-                      {post.hashtags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="text-xs font-medium text-[#5f03ff] dark:text-[#a78bfa]"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
+          {(post.caption || post.audio || post.hashtags.length > 0) && (
+            <div className="max-h-[26dvh] shrink-0 overflow-y-auto px-5 pt-3 wrap-anywhere text-[13px] leading-[17px] text-black dark:text-slate-200">
+              <p className="whitespace-pre-line">{post.caption}</p>
+              {post.audio && (
+                <div className="mt-2">
+                  <PostMusic audio={post.audio} />
                 </div>
-              </div>
-            )}
+              )}
+              {post.hashtags.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+                  {post.hashtags.map((tag) => (
+                    <span key={tag} className="font-medium text-[#5f03ff] dark:text-[#a78bfa]">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
+        {/* Reactions, above the comments */}
+        <div className="mx-5 shrink-0 border-b border-dashed border-black/15 pt-3 pb-4 dark:border-white/15">
+          <EngagementBar
+            layout="horizontal"
+            likes={post.likes}
+            liked={post.liked}
+            commentsCount={Math.max(post.commentsCount, mergedComments.length)}
+            reposts={reposts}
+            reposted={reposted}
+            shares={post.shares}
+            hideLikes={post.hideLikeCount}
+            hideShares={post.hideShareCount}
+            hideComments={post.commentsDisabled}
+            onLike={() => onToggleLike(post.id)}
+            onComment={() => inputRef.current?.focus()}
+            onRepost={toggleRepost}
+            onShare={() => onSharePost(post)}
+          />
+        </div>
+
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
             {mergedComments.length === 0 ? (
               <p className="py-6 text-center text-xs text-slate-400">
                 No comments yet. Start the conversation.
@@ -452,31 +459,6 @@ export function PostDetailModal({
           )}
         </div>
 
-        {/* Sticky Bottom Engagement + Comment Input */}
-        <div className="border-t border-black/10 px-5 pt-3 pb-2 dark:border-white/10">
-          <EngagementBar
-            layout="horizontal"
-            likes={post.likes}
-            liked={post.liked}
-            commentsCount={Math.max(post.commentsCount, mergedComments.length)}
-            reposts={reposts}
-            reposted={reposted}
-            shares={post.shares}
-            hideLikes={post.hideLikeCount}
-            hideShares={post.hideShareCount}
-            hideComments={post.commentsDisabled}
-            onLike={() => onToggleLike(post.id)}
-            onComment={() => inputRef.current?.focus()}
-            onRepost={toggleRepost}
-            onShare={() => onSharePost(post)}
-          />
-          {!post.hideLikeCount && (
-            <p className="mt-1.5 text-xs font-bold text-black dark:text-white">
-              {post.likes.toLocaleString()} {post.likes === 1 ? 'like' : 'likes'}
-            </p>
-          )}
-        </div>
-
         {replyingTo && (
           <div className="flex items-center justify-between border-t border-black/5 bg-[#f2eefd] px-6 py-2 text-xs font-medium text-[#5f03ff] dark:border-white/10 dark:bg-[#5f03ff]/20 dark:text-[#b794ff]">
             <span>Replying to @{replyingTo.author}</span>
@@ -512,15 +494,16 @@ export function PostDetailModal({
               type="text"
               value={commentInput}
               onChange={(e) => onChangeComment(e.target.value)}
-              placeholder="Add a comment..."
-              className="flex-1 bg-transparent text-[13px] text-black outline-none placeholder:text-[#737373] dark:text-white"
+              placeholder="Type Comment"
+              className="min-w-0 flex-1 bg-transparent text-[13px] max-md:text-[16px] text-black outline-none placeholder:text-[#737373] dark:text-white"
             />
             <button
               type="submit"
               disabled={isSending || !commentInput.trim()}
-              className="text-xs font-bold text-[#5f03ff] transition hover:text-[#4900cc] disabled:opacity-40 dark:text-[#b794ff] cursor-pointer"
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-[10px] bg-[#5f03ff] px-4 text-[14px] font-medium text-white transition hover:bg-[#4900cc] disabled:opacity-50 cursor-pointer"
             >
-              {isSending ? 'Posting…' : 'Post'}
+              <FigmaIcon src={FIGMA_ICONS.sendOutline} mode="mask" className="h-4 w-4 text-white" />
+              {isSending ? 'Sending…' : 'Send'}
             </button>
           </form>
         )}

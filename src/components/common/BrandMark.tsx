@@ -8,7 +8,7 @@ import wordmarkDark from '@/assets/logo-wordmark-dark.svg';
 import wordmarkLight from '@/assets/logo-wordmark-light.svg';
 
 interface BrandMarkProps {
-  variant?: 'header' | 'mobile-hero' | 'login-badge';
+  variant?: 'header' | 'mobile-hero' | 'login-badge' | 'app-icon';
   isDark?: boolean;
 }
 
@@ -22,6 +22,19 @@ export function BrandMark({ variant = 'header', isDark = false }: BrandMarkProps
         </span>
         <img src={wordmarkLight} alt="INFLIQ" className="h-[21px] w-auto" />
       </div>
+    );
+  }
+
+  if (variant === 'app-icon') {
+    return (
+      <span
+        aria-label="INFLIQ"
+        role="img"
+        className="relative inline-flex h-20 w-20 items-center justify-center rounded-[30px] bg-[linear-gradient(127deg,rgb(19,25,125)_-31%,rgb(93,37,180)_87%)]"
+      >
+        <img src={logoQ} alt="" className="h-[36px] w-[36px] -translate-x-[1px] translate-y-[4px]" />
+        <img src={logoSpark} alt="" className="absolute top-3 right-3 h-6 w-[23px]" />
+      </span>
     );
   }
 

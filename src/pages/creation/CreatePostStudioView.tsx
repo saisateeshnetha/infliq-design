@@ -27,6 +27,15 @@ import {
   CheckCircle2,
   SlidersHorizontal,
   Music,
+  ArrowRight,
+  Camera,
+  Clock,
+  Images,
+  Palette,
+  Square,
+  TrendingUp,
+  Type,
+  Wand2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import defaultAvatar from '@/assets/default-avatar.svg';
@@ -47,6 +56,15 @@ import { AudioTrimmer } from '@/pages/creation/components/AudioTrimmer';
 import { TagPeople } from '@/pages/creation/components/TagPeople';
 import { SavedWorkPanel } from '@/pages/creation/components/SavedWorkPanel';
 import { StudioCanvas } from '@/pages/creation/components/StudioCanvas';
+import {
+  PHONE_STUDIO_BUTTON,
+  PhoneKindTabs,
+  PhoneSlider,
+  PhoneStudioBar,
+  PhoneStudioTabs,
+  type PhoneStudioTab,
+} from '@/pages/creation/components/PhoneStudio';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import type { StudioMediaItem } from '@/types';
 import {
   filterString,
@@ -81,7 +99,18 @@ const TEXT_EFFECTS = [
   { id: 'neon', label: 'Neon Glow' },
 ] as const;
 
+const TEXT_SWATCHES = ['#ffffff', '#000000', '#5f03ff', '#ff0379', '#ffd400', '#00b2ff', '#22c55e'];
+
+const ALIGN_ORDER = ['left', 'center', 'right'] as const;
+
 const isVideoItem = (m: StudioMediaItem) => m.isVideo || /\.(mp4|webm|mov)(\?|$)/i.test(m.src);
+
+/** Round grey button of the phone share page. */
+const SHARE_BUTTON =
+  'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#c4c4c4] text-black dark:bg-[#334155] dark:text-white cursor-pointer';
+
+const SHARE_ROW =
+  'flex shrink-0 items-center gap-[13px] border-t border-dashed border-black/25 py-4 dark:border-white/20';
 
 interface StudioSelectProps {
   label: string;
@@ -144,6 +173,7 @@ interface CreatePostStudioViewProps {
   isDark?: boolean;
   onToggleTheme?: () => void;
   onOpenNotifications?: () => void;
+  onGoLive?: () => void;
   onClose: () => void;
 }
 
@@ -152,9 +182,16 @@ export function CreatePostStudioView({
   isDark = false,
   onToggleTheme,
   onOpenNotifications,
+  onGoLive,
   onClose,
 }: CreatePostStudioViewProps) {
   const authUser = useAppSelector((s) => s.auth.user);
+  const isPhone = useIsPhone();
+  const [phoneTab, setPhoneTab] = useState<PhoneStudioTab>('filters');
+  const [phoneTextTool, setPhoneTextTool] = useState<'font' | 'color' | 'size'>('font');
+  const [phoneImageTool, setPhoneImageTool] = useState('Brightness');
+  const [showSchedule, setShowSchedule] = useState(false);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [textStyle, setTextStyle] = useState<Omit<StudioText, 'value' | 'align' | 'color'>>({
     font: TEXT_FONTS[0][1],
     weight: 700,
@@ -312,6 +349,78 @@ export function CreatePostStudioView({
     return () => window.removeEventListener('keydown', onKey);
   }, [creation]);
 
+  const imageTools = [
+    {
+      label: 'Adjust',
+      icon: Sparkles,
+      value: adjustBlur,
+      min: 0,
+      max: 8,
+      set: setAdjustBlur,
+    },
+    {
+      label: 'Crop',
+      icon: Move,
+      value: Math.round(zoom * 100),
+      min: 100,
+      max: 220,
+      set: (v: number) => {
+        setCropMode(true);
+        setZoom(v / 100);
+      },
+    },
+    {
+      label: 'Rotate',
+      icon: RotateCw,
+      value: rotationDeg,
+      min: -45,
+      max: 45,
+      set: setRotationDeg,
+    },
+    {
+      label: 'Brightness',
+      icon: Sun,
+      value: creation.brightness,
+      min: 60,
+      max: 140,
+      set: creation.setBrightness,
+    },
+    {
+      label: 'Contrast',
+      icon: Contrast,
+      value: creation.contrast,
+      min: 60,
+      max: 140,
+      set: creation.setContrast,
+    },
+    {
+      label: 'Saturation',
+      icon: Droplets,
+      value: saturation,
+      min: 50,
+      max: 160,
+      set: setSaturation,
+    },
+  ];
+
+  const useMyLocation = () => {
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) =>
+          creation.setLocation(
+            `${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)}`
+          ),
+        () => toast.error('Could not get your location. Please type it.')
+      );
+    } else {
+      toast.error('This browser cannot share your location. Please type it.');
+    }
+  };
+
+  const publish = async () => {
+    if (await creation.publishPost(prepareMedia)) onClose();
+  };
+
   // A picked track stays in the list even when a search hides it.
   const pickedTrack = creation.selectedAudio;
   const musicOptions =
@@ -326,6 +435,141 @@ export function CreatePostStudioView({
     hashtag: 'Ghost note',
     'verified-voice': 'Verified voice',
   };
+
+  /** On a phone one tool at a time is shown under the picture. */
+  const phonePanel = (tab: PhoneStudioTab) =>
+    `max-md:order-2 max-md:w-full max-md:shrink-0 max-md:rounded-none max-md:border-0! max-md:bg-transparent! max-md:px-[23px] max-md:py-3 max-md:shadow-none ${
+      phoneTab === tab ? '' : 'max-md:hidden'
+    }`;
+
+  /* ================= PHONE: PICK A PHOTO ================= */
+  if (isPhone && creation.step === 'dropzone') {
+    return (
+      <div {...getRootProps()} className="fixed inset-0 flex flex-col overflow-hidden bg-black text-white">
+        <input {...getInputProps()} />
+        <input
+          ref={cameraRef}
+          type="file"
+          accept="image/*,video/*"
+          capture="environment"
+          aria-label="Take a photo or video"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) void onDrop([file]);
+          }}
+        />
+        <div className="absolute inset-x-0 top-0 h-[47dvh]">
+          {isVideo ? (
+            <video src={media.src} muted autoPlay loop playsInline className="h-full w-full object-cover" />
+          ) : (
+            <img src={media.src} alt={media.label} className="h-full w-full object-cover" />
+          )}
+          <div className="absolute inset-x-0 top-0 h-[224px] bg-linear-to-b from-black/80 to-transparent" />
+          <button
+            type="button"
+            onClick={() => creation.setStep('editor')}
+            aria-label="Edit this photo"
+            className="absolute right-[23px] bottom-0 inline-flex h-[38px] w-[43px] items-center justify-center rounded-t-[12px] bg-white/65 text-black cursor-pointer"
+          >
+            <Wand2 className="h-5 w-5" />
+          </button>
+        </div>
+        <PhoneStudioBar
+          title={titleMap[creation.postKind]?.replace(/^Create a (\w)/, (_, c: string) => `Create ${c.toUpperCase()}`) ?? 'Create Post'}
+          left={
+            <button type="button" onClick={onClose} aria-label="Exit studio" className={PHONE_STUDIO_BUTTON}>
+              <X className="h-5 w-5" />
+            </button>
+          }
+          right={
+            <button
+              type="button"
+              onClick={() => creation.setStep('editor')}
+              aria-label="Next"
+              className={PHONE_STUDIO_BUTTON}
+            >
+              <ArrowRight className="h-5 w-5" />
+            </button>
+          }
+        />
+        <div className="no-scrollbar absolute inset-x-0 top-[47dvh] bottom-0 overflow-y-auto p-1.5 pb-[110px]">
+          {isTextKind(creation.postKind) && (
+            <button
+              type="button"
+              disabled={isUploading}
+              onClick={() => {
+                // Drops a photo left over from an earlier post.
+                creation.setSelectedMedia(creation.gallery[3]);
+                creation.setStep('details');
+              }}
+              className="mb-1.5 h-[46px] w-full rounded-[16px] bg-[#5f03ff] text-[14px] font-semibold cursor-pointer"
+            >
+              {creation.postKind === 'hashtag' ? 'Write Ghost note' : 'Write Verified voice'}
+            </button>
+          )}
+          <div className="grid grid-cols-3 gap-1">
+            <button
+              type="button"
+              disabled={isUploading}
+              onClick={() => cameraRef.current?.click()}
+              aria-label="Take a photo or video"
+              className="flex h-[152px] items-center justify-center rounded-[22px] border border-white/25 bg-[#333333] cursor-pointer"
+            >
+              {isUploading ? <span className="text-[13px] font-semibold">{uploadProgress}%</span> : <Camera className="h-6 w-6" />}
+            </button>
+            <button
+              type="button"
+              disabled={isUploading}
+              onClick={openFilePicker}
+              className="flex h-[152px] flex-col items-center justify-center gap-2 rounded-[22px] border border-white/25 bg-[#333333] text-[12px] cursor-pointer"
+            >
+              <Images className="h-6 w-6" />
+              Your photos
+            </button>
+            {[...imported, ...creation.gallery].map((g) => {
+              const selected = media.id === g.id;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  aria-pressed={selected}
+                  aria-label={g.label}
+                  onClick={() => {
+                    if (selected) return;
+                    creation.setSelectedMedia(g);
+                    resetCrop();
+                  }}
+                  className="relative h-[152px] overflow-hidden rounded-[22px] cursor-pointer"
+                >
+                  {isVideoItem(g) ? (
+                    <video src={g.src} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+                  ) : (
+                    <img src={g.src} alt="" className="h-full w-full object-cover" />
+                  )}
+                  {selected && (
+                    <span className="absolute inset-0 m-auto inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/70 text-black">
+                      <Check className="h-4 w-4" strokeWidth={2.5} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <div className="dark mt-4 flex justify-center px-2">
+            <SavedWorkPanel onOpenDraft={creation.openDraft} />
+          </div>
+        </div>
+        <div className="absolute inset-x-[23px] bottom-[max(24px,env(safe-area-inset-bottom))] z-20">
+          <PhoneKindTabs
+            kind={creation.postKind}
+            onPick={(kind) => (kind === 'live' ? onGoLive?.() : creation.setPostKind(kind))}
+          />
+        </div>
+      </div>
+    );
+  }
 
   /* ================= STEP 1: DROPZONE ================= */
   if (creation.step === 'dropzone') {
@@ -395,9 +639,41 @@ export function CreatePostStudioView({
 
   /* ================= STEP 2 + STEP 3 MODAL OVERLAY ================= */
   return (
-    <div className="relative min-h-screen bg-[#f6f6f7] text-black transition-colors dark:bg-[#0b0f1a] dark:text-white">
+    <div className="relative min-h-screen bg-[#f6f6f7] max-md:fixed max-md:inset-0 max-md:min-h-0 max-md:flex max-md:flex-col max-md:overflow-hidden max-md:bg-black! max-md:text-white text-black transition-colors dark:bg-[#0b0f1a] dark:text-white">
+      {isPhone && (
+        <PhoneStudioBar
+          title="Create Post"
+          left={
+            <button
+              type="button"
+              onClick={() => creation.setStep('dropzone')}
+              aria-label="Back to photos"
+              className={PHONE_STUDIO_BUTTON}
+            >
+              <X className="h-5 w-5" />
+            </button>
+          }
+          right={
+            <button
+              type="button"
+              onClick={() => {
+                if (cropMode) {
+                  finishCrop();
+                  return;
+                }
+                creation.setStep('details');
+              }}
+              aria-label={cropMode ? 'Done' : 'Next'}
+              className={PHONE_STUDIO_BUTTON}
+            >
+              {cropMode ? <Check className="h-5 w-5" /> : <ArrowRight className="h-5 w-5" />}
+            </button>
+          }
+        />
+      )}
+
       {/* Studio Top Bar matching create_post_2.png */}
-      <header className="flex items-center justify-between px-6 py-4">
+      <header className="max-md:hidden flex items-center justify-between px-6 py-4">
         <div className="flex items-center gap-3.5">
           <button
             type="button"
@@ -435,20 +711,24 @@ export function CreatePostStudioView({
       </header>
 
       {/* Main 6-Panel Studio Grid matching create_post_2.png */}
-      <div className="mx-auto grid max-w-[1700px] grid-cols-1 lg:grid-cols-[290px_1fr_320px] gap-4 px-5 pb-8">
+      <div
+        className={`mx-auto grid max-w-[1700px] grid-cols-1 lg:grid-cols-[290px_1fr_320px] gap-4 px-5 pb-8 max-md:flex max-md:min-h-0 max-md:w-full max-md:flex-1 max-md:flex-col max-md:gap-0 max-md:p-0 ${
+          isPhone ? 'dark' : ''
+        }`}
+      >
         {/* LEFT COLUMN: Filters + Import Media */}
-        <div className="space-y-4">
+        <div className="space-y-4 max-md:contents">
           {/* Filters Panel (12 filters Aura..Halo) */}
           <section
             inert={isVideo}
-            className="rounded-[24px] bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,0.04)] inert:opacity-50 dark:border dark:border-white/10 dark:bg-[#111827]"
+            className={`rounded-[24px] bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,0.04)] inert:opacity-50 dark:border dark:border-white/10 dark:bg-[#111827] ${phonePanel('filters')}`}
           >
-            <div className="mb-3 flex items-center gap-2">
+            <div className="mb-3 flex items-center gap-2 max-md:hidden">
               <FigmaIcon src={FIGMA_ICONS.studioFilters} mode="mask" className="h-4 w-4" />
               <h2 className="text-[13.5px] font-bold text-black dark:text-white">Filters</h2>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="no-scrollbar grid grid-cols-3 gap-2.5 max-md:flex max-md:gap-2 max-md:overflow-x-auto">
               {creation.filters.map((f) => {
                 const active = creation.activeFilter.id === f.id;
                 return (
@@ -457,22 +737,22 @@ export function CreatePostStudioView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => creation.setActiveFilter(f)}
-                    className="text-center cursor-pointer group"
+                    className="relative text-center cursor-pointer group max-md:shrink-0"
                   >
                     <div
-                      className={`h-[64px] overflow-hidden rounded-[12px] border-2 transition ${
-                        active ? 'border-[#5f03ff]' : 'border-transparent group-hover:border-black/15'
+                      className={`h-[64px] overflow-hidden rounded-[12px] border-2 transition max-md:h-[89px] max-md:w-[77px] max-md:rounded-[20px] ${
+                        active ? 'border-[#5f03ff] max-md:border-white' : 'border-transparent group-hover:border-black/15'
                       }`}
                     >
                       <img
-                        src={MEDIA.studio.filterThumb}
+                        src={isPhone && !isVideo ? media.src : MEDIA.studio.filterThumb}
                         alt={f.name}
                         style={{ filter: f.css }}
                         className="h-full w-full object-cover"
                       />
                     </div>
                     <span
-                      className={`mt-1 block text-[11px] ${
+                      className={`mt-1 block text-[11px] max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:mt-0 max-md:rounded-b-[20px] max-md:bg-linear-to-t max-md:from-black/85 max-md:to-transparent max-md:pt-4 max-md:pb-2 max-md:font-medium! max-md:text-white! max-md:uppercase ${
                         active
                           ? 'font-bold text-[#5f03ff] dark:text-[#b794ff]'
                           : 'font-medium text-[#555555] dark:text-slate-300'
@@ -489,7 +769,7 @@ export function CreatePostStudioView({
           {/* Import Media Panel */}
           <section
             {...getRootProps()}
-            className={`${isDragActive ? 'ring-2 ring-[#5f03ff]' : ''} rounded-[24px] bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]`}
+            className={`${isDragActive ? 'ring-2 ring-[#5f03ff]' : ''} max-md:hidden rounded-[24px] bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]`}
           >
             <input {...getInputProps()} />
             <div className="mb-3 flex items-center justify-between">
@@ -548,12 +828,12 @@ export function CreatePostStudioView({
         </div>
 
         {/* CENTER COLUMN: Checkerboard Preview Canvas + Audio Trimmer + Share Button */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 max-md:contents">
           {/* Canvas Card */}
-          <div className="relative flex flex-1 min-h-[420px] items-center justify-center overflow-hidden rounded-[24px] bg-white p-6 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]">
+          <div className="max-md:order-1 max-md:min-h-0! max-md:rounded-none max-md:border-0! max-md:bg-transparent! max-md:p-0! max-md:shadow-none relative flex flex-1 min-h-[420px] items-center justify-center overflow-hidden rounded-[24px] bg-white p-6 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]">
             {/* Subtle checkerboard dot/square canvas texture */}
             <div
-              className="pointer-events-none absolute inset-4 rounded-[18px] opacity-40 dark:opacity-15"
+              className="max-md:hidden pointer-events-none absolute inset-4 rounded-[18px] opacity-40 dark:opacity-15"
               style={{
                 backgroundImage:
                   'linear-gradient(45deg, #ededf0 25%, transparent 25%), linear-gradient(-45deg, #ededf0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ededf0 75%), linear-gradient(-45deg, transparent 75%, #ededf0 75%)',
@@ -573,7 +853,7 @@ export function CreatePostStudioView({
                       loop
                       muted
                       playsInline
-                      className="max-h-[460px] w-full rounded-[24px] bg-black object-contain shadow-xl"
+                      className="max-h-[460px] max-md:max-h-[calc(100dvh-330px)] w-full rounded-[24px] bg-black object-contain shadow-xl"
                     />
                     <p className="mt-3 text-center text-[12px] text-[#737373] dark:text-slate-400">
                       Filters, text and image edits work on photos. Videos are posted as they are.
@@ -581,7 +861,7 @@ export function CreatePostStudioView({
                   </>
                 ) : cropMode ? (
                   <>
-                    <div className="relative h-[420px] w-full overflow-hidden rounded-[24px] bg-black shadow-xl">
+                    <div className="relative h-[420px] max-md:h-[calc(100dvh-400px)] w-full overflow-hidden rounded-[24px] bg-black shadow-xl">
                       <Cropper
                         image={media.src}
                         crop={crop}
@@ -617,7 +897,12 @@ export function CreatePostStudioView({
                     </div>
                   </>
                 ) : (
-                  <StudioCanvas src={media.src} edits={edits} onMoveText={moveText}>
+                  <StudioCanvas
+                    src={media.src}
+                    edits={edits}
+                    onMoveText={moveText}
+                    maxHeight={isPhone ? Math.max(180, window.innerHeight - 330) : undefined}
+                  >
                     {cropButton}
                   </StudioCanvas>
                 )}
@@ -627,13 +912,15 @@ export function CreatePostStudioView({
           </div>
 
           {/* Audio Card + Waveform + Share Button */}
-          <section className="relative rounded-[24px] bg-white px-5 pt-4 pb-12 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827]">
-            <div className="mb-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-2">
+          <section
+            className={`relative rounded-[24px] bg-white px-5 pt-4 pb-12 shadow-[0_1px_6px_rgba(0,0,0,0.04)] dark:border dark:border-white/10 dark:bg-[#111827] ${phonePanel('audio')}`}
+          >
+            <div className="mb-3.5 flex items-center justify-between max-md:mb-2 max-md:block">
+              <div className="flex items-center gap-2 max-md:hidden">
                 <FigmaIcon src={FIGMA_ICONS.studioAudio} mode="mask" className="h-4 w-4" />
                 <h2 className="text-[13.5px] font-bold text-black dark:text-white">Audio</h2>
               </div>
-              <label className="flex items-center gap-2 text-[12px] text-[#737373] dark:text-slate-400">
+              <label className="flex items-center gap-2 text-[12px] text-[#737373] dark:text-slate-400 max-md:h-[48px] max-md:rounded-[14px] max-md:bg-white/15 max-md:px-3.5">
                 <Search className="h-4 w-4 text-black dark:text-slate-300" />
                 <input
                   type="search"
@@ -641,12 +928,15 @@ export function CreatePostStudioView({
                   onChange={(e) => creation.setAudioSearch(e.target.value)}
                   placeholder="Search trending audio"
                   aria-label="Search audio tracks"
-                  className="w-44 bg-transparent outline-none"
+                  className="w-44 bg-transparent outline-none max-md:w-full max-md:text-[16px]"
                 />
               </label>
             </div>
 
-            <div className="no-scrollbar flex gap-5 overflow-x-auto pb-3">
+            <p className="mb-1 flex items-center gap-2 text-[14px] font-medium md:hidden">
+              <TrendingUp className="h-4 w-4" /> Trending
+            </p>
+            <div className="no-scrollbar flex gap-5 overflow-x-auto pb-3 max-md:max-h-[26dvh] max-md:flex-col max-md:gap-1 max-md:overflow-x-hidden max-md:overflow-y-auto">
               {creation.audioMessage && (
                 <p role="status" className="py-4 text-[12px] text-[#737373] dark:text-slate-400">
                   {creation.audioMessage}
@@ -686,7 +976,7 @@ export function CreatePostStudioView({
               })}
             </div>
 
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15 dark:bg-white/20" />
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15 dark:bg-white/20 max-md:hidden" />
 
             <AudioTrimmer
               track={creation.selectedAudio}
@@ -696,7 +986,7 @@ export function CreatePostStudioView({
             />
 
             {/* Bottom Centered Share Button matching create_post_2.png */}
-            <div className="mt-4 flex justify-center">
+            <div className="mt-4 flex justify-center max-md:hidden">
               <button
                 type="button"
                 onClick={() => {
@@ -713,11 +1003,148 @@ export function CreatePostStudioView({
         </div>
 
         {/* RIGHT COLUMN: Text Inspector + Image Edit */}
-        <div className="space-y-4">
+        <div className="space-y-4 max-md:contents">
+          {isPhone && phoneTab === 'text' && !isVideo && (
+            <div className="order-2 shrink-0 px-[23px] pt-2">
+              <input
+                type="text"
+                value={overlayText}
+                onChange={(e) => creation.setOverlayText(e.target.value)}
+                placeholder="Type text"
+                aria-label="Text on picture"
+                maxLength={200}
+                className="h-[46px] w-full rounded-[14px] bg-white/15 px-4 text-[16px] text-white outline-none placeholder:text-white/60"
+              />
+              <div className="flex h-[64px] items-center">
+                {phoneTextTool === 'font' && (
+                  <div className="no-scrollbar flex gap-2 overflow-x-auto">
+                    {TEXT_FONTS.map(([name, font]) => (
+                      <button
+                        key={name}
+                        type="button"
+                        aria-pressed={textStyle.font === font}
+                        onClick={() => patchText({ font })}
+                        style={{ fontFamily: font }}
+                        className={`h-9 shrink-0 rounded-full px-4 text-[14px] cursor-pointer ${
+                          textStyle.font === font ? 'bg-white text-black' : 'bg-white/20'
+                        }`}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {phoneTextTool === 'color' && (
+                  <div className="flex w-full items-center justify-between">
+                    {TEXT_SWATCHES.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        aria-label={`Text colour ${color}`}
+                        aria-pressed={textColor === color}
+                        onClick={() => creation.setTextColor(color)}
+                        style={{ background: color }}
+                        className={`h-8 w-8 rounded-full border-2 cursor-pointer ${
+                          textColor === color ? 'scale-115 border-white' : 'border-white/40'
+                        }`}
+                      />
+                    ))}
+                    <input
+                      type="color"
+                      value={textColor}
+                      onChange={(e) => creation.setTextColor(e.target.value)}
+                      aria-label="Any text colour"
+                      className="h-8 w-8 rounded-full bg-transparent cursor-pointer"
+                    />
+                  </div>
+                )}
+                {phoneTextTool === 'size' && (
+                  <PhoneSlider
+                    label="Text size"
+                    value={textStyle.size}
+                    min={18}
+                    max={96}
+                    onChange={(size) => patchText({ size })}
+                  />
+                )}
+              </div>
+              <div className="mb-2 flex h-[52px] items-center justify-around rounded-full bg-white/15">
+                {(
+                  [
+                    ['Font', phoneTextTool === 'font', () => setPhoneTextTool('font'), <span key="i" className="text-[19px] font-medium">Aa</span>],
+                    ['Text colour', phoneTextTool === 'color', () => setPhoneTextTool('color'), <Palette key="i" className="h-5 w-5" />],
+                    [
+                      'Alignment',
+                      false,
+                      () =>
+                        creation.setTextAlign(
+                          ALIGN_ORDER[(ALIGN_ORDER.findIndex((a) => a === textAlign) + 1) % ALIGN_ORDER.length]!
+                        ),
+                      textAlign === 'left' ? <AlignLeft key="i" className="h-5 w-5" /> : textAlign === 'right' ? <AlignRight key="i" className="h-5 w-5" /> : <AlignCenter key="i" className="h-5 w-5" />,
+                    ],
+                    [
+                      'Text background',
+                      textStyle.effect === 'box',
+                      () => patchText({ effect: textStyle.effect === 'box' ? 'shadow' : 'box' }),
+                      <Square key="i" className="h-5 w-5" />,
+                    ],
+                    ['Text size', phoneTextTool === 'size', () => setPhoneTextTool('size'), <Type key="i" className="h-5 w-5" />],
+                  ] as const
+                ).map(([name, on, act, icon]) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-label={name}
+                    aria-pressed={on}
+                    onClick={act}
+                    className={`inline-flex h-11 w-11 items-center justify-center cursor-pointer ${on ? '' : 'opacity-55'}`}
+                  >
+                    {icon}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {isPhone && phoneTab === 'image' && !isVideo && (
+            <div className="order-2 shrink-0 px-[23px] pt-2 pb-3">
+              {imageTools
+                .filter((tool) => tool.label === phoneImageTool)
+                .map((tool) => (
+                  <PhoneSlider
+                    key={tool.label}
+                    label={tool.label}
+                    value={tool.value}
+                    min={tool.min}
+                    max={tool.max}
+                    onChange={tool.set}
+                  />
+                ))}
+              <div className="mt-3 flex justify-between gap-1">
+                {imageTools.map((tool) => {
+                  const Icon = tool.icon;
+                  const on = tool.label === phoneImageTool;
+                  return (
+                    <button
+                      key={tool.label}
+                      type="button"
+                      aria-label={tool.label}
+                      aria-pressed={on}
+                      onClick={() => setPhoneImageTool(tool.label)}
+                      className={`inline-flex h-[clamp(42px,13vw,56px)] w-[clamp(42px,13vw,56px)] items-center justify-center rounded-full text-black cursor-pointer ${
+                        on ? 'bg-white' : 'bg-white/50'
+                      }`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {/* Text Controls Card */}
           <section
             inert={isVideo}
-            className="rounded-[24px] bg-white p-4 space-y-3.5 shadow-[0_1px_6px_rgba(0,0,0,0.04)] inert:opacity-50 dark:border dark:border-white/10 dark:bg-[#111827]"
+            className="max-md:hidden rounded-[24px] bg-white p-4 space-y-3.5 shadow-[0_1px_6px_rgba(0,0,0,0.04)] inert:opacity-50 dark:border dark:border-white/10 dark:bg-[#111827]"
           >
             <div className="flex items-center gap-2">
               <FigmaIcon src={FIGMA_ICONS.studioText} mode="mask" className="h-4 w-4" />
@@ -910,66 +1337,14 @@ export function CreatePostStudioView({
           {/* Image Edit Sliders Card */}
           <section
             inert={isVideo}
-            className="rounded-[24px] bg-white p-4 space-y-3.5 shadow-[0_1px_6px_rgba(0,0,0,0.04)] inert:opacity-50 dark:border dark:border-white/10 dark:bg-[#111827]"
+            className="max-md:hidden rounded-[24px] bg-white p-4 space-y-3.5 shadow-[0_1px_6px_rgba(0,0,0,0.04)] inert:opacity-50 dark:border dark:border-white/10 dark:bg-[#111827]"
           >
             <div className="flex items-center gap-2">
               <FigmaIcon src={FIGMA_ICONS.studioImageEdit} mode="mask" className="h-4 w-4" />
               <h2 className="text-[13.5px] font-bold text-black dark:text-white">Image Edit</h2>
             </div>
 
-            {[
-              {
-                label: 'Adjust',
-                icon: Sparkles,
-                value: adjustBlur,
-                min: 0,
-                max: 8,
-                set: setAdjustBlur,
-              },
-              {
-                label: 'Crop',
-                icon: Move,
-                value: Math.round(zoom * 100),
-                min: 100,
-                max: 220,
-                set: (v: number) => {
-                  setCropMode(true);
-                  setZoom(v / 100);
-                },
-              },
-              {
-                label: 'Rotate',
-                icon: RotateCw,
-                value: rotationDeg,
-                min: -45,
-                max: 45,
-                set: setRotationDeg,
-              },
-              {
-                label: 'Brightness',
-                icon: Sun,
-                value: creation.brightness,
-                min: 60,
-                max: 140,
-                set: creation.setBrightness,
-              },
-              {
-                label: 'Contrast',
-                icon: Contrast,
-                value: creation.contrast,
-                min: 60,
-                max: 140,
-                set: creation.setContrast,
-              },
-              {
-                label: 'Saturation',
-                icon: Droplets,
-                value: saturation,
-                min: 50,
-                max: 160,
-                set: setSaturation,
-              },
-            ].map((item) => {
+            {imageTools.map((item) => {
               const Icon = item.icon;
               return (
                 <label key={item.label} className="grid grid-cols-[110px_1fr] items-center gap-3 text-[12px]">
@@ -992,8 +1367,146 @@ export function CreatePostStudioView({
         </div>
       </div>
 
+      {isPhone && (
+        <div className="shrink-0 px-[23px] pt-2 pb-[max(24px,env(safe-area-inset-bottom))]">
+          <PhoneStudioTabs tab={phoneTab} onPick={setPhoneTab} />
+        </div>
+      )}
+
+      {/* ================= PHONE: SHARE POST ================= */}
+      {isPhone && creation.step === 'details' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Share post"
+          className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-white bg-linear-to-b from-[#e4e4e4] to-white to-[230px] text-black dark:bg-[#0b0f1a] dark:from-[#1e293b] dark:to-[#0b0f1a] dark:text-white"
+        >
+          <PhoneStudioBar
+            title="Share Post"
+            left={
+              <button
+                type="button"
+                onClick={() => creation.setStep('editor')}
+                aria-label="Close share sheet"
+                className={SHARE_BUTTON}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            }
+            right={
+              <button
+                type="button"
+                onClick={() => setShowSchedule((s) => !s)}
+                aria-label="Schedule this post"
+                aria-expanded={showSchedule}
+                className={SHARE_BUTTON}
+              >
+                <Clock className="h-5 w-5" />
+              </button>
+            }
+          />
+          <div className="flex flex-1 flex-col px-[23px] pb-[max(32px,env(safe-area-inset-bottom))]">
+            {showSchedule && (
+              <div className="mb-3 flex items-center gap-2">
+                <input
+                  type="datetime-local"
+                  value={scheduleAt}
+                  onChange={(e) => setScheduleAt(e.target.value)}
+                  aria-label="Schedule date and time"
+                  className="h-11 min-w-0 flex-1 rounded-[12px] border border-black/15 bg-white px-3 text-[14px] dark:border-white/20 dark:bg-[#111827]"
+                />
+                <button
+                  type="button"
+                  disabled={!scheduleAt || creation.isScheduling || creation.isPreparing}
+                  onClick={() => void creation.schedulePost(scheduleAt, prepareMedia)}
+                  className="h-11 shrink-0 rounded-[12px] bg-black px-4 text-[14px] font-medium text-white disabled:opacity-50 dark:bg-[#5f03ff] cursor-pointer"
+                >
+                  {creation.isScheduling ? 'Scheduling…' : 'Schedule'}
+                </button>
+              </div>
+            )}
+            <div className="flex max-h-[330px] shrink-0 items-center justify-center overflow-hidden rounded-[25px]">
+              {isVideo ? (
+                <video src={media.src} muted controls playsInline className="max-h-[330px] w-full bg-black object-contain" />
+              ) : (
+                <StudioCanvas src={media.src} edits={edits} onMoveText={moveText} maxHeight={330} />
+              )}
+            </div>
+            <textarea
+              rows={3}
+              maxLength={3000}
+              value={creation.caption}
+              onChange={(e) => creation.setCaption(e.target.value)}
+              placeholder="Type caption"
+              aria-label="Caption"
+              className="mt-[18px] w-full shrink-0 resize-none bg-transparent text-[16px] outline-none placeholder:text-black/45 dark:placeholder:text-white/50"
+            />
+            {creation.captionError && (
+              <p role="alert" className="mb-2 text-[12px] text-[#e11d48]">
+                {creation.captionError}
+              </p>
+            )}
+            <div className={SHARE_ROW}>
+              <Music className="h-6 w-6 shrink-0" />
+              {pickedTrack?.cover && (
+                <img src={pickedTrack.cover} alt="" className="h-[29px] w-[29px] shrink-0 rounded-[7px] object-cover" />
+              )}
+              <select
+                value={pickedTrack?.id ?? 'None'}
+                onChange={(e) =>
+                  creation.setSelectedAudio(musicOptions.find((t) => t.id === e.target.value) ?? null)
+                }
+                aria-label="Music and audio"
+                className="h-10 w-full min-w-0 appearance-none bg-transparent text-[15px] font-medium outline-none dark:bg-[#0b0f1a]"
+              >
+                <option value="None">Add music</option>
+                {musicOptions.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="shrink-0 border-t border-dashed border-black/25 py-4 text-[16px] dark:border-white/20">
+              <TagPeople key={creation.composerId} value={creation.tagged} onChange={creation.setTagged} plain />
+            </div>
+            <label className={SHARE_ROW}>
+              <button type="button" onClick={useMyLocation} aria-label="Use my location" className="shrink-0 cursor-pointer">
+                <MapPin className="h-6 w-6" />
+              </button>
+              <input
+                type="text"
+                value={creation.location}
+                onChange={(e) => creation.setLocation(e.target.value)}
+                placeholder="Add Location"
+                aria-label="Location"
+                className="h-10 w-full min-w-0 bg-transparent text-[16px] font-medium outline-none placeholder:text-black dark:placeholder:text-white"
+              />
+            </label>
+            <div className="shrink-0 border-t border-dashed border-black/25 dark:border-white/20" />
+            <button
+              type="button"
+              disabled={creation.isPublishing || creation.isPreparing}
+              onClick={() => void publish()}
+              className="mt-auto inline-flex h-[55px] w-full shrink-0 translate-y-0 items-center justify-center gap-2.5 rounded-[10px] bg-[#5f03ff] text-[16px] font-medium text-white disabled:opacity-60 cursor-pointer"
+            >
+              <FigmaIcon src={FIGMA_ICONS.sendOutline} mode="mask" className="h-5 w-5 text-white" />
+              {creation.isPreparing ? 'Preparing...' : creation.isPublishing ? 'Sharing...' : 'Share'}
+            </button>
+            <button
+              type="button"
+              disabled={creation.isSavingDraft || creation.isPreparing}
+              onClick={() => void creation.saveDraft(prepareMedia)}
+              className="mx-auto mt-3 shrink-0 text-[14px] font-medium text-[#5f03ff] disabled:opacity-60 dark:text-[#b794ff] cursor-pointer"
+            >
+              {creation.isSavingDraft ? 'Saving…' : 'Save draft'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ================= STEP 3: SHARE / POST MODAL OVERLAY ================= */}
-      {creation.step === 'details' && (
+      {!isPhone && creation.step === 'details' && (
         <div
           onClick={() => creation.setStep('editor')}
           className="animate-[infliq-fade-in_0.16s_ease-out] fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
@@ -1060,19 +1573,7 @@ export function CreatePostStudioView({
                   <span className="text-[14px] font-medium text-black dark:text-white">Location</span>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (typeof navigator !== 'undefined' && navigator.geolocation) {
-                        navigator.geolocation.getCurrentPosition(
-                          (pos) =>
-                            creation.setLocation(
-                              `${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)}`
-                            ),
-                          () => toast.error('Could not get your location. Please type it.')
-                        );
-                      } else {
-                        toast.error('This browser cannot share your location. Please type it.');
-                      }
-                    }}
+                    onClick={useMyLocation}
                     className="text-[11.5px] font-semibold text-[#5f03ff] hover:underline dark:text-[#b794ff] cursor-pointer"
                   >
                     Use GPS
@@ -1169,9 +1670,7 @@ export function CreatePostStudioView({
               <button
                 type="button"
                 disabled={creation.isPublishing || creation.isPreparing}
-                onClick={async () => {
-                  if (await creation.publishPost(prepareMedia)) onClose();
-                }}
+                onClick={() => void publish()}
                 className="inline-flex h-[48px] w-[156px] items-center justify-center gap-2 rounded-[12px] bg-[#5f03ff] text-[14.5px] font-semibold text-white shadow-md shadow-[#5f03ff]/25 transition hover:bg-[#4900cc] disabled:opacity-60 cursor-pointer"
               >
                 <FigmaIcon src={FIGMA_ICONS.sendOutline} mode="mask" className="h-4 w-4 text-white" />

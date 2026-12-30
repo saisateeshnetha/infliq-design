@@ -82,6 +82,11 @@ export function AppLayout({ app }: { app: AppController }) {
         (videos.isShortsLoading || Boolean(videos.currentShort))
       }
       isVisionMode={nav.route === ROUTES.VIDEOS && videos.mode === 'vision'}
+      hidePhoneTabBar={
+        nav.route === ROUTES.MESSAGES &&
+        Boolean(messaging.activeChat) &&
+        (messaging.mobileThreadOpen || messaging.inVideoCall)
+      }
       isVisionWatching={
         nav.route === ROUTES.VIDEOS && videos.mode === 'vision' && Boolean(videos.watchingVideo)
       }

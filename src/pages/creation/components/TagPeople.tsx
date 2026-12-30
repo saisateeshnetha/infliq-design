@@ -12,7 +12,14 @@ import { asList, toPerson, type ApiPerson } from '@/utils/apiShapes';
 /** The most people the server accepts on one post. */
 const MAX_TAGS = 30;
 
-export function TagPeople({ value, onChange }: { value: ApiPerson[]; onChange: (next: ApiPerson[]) => void }) {
+interface TagPeopleProps {
+  value: ApiPerson[];
+  onChange: (next: ApiPerson[]) => void;
+  /** Row without a box, for the phone share page. */
+  plain?: boolean;
+}
+
+export function TagPeople({ value, onChange, plain }: TagPeopleProps) {
   const myId = useAppSelector((s) => s.auth.user?.id);
   const [text, setText] = useState('');
   const query = useDebouncedValue(text.trim(), 250);
@@ -26,17 +33,37 @@ export function TagPeople({ value, onChange }: { value: ApiPerson[]; onChange: (
 
   return (
     <div className="relative">
-      <label className="mt-1.5 flex h-[46px] items-center gap-2 rounded-[12px] border border-[#d0d5dd] px-3.5 text-[13.5px] dark:border-white/15">
-        <UserPlus className="h-4 w-4 shrink-0 text-[#737373]" />
+      <label
+        className={
+          plain
+            ? 'flex h-10 items-center gap-[13px] font-medium'
+            : 'mt-1.5 flex h-[46px] items-center gap-2 rounded-[12px] border border-[#d0d5dd] px-3.5 text-[13.5px] dark:border-white/15'
+        }
+      >
+        <UserPlus className={plain ? 'h-6 w-6 shrink-0' : 'h-4 w-4 shrink-0 text-[#737373]'} />
         <input
           type="text"
           value={text}
           disabled={full}
           onChange={(e) => setText(e.target.value)}
-          placeholder={full ? `You can tag up to ${MAX_TAGS} people` : 'Add Participants'}
+          placeholder={full ? `You can tag up to ${MAX_TAGS} people` : plain ? 'Tag People' : 'Add Participants'}
           aria-label="Tag people"
-          className="w-full min-w-0 bg-transparent outline-none placeholder:text-[#737373]"
+          className={`w-full min-w-0 bg-transparent outline-none ${
+            plain ? 'placeholder:text-black dark:placeholder:text-white' : 'placeholder:text-[#737373]'
+          }`}
         />
+        {plain && value.length > 0 && (
+          <span className="flex shrink-0 -space-x-2.5">
+            {value.slice(0, 4).map((p) => (
+              <img
+                key={p.id}
+                src={p.avatar}
+                alt=""
+                className="h-10 w-10 rounded-full border-2 border-white object-cover dark:border-[#0b0f1a]"
+              />
+            ))}
+          </span>
+        )}
       </label>
       {text.trim() && (
         <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-[220px] overflow-y-auto rounded-[12px] border border-[#e5e5ea] bg-white p-1 shadow-lg dark:border-white/15 dark:bg-[#1e293b]">

@@ -16,6 +16,7 @@ import {
   Captions,
   Settings,
   Maximize2,
+  Heart,
   ThumbsUp,
   MoreVertical,
   Mail,
@@ -42,6 +43,10 @@ import { useAppSelector } from '@/store/hooks';
 import type { useVideosController } from '@/hooks/controllers/useVideosController';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+
+function seekTo(player: HTMLVideoElement | null, percent: number) {
+  if (player && player.duration > 0) player.currentTime = (percent / 100) * player.duration;
+}
 
 interface VisionWatchViewProps {
   videos: ReturnType<typeof useVideosController>;
@@ -71,6 +76,8 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
   const [captionsOn, setCaptionsOn] = useState(false);
   const [upNextFilter, setUpNextFilter] = useState('all');
   const [showFullDesc, setShowFullDesc] = useState(false);
+  /** On a phone the comments stay folded into one box until tapped. */
+  const [commentsOpen, setCommentsOpen] = useState(false);
   const [likedVideo, setLikedVideo] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [sortNewest, setSortNewest] = useState(false);
@@ -166,14 +173,14 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
   };
 
   return (
-    <div className={`grid grid-cols-1 ${theaterMode ? 'lg:grid-cols-1' : 'lg:grid-cols-[1fr_380px]'} gap-6 pt-1`}>
+    <div className={`grid grid-cols-1 ${theaterMode ? 'lg:grid-cols-1' : 'lg:grid-cols-[1fr_380px]'} gap-6 sm:pt-1`}>
       {/* Main Video Player & Meta */}
       <div className="space-y-4">
         {/* Mobile Back trigger */}
         <button
           type="button"
           onClick={() => videos.setWatchingVideo(null)}
-          className="inline-flex md:hidden items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#5f03ff] dark:text-slate-300 cursor-pointer"
+          className="hidden sm:inline-flex md:hidden items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#5f03ff] dark:text-slate-300 cursor-pointer"
         >
           <ChevronLeft className="h-4 w-4" /> Back to Vision
         </button>
@@ -181,8 +188,16 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
         {/* Player Surface */}
         <div
           ref={playerContainerRef}
-          className="relative aspect-video overflow-hidden rounded-[18px] bg-black shadow-lg"
+          className="relative aspect-video overflow-hidden rounded-[18px] bg-black shadow-lg max-sm:-mx-4 max-sm:rounded-none max-sm:shadow-none"
         >
+          <button
+            type="button"
+            onClick={() => videos.setWatchingVideo(null)}
+            aria-label="Back to Vision"
+            className="absolute top-3 left-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white sm:hidden cursor-pointer"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
           {v.failed ? (
             <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-6 text-center text-white">
               <p className="text-sm font-semibold">This video is unavailable</p>
@@ -261,6 +276,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                 const rect = e.currentTarget.getBoundingClientRect();
                 const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
                 setProgressPct(pct);
+                seekTo(playerEl, pct);
               }}
               className="mb-3 h-[4px] w-full cursor-pointer rounded-full bg-white/30"
             >
@@ -366,17 +382,27 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
           </div>
         </div>
 
-        <h1 className="text-[19px] font-bold text-black dark:text-white">{v.title}</h1>
+        <h1 className="text-[19px] font-bold text-black max-sm:text-[20px] max-sm:leading-[26px] dark:text-white">{v.title}</h1>
+        <p className="-mt-2! flex flex-wrap gap-x-2 text-[12px] leading-[18px] text-[#62676e] sm:hidden dark:text-slate-400">
+          <span>
+            {v.views} · {v.age}
+          </span>
+          {v.tags.map((t) => (
+            <span key={t} className="text-[#3158b9] dark:text-[#8fb0ff]">
+              {t}
+            </span>
+          ))}
+        </p>
 
         {/* Creator & Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 max-sm:flex-col-reverse max-sm:items-stretch max-sm:gap-[15px]">
+          <div className="flex items-center gap-3.5 max-sm:justify-between max-sm:border-t max-sm:border-[#eceef0] max-sm:pt-3.5 max-sm:dark:border-white/10">
             <button
               type="button"
               onClick={() => onOpenProfile?.(v.creatorId || v.creator, v.creator)}
-              className="flex items-center gap-3.5 text-left cursor-pointer transition hover:opacity-85"
+              className="flex min-w-0 items-center gap-3.5 text-left cursor-pointer transition hover:opacity-85 max-sm:gap-2.5"
             >
-              <img src={v.avatar || defaultAvatar} alt={v.creator} className="h-10 w-10 rounded-full object-cover bg-[#f2eefd]" />
+              <img src={v.avatar || defaultAvatar} alt={v.creator} className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd] max-sm:h-[45px] max-sm:w-[45px]" />
               <div>
                 <p className="flex items-center gap-1.5 text-[14.5px] font-bold text-black dark:text-white">
                   <span>{v.creator}</span>
@@ -389,7 +415,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
               type="button"
               onClick={() => setFollowing(creatorId, !isSubscribed)}
               disabled={!creatorId || isFollowPending(creatorId)}
-              className={`ml-3 h-[38px] rounded-full px-7 text-[13px] font-semibold transition cursor-pointer ${
+              className={`ml-3 h-[38px] shrink-0 rounded-full px-7 text-[13px] max-sm:px-[17px] font-semibold transition cursor-pointer ${
                 isSubscribed
                   ? 'bg-[#efefef] text-black dark:bg-[#111827] dark:text-white'
                   : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'
@@ -399,7 +425,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-[359px]:gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -414,10 +440,11 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
               className={`inline-flex h-[38px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition cursor-pointer ${
                 likedVideo
                   ? 'bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff]'
-                  : 'bg-[#f4f4f6] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white'
+                  : 'bg-[#f4f4f6] max-sm:bg-[#f0f1f3] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white'
               }`}
             >
-              <ThumbsUp className={`h-4 w-4 ${likedVideo ? 'fill-[#5f03ff]' : 'fill-black dark:fill-white'}`} />{' '}
+              <ThumbsUp className={`h-4 w-4 max-sm:hidden ${likedVideo ? 'fill-[#5f03ff]' : 'fill-black dark:fill-white'}`} />
+              <Heart className={`h-[19px] w-[19px] sm:hidden ${likedVideo ? 'fill-[#5f03ff]' : ''}`} />{' '}
               {controls.hideLikeCount ? 'Like' : displayedLikes}
             </button>
             <button
@@ -440,7 +467,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
               className={`inline-flex h-[38px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold cursor-pointer ${
                 isSaved
                   ? 'bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff]'
-                  : 'bg-[#f4f4f6] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white'
+                  : 'bg-[#f4f4f6] max-sm:bg-[#f0f1f3] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white'
               }`}
             >
               <FigmaIcon src={FIGMA_ICONS.visionSave} mode="mask" className="h-4 w-4" />{' '}
@@ -451,7 +478,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                 type="button"
                 onClick={() => setMoreMenuOpen((o) => !o)}
                 aria-label="More options"
-                className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#f4f4f6] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white cursor-pointer"
+                className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#f4f4f6] max-sm:bg-[#f0f1f3] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white cursor-pointer"
               >
                 <MoreVertical className="h-4 w-4" />
               </button>
@@ -514,17 +541,19 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
         </div>
 
         {/* Description Card */}
-        <div className="rounded-[16px] bg-[#f4f4f6] p-4 text-[13px] dark:bg-[#111827]">
-          <p className="font-bold text-black dark:text-white">
+        <div className="rounded-[16px] bg-[#f4f4f6] p-4 text-[13px] max-sm:rounded-[12px] max-sm:bg-[#f1f2f4] max-sm:p-[13px] max-sm:text-[12px] max-sm:leading-[17.4px] dark:bg-[#111827]">
+          <p className="font-bold text-black max-sm:font-medium dark:text-white">
             {v.views} · {v.age}
           </p>
-          <p className="mt-1.5 text-[#333333] dark:text-slate-300">
+          <p
+            className={`mt-1.5 whitespace-pre-line wrap-anywhere text-[#333333] max-sm:mt-[3px] max-sm:text-[#101318] dark:text-slate-300 max-sm:dark:text-slate-300 ${
+              showFullDesc ? '' : 'line-clamp-2'
+            }`}
+          >
             {v.description}
-            {showFullDesc &&
-              ' Filmed across sunrise passes and quiet reflection pools with minimal gear to stay present in every scene.'}
           </p>
-          <div className="mt-2.5 flex items-center justify-between">
-            <div className="flex flex-wrap gap-2 text-[#5f03ff] dark:text-[#b794ff]">
+          <div className="mt-2.5 max-sm:mt-0 flex items-center justify-between">
+            <div className="flex flex-wrap gap-2 text-[#5f03ff] max-sm:hidden dark:text-[#b794ff]">
               {v.tags.map((t) => (
                 <span key={t}>{t}</span>
               ))}
@@ -532,15 +561,32 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
             <button
               type="button"
               onClick={() => setShowFullDesc((s) => !s)}
-              className="font-bold text-black hover:text-[#5f03ff] dark:text-white cursor-pointer"
+              className="font-bold text-black hover:text-[#5f03ff] max-sm:font-normal dark:text-white cursor-pointer"
             >
-              {showFullDesc ? 'Show less' : 'Show more'}
+              <span className="max-sm:hidden">{showFullDesc ? 'Show less' : 'Show more'}</span>
+              <span className="sm:hidden">{showFullDesc ? 'less' : 'more'}</span>
             </button>
           </div>
         </div>
 
         {/* Comments Preview */}
-        <div className="space-y-4 pt-2">
+        <button
+          type="button"
+          aria-expanded={commentsOpen}
+          onClick={() => setCommentsOpen((o) => !o)}
+          className="-mt-1! block w-full rounded-[12px] bg-[#f1f2f4] p-[13px] text-left text-[12px] leading-[18px] sm:hidden dark:bg-[#111827] cursor-pointer"
+        >
+          <span className="block text-[#656b72] dark:text-slate-400">
+            {controls.commentsDisabled ? 'Comments are off' : `Comments ${watchComments.length}`}
+          </span>
+          <span className="mt-[5px] flex items-center justify-between gap-3 text-[#101318] dark:text-white">
+            <span className="truncate">
+              {watchComments[0] && !controls.commentsDisabled ? `“${watchComments[0].text}”` : 'Add a comment...'}
+            </span>
+            <ChevronLeft className={`h-3.5 w-3.5 shrink-0 ${commentsOpen ? 'rotate-90' : 'rotate-180'}`} />
+          </span>
+        </button>
+        <div className={`space-y-4 pt-2 ${commentsOpen ? '' : 'max-sm:hidden'}`}>
           <div className="flex items-center justify-between">
             <h3 className="text-[16px] font-bold text-black dark:text-white">
               {controls.commentsDisabled ? 'Comments' : `${watchComments.length} Comments`}
@@ -634,7 +680,10 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
       {/* Up Next Sidebar */}
       <aside className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-[17px] font-bold text-black dark:text-white">Up next</h3>
+          <h3 className="text-[17px] font-bold text-black max-sm:text-[19px] dark:text-white">
+            <span className="max-sm:hidden">Up next</span>
+            <span className="sm:hidden">More like this</span>
+          </h3>
           <div className="flex items-center gap-2.5 text-[12.5px] text-[#737373] dark:text-slate-400">
             <span>Autoplay</span>
             <button
@@ -655,7 +704,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:hidden">
           <button
             type="button"
             onClick={() => setUpNextFilter('all')}
@@ -693,15 +742,15 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
           )}
         </div>
 
-        <div className="space-y-3.5">
+        <div className="space-y-3.5 max-sm:space-y-3">
           {upNext.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => videos.setWatchingVideo(item)}
-              className="flex w-full gap-3 text-left transition hover:opacity-85 cursor-pointer"
+              className="flex w-full gap-3 text-left transition hover:opacity-85 max-sm:items-center max-sm:rounded-[12px] max-sm:border max-sm:border-[#d9d9d9] max-sm:p-[11px] max-sm:dark:border-white/15 cursor-pointer"
             >
-              <div className="relative h-[86px] w-[152px] sm:h-[106px] sm:w-[188px] shrink-0 overflow-hidden rounded-[12px] bg-gradient-to-br from-[#5f03ff]/15 to-[#16132b]">
+              <div className="relative h-[68px] w-[120px] max-sm:rounded-[8px] max-[359px]:w-[100px] sm:h-[106px] sm:w-[188px] shrink-0 overflow-hidden rounded-[12px] bg-gradient-to-br from-[#5f03ff]/15 to-[#16132b]">
                 {item.thumbnail ? (
                   <img src={item.thumbnail} alt={item.title} className="h-full w-full object-cover" />
                 ) : (
@@ -718,16 +767,26 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                 )}
               </div>
               <div className="min-w-0 flex-1 py-0.5">
-                <p className="line-clamp-2 text-[13.5px] font-bold leading-snug text-black dark:text-white">
+                <p className="line-clamp-2 text-[13.5px] font-bold leading-snug text-black max-sm:text-[14px] max-sm:leading-[20px] dark:text-white">
                   {item.title}
                 </p>
-                <p className="mt-1.5 text-[12px] text-[#737373] dark:text-slate-400">
-                  {item.creator}
-                </p>
-                <p className="text-[11.5px] text-[#8e8e93]">
-                  {item.views} · {item.age}
-                </p>
+                <div className="flex items-center gap-2 max-sm:mt-1.5">
+                  <img
+                    src={item.avatar || defaultAvatar}
+                    alt=""
+                    className="h-10 w-10 shrink-0 rounded-full object-cover sm:hidden"
+                  />
+                  <div className="min-w-0">
+                    <p className="mt-1.5 truncate text-[12px] text-[#737373] max-sm:mt-0 max-sm:font-bold max-sm:text-black dark:text-slate-400 max-sm:dark:text-white">
+                      {item.creator}
+                    </p>
+                    <p className="text-[11.5px] text-[#8e8e93] max-sm:text-[11px] max-sm:text-[#595959] max-sm:dark:text-slate-400">
+                      {item.views} · {item.age}
+                    </p>
+                  </div>
+                </div>
               </div>
+              <Play className="h-6 w-6 shrink-0 text-black sm:hidden dark:text-white" />
             </button>
           ))}
         </div>

@@ -3,7 +3,7 @@
  * Page frame of the signed-in app: top bar, side menu, phone tab bar and right rail.
  */
 import { useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, X } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { useAppTranslation } from '@/lib/i18n';
 import { PRIMARY_NAV_ITEMS, MOBILE_TAB_ITEMS, ROUTES } from '@/constants/navigation';
@@ -38,6 +38,8 @@ interface AppShellViewProps {
   /** Shorts fill the whole phone screen: no top bar, and a dark see-through tab bar. */
   isShortsMode?: boolean;
   isVisionMode?: boolean;
+  /** An open chat or call uses the whole phone screen. */
+  hidePhoneTabBar?: boolean;
   isVisionWatching?: boolean;
   onVisionBack?: () => void;
   hideLeftNav?: boolean;
@@ -75,6 +77,7 @@ export function AppShellView({
   showMessagesRail = true,
   isShortsMode = false,
   isVisionMode = false,
+  hidePhoneTabBar = false,
   isVisionWatching = false,
   onVisionBack,
   hideLeftNav = false,
@@ -116,7 +119,7 @@ export function AppShellView({
     setMobileSearchOpen(false);
     onSearchChange('');
   };
-  const searchResults = searchOpen && (
+  const searchResults = (searchOpen || mobileSearchOpen) && (
     <GlobalSearchResults
       query={searchQuery}
       onOpenProfile={(id, name) => {
@@ -307,7 +310,7 @@ export function AppShellView({
       {/* ================= MOBILE TOP HEADER ================= */}
       <header
         className={`sticky top-0 z-40 md:hidden bg-linear-to-b from-[#e9e9e9] to-white dark:from-[#111827] dark:to-[#0b0f1a] ${
-          PAGES_WITH_OWN_PHONE_BAR.has(route) ? 'hidden' : isShortsMode || isVisionWatching ? 'max-sm:hidden' : ''
+          PAGES_WITH_OWN_PHONE_BAR.has(route) ? 'hidden' : isShortsMode || isVisionMode ? 'max-sm:hidden' : ''
         }`}
       >
         <div className="flex h-[72px] items-center justify-between px-[23px]">
@@ -347,13 +350,24 @@ export function AppShellView({
         {mobileSearchOpen && (
           <div
             {...searchBoxProps}
-            className="relative border-t border-black/5 px-4 py-2.5 dark:border-white/10"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search"
+            className="fixed inset-0 z-50 flex flex-col justify-end bg-white px-4 pt-[88px] pb-[calc(20px+env(safe-area-inset-bottom))] dark:bg-[#0b0f1a] [&>[role=region]]:static [&>[role=region]]:order-1 [&>[role=region]]:mb-auto [&>[role=region]]:max-h-none [&>[role=region]]:min-h-0 [&>[role=region]]:border-0 [&>[role=region]]:p-1 [&>[role=region]]:shadow-none [&>[role=region]]:dark:bg-transparent"
           >
-            <label className="flex h-10 items-center gap-2.5 rounded-[12px] border border-[#c8c8c8] bg-white px-3 focus-within:border-[#5f03ff] dark:border-[#33304a] dark:bg-[#1b192e]">
+            <button
+              type="button"
+              onClick={finishSearch}
+              aria-label="Close search"
+              className="absolute top-5 right-[23px] inline-flex h-[47px] w-[47px] items-center justify-center rounded-full bg-[#ececec] text-black dark:bg-[#1e293b] dark:text-white cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <label className="order-2 mt-3 flex h-[55px] shrink-0 items-center gap-2.5 rounded-[15px] border border-[#d0d5dd] bg-white px-4 focus-within:border-[#5f03ff] dark:border-[#33304a] dark:bg-[#1b192e]">
               <FigmaIcon
                 src={FIGMA_ICONS.searchBold}
                 mode="mask"
-                className="h-4 w-4 text-[#494949] dark:text-slate-400"
+                className="h-5 w-5 text-[#494949] dark:text-slate-400"
               />
               <input
                 type="text"
@@ -362,7 +376,7 @@ export function AppShellView({
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={isVisionMode ? 'Search videos, creators and more' : 'Search'}
                 autoFocus
-                className="w-full bg-transparent text-[14px] text-black outline-none placeholder:text-[#787878] dark:text-slate-100 dark:placeholder:text-slate-400"
+                className="w-full bg-transparent text-[16px] text-black outline-none placeholder:text-[#787878] dark:text-slate-100 dark:placeholder:text-slate-400"
               />
               {searchQuery && (
                 <button
@@ -504,7 +518,7 @@ export function AppShellView({
         <main
           id="main-content"
           className={`min-w-0 flex-1 ${rightRail ? 'xl:w-[44.04%] xl:flex-none' : ''} ${
-            route === ROUTES.MESSAGES ? 'pb-16 md:pb-0' : 'pb-24 md:pb-8'
+            hidePhoneTabBar ? '' : route === ROUTES.MESSAGES ? 'pb-16 md:pb-0' : 'pb-24 md:pb-8'
           }`}
         >
           {children}
@@ -517,7 +531,7 @@ export function AppShellView({
       {/* ================= MOBILE BOTTOM GLASS TAB BAR ================= */}
       <nav
         aria-label="Mobile navigation"
-        className={`fixed inset-x-0 bottom-0 z-40 flex md:hidden h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-black/10 bg-white/80 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0b0f1a]/85 ${
+        className={`fixed inset-x-0 bottom-0 z-40 ${hidePhoneTabBar || mobileSearchOpen ? 'hidden' : 'flex'} md:hidden h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-black/10 bg-white/80 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0b0f1a]/85 ${
           isShortsMode
             ? 'max-sm:border-white/35 max-sm:bg-black/45 dark:max-sm:border-white/35 dark:max-sm:bg-black/45 max-sm:[&_button]:!text-white'
             : ''
@@ -576,6 +590,7 @@ export function AppShellView({
               <NavIcon
                 id={tab.id}
                 active={active}
+                solid
                 className={`h-6 w-6 ${isShortsMode && active ? 'max-sm:[&_path]:fill-current' : ''}`}
               />
             </button>

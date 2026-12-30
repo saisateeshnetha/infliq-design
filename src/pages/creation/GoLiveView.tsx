@@ -311,21 +311,22 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
   ).padStart(2, "0")}`;
 
   return (
-    <main className="relative flex min-h-dvh flex-col md:flex-row bg-black text-white">
+    <main className="relative flex min-h-dvh max-md:h-dvh max-md:overflow-hidden flex-col md:flex-row bg-black text-white">
       {/* Top Bar */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-3 py-4 sm:px-6 sm:py-5">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-3 py-4 sm:px-6 sm:py-5 max-md:px-[23px] max-md:pt-7">
         <div className="pointer-events-auto flex min-w-0 items-center gap-3">
           <img
             src={authUser?.avatar || defaultAvatar}
             alt={authUser?.name || authUser?.username || "Host"}
-            className="h-9 w-9 shrink-0 rounded-full sm:h-10 sm:w-10 border border-white/25 object-cover bg-white"
+            className="h-9 w-9 shrink-0 rounded-full sm:h-10 sm:w-10 max-md:h-11 max-md:w-11 border border-white/25 object-cover bg-white"
           />
-          <span className="hidden truncate text-[15px] font-semibold text-white min-[440px]:block">
+          <span className="truncate text-[15px] font-semibold text-white max-md:text-[18px] max-md:font-medium">
             {authUser?.name || authUser?.username || "INFLIQ Live"}
           </span>
         </div>
 
-        <div className="pointer-events-auto flex shrink-0 items-center gap-1 min-[360px]:gap-1.5 sm:gap-2.5">
+        <div className="pointer-events-auto flex shrink-0 items-center gap-1 min-[360px]:gap-1.5 sm:gap-2.5 max-md:gap-5">
+          <div className="md:contents max-md:absolute max-md:top-[88px] max-md:right-[27px] max-md:flex max-md:flex-col max-md:gap-3">
           <button
             type="button"
             onClick={handleToggleRecording}
@@ -355,9 +356,21 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
           </button>
           <button
             type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(window.location.href);
+              toast.success("Live stream link copied");
+            }}
+            aria-label="Share live stream"
+            className="inline-flex h-9 w-9 sm:h-10 sm:w-10 md:order-1 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 cursor-pointer"
+          >
+            <Share2 className="h-4 w-4" />
+          </button>
+          </div>
+          <button
+            type="button"
             onClick={creation.toggleMute}
             aria-label={creation.isMuted ? "Unmute audio" : "Mute audio"}
-            className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 cursor-pointer"
+            className="inline-flex h-9 w-9 sm:h-10 sm:w-10 max-md:h-12 max-md:w-12 max-md:border max-md:border-white/20 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 cursor-pointer"
           >
             {creation.isMuted ? (
               <VolumeX className="h-4 w-4" />
@@ -367,20 +380,9 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
           </button>
           <button
             type="button"
-            onClick={() => {
-              void navigator.clipboard?.writeText(window.location.href);
-              toast.success("Live stream link copied");
-            }}
-            aria-label="Share live stream"
-            className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 cursor-pointer"
-          >
-            <Share2 className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
             onClick={onClose}
             aria-label="End live stream"
-            className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-[#ff0379] text-white transition hover:bg-[#e1006b] cursor-pointer"
+            className="inline-flex h-9 w-9 sm:h-10 sm:w-10 max-md:h-12 max-md:w-12 max-md:border max-md:border-white/20 max-md:bg-white/15 md:order-2 items-center justify-center rounded-full bg-[#ff0379] text-white transition hover:bg-[#e1006b] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -388,8 +390,8 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
       </div>
 
       {/* Host Broadcast Canvas */}
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-black px-3 py-16 sm:px-6">
-        <div className="relative h-[52vh] md:h-[min(84vh,calc(100dvh-128px))] w-full max-w-[780px] overflow-hidden rounded-[8px] bg-black">
+      <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-black px-3 py-16 sm:px-6 max-md:absolute max-md:inset-0 max-md:p-0">
+        <div className="relative h-full md:h-[min(84vh,calc(100dvh-128px))] w-full max-w-[780px] overflow-hidden md:rounded-[8px] bg-black">
           {hasCameraStream && cameraEnabled ? (
             <video
               ref={localVideoRef}
@@ -399,7 +401,7 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
               className={`h-full w-full object-cover ${facingMode === "user" ? "-scale-x-100" : ""}`}
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-[#110f24] px-6 text-center">
+            <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-[#110f24] px-6 max-md:pb-[34dvh] text-center">
               <img
                 src={authUser?.avatar || defaultAvatar}
                 alt={authUser?.name || authUser?.username || "Host"}
@@ -410,14 +412,14 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
               </p>
             </div>
           )}
-          <div className="absolute top-4 right-3 flex items-center gap-1.5 whitespace-nowrap sm:right-4 sm:gap-2">
+          <div className="absolute top-4 right-3 flex items-center gap-1.5 whitespace-nowrap sm:right-4 sm:gap-2 max-md:top-[96px] max-md:right-auto max-md:left-[23px] max-md:flex-row-reverse">
             <span className="rounded-full bg-[#5f03ff]/90 px-2 sm:px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
-              <span className="max-[379px]:hidden">Preview · </span>Coming Soon
+              <span className="max-[379px]:hidden md:max-lg:hidden">Preview · </span>Coming Soon
             </span>
             <span className="rounded-[10px] bg-black/65 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur-xs">
               {liveTimer}
             </span>
-            <span className="animate-pulse rounded-[10px] bg-[#ff0379] px-4 py-1 text-[13px] font-bold tracking-wider text-white shadow-md">
+            <span className="animate-pulse rounded-[10px] bg-[#ff0379] px-4 py-1 text-[13px] font-bold tracking-wider text-white shadow-md max-md:rounded-full max-md:text-[16px] max-md:font-semibold max-md:tracking-normal">
               LIVE
             </span>
           </div>
@@ -425,13 +427,13 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
       </div>
 
       {/* Right Live Chat Column */}
-      <aside className="relative flex h-[44vh] md:h-dvh w-full md:w-[440px] shrink-0 flex-col justify-between border-t md:border-t-0 md:border-l border-dashed border-white/10 bg-[#050507] px-6 pt-6 md:pt-20 pb-6">
+      <aside className="relative max-md:z-10 max-md:mt-auto flex h-[58dvh] max-h-[560px] md:h-dvh md:max-h-none w-full md:w-[440px] shrink-0 flex-col justify-between md:border-l border-dashed border-white/10 bg-[#050507] max-md:bg-transparent max-md:bg-linear-to-t max-md:from-black/85 max-md:via-black/45 max-md:to-transparent px-6 pt-6 md:pt-20 pb-6 max-md:pb-0">
         <div className="flex items-center justify-between">
           <button
             type="button"
             onClick={() => setTopicIdx((i) => (i + 1) % LIVE_TOPICS.length)}
             title="Switch live topic"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#ff2c55] px-3.5 py-1 text-[12px] font-semibold text-white transition hover:opacity-90 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#ff2c55] px-3.5 py-1 text-[12px] font-semibold text-white transition hover:opacity-90 max-md:text-[14px] max-md:font-normal max-md:[&>span]:text-[#ffe600] cursor-pointer"
           >
             <span>★</span> {LIVE_TOPICS[topicIdx]}
           </button>
@@ -458,7 +460,7 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
             </p>
           ) : (
             creation.liveMessages.map((m) => (
-              <p key={m.id} className="text-[12.5px] leading-relaxed">
+              <p key={m.id} className="text-[12.5px] leading-relaxed max-md:text-[15px]">
                 <span className="font-bold text-white">{m.user}:</span>{" "}
                 <span className="text-white/80">{m.text}</span>
               </p>
@@ -536,14 +538,14 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
             e.preventDefault();
             creation.sendLiveMessage();
           }}
-          className="relative z-10 flex h-[96px] flex-col justify-between rounded-[18px] bg-[#212126]/85 p-4 backdrop-blur-md"
+          className="relative z-10 flex h-[96px] flex-col justify-between rounded-[18px] bg-[#212126]/85 p-4 backdrop-blur-md max-md:-mx-6 max-md:h-[calc(92px+env(safe-area-inset-bottom))] max-md:shrink-0 max-md:flex-row max-md:items-center max-md:rounded-none max-md:bg-white/25 max-md:px-[30px] max-md:pb-[calc(16px+env(safe-area-inset-bottom))]"
         >
           <input
             type="text"
             value={creation.liveInput}
             onChange={(e) => creation.setLiveInput(e.target.value)}
             placeholder="Type message"
-            className="w-full bg-transparent text-[13px] text-white outline-none placeholder:text-white/60"
+            className="w-full min-w-0 bg-transparent text-[13px] text-white outline-none placeholder:text-white/60 max-md:text-[16px] max-md:placeholder:text-white"
           />
           <div className="flex items-center justify-end gap-3">
             <button
@@ -555,7 +557,7 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
               <FigmaIcon
                 src={FIGMA_ICONS.fingerLoveLive}
                 mode="mask"
-                className="h-[24px] w-[18px] text-white"
+                className="h-[24px] w-[18px] text-white max-md:h-[30px] max-md:w-[23px]"
               />
             </button>
           </div>

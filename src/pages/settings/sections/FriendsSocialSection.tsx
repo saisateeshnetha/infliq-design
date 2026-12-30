@@ -4,7 +4,7 @@
  */
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { CloseFriendsPanel, LimitedAccountsPanel } from '@/pages/settings/components/SocialListsPanel';
-import { ToggleRow, NavRow } from '@/pages/settings/components/SettingsRows';
+import { SettingsHead, ToggleRow, NavRow } from '@/pages/settings/components/SettingsRows';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
 const TAG_LABELS: Record<string, string> = {
@@ -28,14 +28,12 @@ export function FriendsSocialSection({ panel }: { panel: SettingsPanelState }) {
 
   return (
     <div className="space-y-4">
-      <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
-        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
-          Friends &amp; Social
-        </h1>
-        <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
-          Decide who can see your activity and connect with you.
-        </p>
-      </div>
+      <SettingsHead
+        title="Friends &amp; Social"
+        text="Decide who can see your activity and connect with you."
+        phoneTitle="Your people, your space"
+        phoneText="Find friends and choose how others can connect with you."
+      />
       <h2 className="pt-1 text-[16px] font-bold text-black dark:text-white">
         Privacy and visibility
       </h2>

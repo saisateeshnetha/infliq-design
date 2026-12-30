@@ -10,15 +10,18 @@ import { FigmaIcon } from '@/components/common/FigmaIcon';
 export function NavIcon({
   id,
   active,
+  solid = false,
   className = 'h-[20px] w-[20px]',
 }: {
   id: RouteId | 'create';
   active: boolean;
+  /** Filled globe of the phone tab bar. */
+  solid?: boolean;
   className?: string;
 }) {
   let src = FIGMA_ICONS.navExplore;
   if (id === ROUTES.EXPLORE) {
-    src = active ? FIGMA_ICONS.navExploreActive : FIGMA_ICONS.navExplore;
+    src = active ? (solid ? FIGMA_ICONS.navExploreSolid : FIGMA_ICONS.navExploreActive) : FIGMA_ICONS.navExplore;
   } else if (id === ROUTES.FEED) {
     src = active ? FIGMA_ICONS.navFeed : FIGMA_ICONS.navFeedInactive;
   } else if (id === ROUTES.VIDEOS) {

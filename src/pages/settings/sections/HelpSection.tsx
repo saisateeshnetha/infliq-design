@@ -3,12 +3,35 @@
  * Help topics, support tickets and problem reports.
  */
 import toast from 'react-hot-toast';
-import { Search } from 'lucide-react';
+import { Flag, Headphones, KeyRound, MessageCircle, Search, Shield, UserRoundCog, Users } from 'lucide-react';
 import { errorMessage } from '@/utils/apiShapes';
 import { problemReportSchema, validateWithSchema } from '@/schemas/validationSchemas';
 import { SupportTicketDetail } from '@/pages/settings/components/SupportTicketDetail';
-import { NavRow } from '@/pages/settings/components/SettingsRows';
+import { InfoCard, SettingsHead, SEARCH_BOX, NavRow } from '@/pages/settings/components/SettingsRows';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
+
+const TOPICS = [
+  {
+    title: 'Account access',
+    icon: KeyRound,
+    desc: 'Login issues, password recovery and keeping your account secure.',
+  },
+  {
+    title: 'Privacy and safety',
+    icon: Shield,
+    desc: 'Control your audience, report content and manage interactions.',
+  },
+  {
+    title: 'Using INFLIQ',
+    icon: Users,
+    desc: 'Learn about posts, messages, profiles and community features.',
+  },
+  {
+    title: 'Your information',
+    icon: UserRoundCog,
+    desc: 'Understand your data, permissions and account preferences.',
+  },
+];
 
 export function HelpSection({ panel }: { panel: SettingsPanelState }) {
   const {
@@ -30,18 +53,21 @@ export function HelpSection({ panel }: { panel: SettingsPanelState }) {
     ctrl,
   } = panel;
 
+  const search = helpSearch.trim().toLowerCase();
+  const topics = TOPICS.filter(
+    (topic) => topic.title.toLowerCase().includes(search) || topic.desc.toLowerCase().includes(search)
+  );
+
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
-        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
-          Help
-        </h1>
-        <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
-          Find answers, get support and tell us when something isn’t working.
-        </p>
-      </div>
+      <SettingsHead
+        title="Help"
+        text="Find answers, get support and tell us when something isn’t working."
+        phoneTitle="We're here for you"
+        phoneText="Get help with your account, report an issue or check in on a request."
+      />
 
-      <label className="flex h-[50px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#111827]">
+      <label className={SEARCH_BOX}>
         <Search className="h-4 w-4 text-[#475467] dark:text-slate-400" />
         <input
           type="text"
@@ -54,32 +80,26 @@ export function HelpSection({ panel }: { panel: SettingsPanelState }) {
 
       <h2 className="text-[16px] font-bold text-black dark:text-white">Browse support topics</h2>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {[
-          {
-            title: 'Account access',
-            desc: 'Login issues, password recovery and keeping your account secure.',
-          },
-          {
-            title: 'Privacy and safety',
-            desc: 'Control your audience, report content and manage interactions.',
-          },
-          {
-            title: 'Using INFLIQ',
-            desc: 'Learn about posts, messages, profiles and community features.',
-          },
-          {
-            title: 'Your information',
-            desc: 'Understand your data, permissions and account preferences.',
-          },
-        ]
-          .filter(
-            (t) =>
-              !helpSearch.trim() ||
-              t.title.toLowerCase().includes(helpSearch.trim().toLowerCase()) ||
-              t.desc.toLowerCase().includes(helpSearch.trim().toLowerCase())
-          )
-          .map((topic) => (
+      <div className="md:hidden">
+        {topics.map((topic) => (
+          <NavRow
+            key={topic.title}
+            icon={topic.icon}
+            title={topic.title}
+            subtitle={topic.desc}
+            onClick={() => setHelpTopicDetail(topic)}
+          />
+        ))}
+        <NavRow
+          icon={Flag}
+          title="Report a problem"
+          subtitle="Tell us what isn't working"
+          expanded={reportProblemOpen}
+          onClick={() => setReportProblemOpen((o) => !o)}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-4 max-md:hidden">
+        {topics.map((topic) => (
           <div
             key={topic.title}
             className="flex flex-col justify-between rounded-[16px] border border-[#e5e5ea] bg-white p-6 dark:border-white/10 dark:bg-[#111827]"
@@ -124,7 +144,7 @@ export function HelpSection({ panel }: { panel: SettingsPanelState }) {
       )}
 
       <div className="border-t border-[#ececf1] pt-5 dark:border-white/10">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 max-md:hidden">
           <div>
             <p className="text-[15px] font-bold text-black dark:text-white">
               Something not working?
@@ -188,6 +208,7 @@ export function HelpSection({ panel }: { panel: SettingsPanelState }) {
           </form>
         )}
         <NavRow
+          icon={MessageCircle}
           title="Your support requests"
           subtitle="View the status of reports and conversations with support"
           expanded={supportTicketsOpen}
@@ -238,6 +259,13 @@ export function HelpSection({ panel }: { panel: SettingsPanelState }) {
           </div>
         )}
       </div>
+      <button
+        type="button"
+        onClick={() => setReportProblemOpen(true)}
+        className="block w-full md:hidden cursor-pointer"
+      >
+        <InfoCard icon={Headphones} title="Need a hand?" text="Send our team a message and follow the reply here." />
+      </button>
     </div>
   );
 }

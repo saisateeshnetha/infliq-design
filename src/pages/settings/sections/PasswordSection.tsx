@@ -8,7 +8,7 @@ import { changePasswordSchema, validateWithSchema } from '@/schemas/validationSc
 import { refreshAccessToken } from '@/lib/httpClient';
 import { isTokenValid, loadPersistedSession } from '@/lib/tokenManager';
 import { setRefreshedAccessToken } from '@/store/slices/authSlice';
-import { ToggleRow, NavRow } from '@/pages/settings/components/SettingsRows';
+import { SettingsHead, ToggleRow, NavRow } from '@/pages/settings/components/SettingsRows';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
 export function PasswordSection({ panel }: { panel: SettingsPanelState }) {
@@ -38,14 +38,12 @@ export function PasswordSection({ panel }: { panel: SettingsPanelState }) {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
-        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
-          Password &amp; Security
-        </h1>
-        <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
-          Keep your account safe and control where you’re logged in.
-        </p>
-      </div>
+      <SettingsHead
+        title="Password &amp; Security"
+        text="Keep your account safe and control where you’re logged in."
+        phoneTitle="Keep your account safe"
+        phoneText="Manage how you sign in and where your account is being used."
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
         <div className="space-y-4">

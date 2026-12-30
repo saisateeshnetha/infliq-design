@@ -26,7 +26,7 @@ export interface StudioText {
   color: string;
   blend: 'normal' | 'multiply' | 'screen' | 'overlay';
   opacity: number;
-  effect: 'none' | 'shadow' | 'outline' | 'neon';
+  effect: 'none' | 'shadow' | 'outline' | 'neon' | 'box';
   /** Top of the text as a share of the picture height; null centres it. */
   y: number | null;
   /** Sideways move as a share of the picture width. */
@@ -230,6 +230,23 @@ export function drawStudio(
       ? (height - node.height()) / 2
       : keepInside(text.y * height, node.height(), height)
   );
+  if (text.effect === 'box') {
+    const lines = Math.max(...node.textArr.map((line) => line.width), 1);
+    const spare = node.width() - lines;
+    const left = text.align === 'right' ? spare : text.align === 'center' ? spare / 2 : 0;
+    const pad = text.size * 0.3;
+    const box = new Konva.Rect({
+      width: lines + pad * 2,
+      height: node.height() + pad * 2,
+      fill: '#0b0b0b',
+      cornerRadius: pad,
+      listening: false,
+    });
+    const follow = () => box.position({ x: node.x() + left - pad, y: node.y() - pad });
+    follow();
+    node.on('xChange yChange', follow);
+    layer.add(box);
+  }
   layer.add(node);
   layer.draw();
   return node;

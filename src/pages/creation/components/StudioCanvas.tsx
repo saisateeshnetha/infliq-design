@@ -18,11 +18,13 @@ interface StudioCanvasProps {
   src: string;
   edits: StudioEdits;
   onMoveText: (x: number, y: number) => void;
+  /** Tallest the preview may get, in screen pixels. */
+  maxHeight?: number;
   /** Shown on top of the picture. */
   children?: ReactNode;
 }
 
-export function StudioCanvas({ src, edits, onMoveText, children }: StudioCanvasProps) {
+export function StudioCanvas({ src, edits, onMoveText, maxHeight = Infinity, children }: StudioCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const holderRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage | null>(null);
@@ -60,7 +62,7 @@ export function StudioCanvas({ src, edits, onMoveText, children }: StudioCanvasP
     const draw = () => {
       if (!active) return;
       const frame = frameSize(img, edits.crop);
-      const scale = Math.min(1, room / frame.width);
+      const scale = Math.min(maxHeight === Infinity ? 1 : Infinity, room / frame.width, maxHeight / frame.height);
       stage.size({ width: frame.width * scale, height: frame.height * scale });
       stage.scale({ x: scale, y: scale });
       const text = drawStudio(stage, img, edits, window.devicePixelRatio || 1);
@@ -83,7 +85,7 @@ export function StudioCanvas({ src, edits, onMoveText, children }: StudioCanvasP
     return () => {
       active = false;
     };
-  }, [img, room, edits, onMoveText]);
+  }, [img, room, maxHeight, edits, onMoveText]);
 
   useEffect(
     () => () => {

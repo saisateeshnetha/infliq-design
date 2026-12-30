@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import EmojiPicker, { type EmojiClickData } from 'emoji-picker-react';
 import { Virtuoso } from 'react-virtuoso';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Search, Phone, Video, Paperclip, Send, Smile, Mic, Square, SquarePen, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, Search, Phone, Video, Paperclip, Send, Smile, Mic, Square, SquarePen, X } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import type { useMessagingController } from '@/hooks/controllers/useMessagingController';
 import { notifyComingSoon } from '@/utils/comingSoon';
@@ -54,6 +54,7 @@ export function MessagesInboxView({
   const streamRef = useRef<MediaStream | null>(null);
   const typingTimerRef = useRef<number | null>(null);
   const accessToken = useAppSelector((s) => s.auth.accessToken);
+  const authUser = useAppSelector((s) => s.auth.user);
 
   useEffect(() => {
     getRealtimeSocket(accessToken);
@@ -122,7 +123,11 @@ export function MessagesInboxView({
   }
 
   return (
-    <div className="mx-auto grid h-[calc(100dvh-64px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-82px)] max-w-[1280px] grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[320px_1fr] xl:grid-cols-[360px_1fr] overflow-hidden bg-white dark:bg-[#0b0f1a]">
+    <div
+      className={`mx-auto grid ${
+        messaging.activeChat && messaging.mobileThreadOpen ? 'h-dvh' : 'h-[calc(100dvh-64px-env(safe-area-inset-bottom))]'
+      } md:h-[calc(100dvh-82px)] max-w-[1280px] grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[320px_1fr] xl:grid-cols-[360px_1fr] overflow-hidden bg-white dark:bg-[#0b0f1a]`}
+    >
       {/* Left Conversation List */}
       <aside
         className={`flex min-h-0 h-full min-w-0 flex-col overflow-hidden border-r border-black/10 p-4 dark:border-white/10 ${
@@ -331,15 +336,16 @@ export function MessagesInboxView({
         ) : (
           <>
             {/* Thread Header */}
-            <div className="flex items-center justify-between border-b border-black/10 bg-white px-4 sm:px-5 py-3.5 dark:border-white/10 dark:bg-[#0b0f1a]">
-              <div className="flex min-w-0 items-center gap-3">
+            <div className="flex items-center justify-between border-b border-black/10 bg-white px-4 sm:px-5 py-3.5 max-md:shrink-0 max-md:gap-2 max-md:bg-linear-to-b max-md:from-[#e9e9e9] max-md:to-[#f7f7f7] max-md:px-[clamp(12px,5.3vw,23px)] max-md:py-4 dark:border-white/10 dark:bg-[#0b0f1a] max-md:dark:from-[#111827] max-md:dark:to-[#0b0f1a]">
+              <div className="flex min-w-0 items-center gap-3 max-md:flex-1">
                 <button
                   type="button"
                   onClick={() => messaging.setMobileThreadOpen(false)}
                   aria-label="Back to conversations"
-                  className="inline-flex lg:hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-[#111827] cursor-pointer"
+                  className="inline-flex lg:hidden h-9 w-9 max-md:h-[47px] max-md:w-[47px] shrink-0 items-center justify-center rounded-full bg-slate-100 max-md:bg-[#d5d5d5] dark:bg-[#111827] max-md:dark:bg-[#1e293b] cursor-pointer"
                 >
-                  <ArrowLeft className="h-4 w-4" />
+                  <ArrowLeft className="h-4 w-4 max-md:hidden" />
+                  <ChevronLeft className="h-5 w-5 md:hidden" />
                 </button>
                 <button
                   type="button"
@@ -347,23 +353,23 @@ export function MessagesInboxView({
                     messaging.activeChat &&
                     onOpenProfile?.(messaging.activeChat.id, messaging.activeChat.name)
                   }
-                  className="flex min-w-0 items-center gap-3 text-left cursor-pointer transition hover:opacity-85"
+                  className="flex min-w-0 items-center gap-3 text-left cursor-pointer transition hover:opacity-85 max-md:mx-auto max-md:gap-1.5"
                 >
                   <img
                     src={messaging.activeChat.avatar || defaultAvatar}
                     alt={messaging.activeChat.name}
-                    className="h-10 w-10 rounded-full object-cover bg-[#f2eefd]"
+                    className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd] min-[400px]:max-md:h-[52px] min-[400px]:max-md:w-[52px]"
                   />
-                  <div>
-                    <p className="text-sm font-bold text-black dark:text-white">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-black dark:text-white">
                       {messaging.activeChat.name}
                     </p>
-                    <p className="text-[11px] text-emerald-500">Active now</p>
+                    <p className="text-[11px] text-emerald-500 max-md:hidden">Active now</p>
                   </div>
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2 min-[400px]:max-md:gap-3">
                 {!isRealtimeEnabled() && (
                   <ComingSoonBadge className="max-sm:hidden" />
                 )}
@@ -376,7 +382,7 @@ export function MessagesInboxView({
                   }}
                   aria-label="Audio call, coming soon"
                   title="Coming soon"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#1e293b] dark:text-slate-200 dark:hover:bg-[#334155] cursor-pointer"
+                  className="inline-flex h-10 w-10 min-[360px]:max-md:h-[47px] min-[360px]:max-md:w-[47px] items-center justify-center rounded-full bg-slate-100 max-md:bg-[#d5d5d5] text-slate-700 max-md:text-black max-md:dark:text-slate-100 hover:bg-slate-200 dark:bg-[#1e293b] dark:text-slate-200 dark:hover:bg-[#334155] cursor-pointer"
                 >
                   <Phone className="h-4 w-4" />
                 </button>
@@ -389,7 +395,7 @@ export function MessagesInboxView({
                   }}
                   aria-label="Video call, coming soon"
                   title="Coming soon"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#1e293b] dark:text-slate-200 dark:hover:bg-[#334155] cursor-pointer"
+                  className="inline-flex h-10 w-10 min-[360px]:max-md:h-[47px] min-[360px]:max-md:w-[47px] items-center justify-center rounded-full bg-slate-100 max-md:bg-[#d5d5d5] text-slate-700 max-md:text-black max-md:dark:text-slate-100 hover:bg-slate-200 dark:bg-[#1e293b] dark:text-slate-200 dark:hover:bg-[#334155] cursor-pointer"
                 >
                   <Video className="h-4 w-4" />
                 </button>
@@ -397,9 +403,9 @@ export function MessagesInboxView({
             </div>
 
             {/* Virtualized Message Bubbles (react-virtuoso) */}
-            <div className="min-h-0 flex-1 p-5 overflow-hidden flex flex-col">
+            <div className="min-h-0 flex-1 p-5 max-md:px-[clamp(12px,5.3vw,23px)] max-md:pt-2.5 max-md:pb-2 overflow-hidden flex flex-col">
               <div className="mb-3 flex justify-center">
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-500 shadow-xs dark:bg-[#1e293b] dark:text-slate-300">
+                <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-500 shadow-xs max-md:bg-[#ececec] max-md:px-[22px] max-md:py-[5px] max-md:text-[14px] max-md:text-black max-md:shadow-none dark:bg-[#1e293b] dark:text-slate-300 max-md:dark:text-slate-100">
                   Today
                 </span>
               </div>
@@ -428,20 +434,20 @@ export function MessagesInboxView({
                     return (
                       <div
                         key={m.id}
-                        className={`mb-3 flex items-end gap-2.5 ${isMe ? 'justify-end' : 'justify-start'}`}
+                        className={`mb-3 flex items-end gap-2.5 max-md:items-start max-md:gap-2 ${isMe ? 'justify-end' : 'justify-start'}`}
                       >
                         {!isMe && (
                           <img
                             src={messaging.activeChat?.avatar || defaultAvatar}
                             alt=""
-                            className="h-7 w-7 rounded-full object-cover bg-[#f2eefd]"
+                            className="h-7 w-7 max-md:h-11 max-md:w-11 shrink-0 rounded-full object-cover bg-[#f2eefd]"
                           />
                         )}
                         <div
-                          className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-xs ${
+                          className={`max-w-[75%] wrap-anywhere rounded-2xl px-4 py-2.5 text-sm shadow-xs max-md:max-w-[68%] max-md:rounded-[15px] max-md:bg-[#e6e6e6] max-md:text-black max-md:shadow-none max-md:dark:bg-[#1e293b] max-md:dark:text-slate-100 ${
                             isMe
-                              ? 'bg-[#5f03ff] text-white'
-                              : 'bg-white text-black dark:bg-[#1e293b] dark:text-slate-100'
+                              ? 'bg-[#5f03ff] text-white max-md:rounded-tr-none'
+                              : 'bg-white max-md:rounded-tl-none text-black dark:bg-[#1e293b] dark:text-slate-100'
                           }`}
                         >
                           {/^https?:\/\/.*\.(webm|ogg|mp3|wav)(\?.*)?$/i.test(m.text.trim()) ||
@@ -452,12 +458,19 @@ export function MessagesInboxView({
                           )}
                           <span
                             className={`mt-1 block text-[10px] ${
-                              isMe ? 'text-white/70' : 'text-slate-400'
+                              isMe ? 'text-white/70 max-md:text-slate-500 max-md:dark:text-slate-400' : 'text-slate-400 max-md:text-slate-500 max-md:dark:text-slate-400'
                             }`}
                           >
                             {m.time}
                           </span>
                         </div>
+                        {isMe && (
+                          <img
+                            src={authUser?.avatar || defaultAvatar}
+                            alt=""
+                            className="h-11 w-11 shrink-0 rounded-full object-cover bg-[#f2eefd] md:hidden"
+                          />
+                        )}
                       </div>
                     );
                   }}
@@ -484,7 +497,7 @@ export function MessagesInboxView({
                 setEmojiOpen(false);
                 messaging.sendMessage();
               }}
-              className="relative shrink-0 flex items-center gap-2.5 border-t border-black/10 bg-white p-4 dark:border-white/10 dark:bg-[#0b0f1a]"
+              className="relative shrink-0 flex items-center gap-2.5 border-t border-black/10 bg-white p-4 max-md:px-[clamp(12px,5.3vw,23px)] max-md:pb-[calc(16px+env(safe-area-inset-bottom))] max-md:gap-2 dark:border-white/10 dark:bg-[#0b0f1a]"
             >
               {emojiOpen && (
                 <div className="absolute bottom-20 left-4 z-30 shadow-2xl">
@@ -501,7 +514,7 @@ export function MessagesInboxView({
                 type="button"
                 onClick={() => setEmojiOpen((o) => !o)}
                 aria-label="Toggle emoji picker"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 text-slate-600 transition hover:border-[#5f03ff] hover:text-[#5f03ff] dark:border-white/15 dark:text-slate-300 cursor-pointer"
+                className="inline-flex h-10 w-10 max-md:order-3 max-md:w-7 max-md:border-0! shrink-0 items-center justify-center rounded-full border border-black/10 text-slate-600 transition hover:border-[#5f03ff] hover:text-[#5f03ff] dark:border-white/15 dark:text-slate-300 cursor-pointer"
               >
                 <Smile className="h-4 w-4" />
               </button>
@@ -532,7 +545,7 @@ export function MessagesInboxView({
                 disabled={uploadingMedia}
                 onClick={() => fileInputRef.current?.click()}
                 aria-label="Attach media"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 text-slate-600 transition hover:border-[#5f03ff] hover:text-[#5f03ff] disabled:opacity-50 dark:border-white/15 dark:text-slate-300 cursor-pointer"
+                className="inline-flex h-10 w-10 max-md:order-1 max-md:h-11 max-md:w-11 max-md:bg-[#ececec] max-md:text-black max-md:dark:bg-[#1e293b] max-md:dark:text-slate-100 shrink-0 items-center justify-center rounded-full border border-black/10 text-slate-600 transition hover:border-[#5f03ff] hover:text-[#5f03ff] disabled:opacity-50 dark:border-white/15 dark:text-slate-300 cursor-pointer"
               >
                 <Paperclip className="h-4 w-4" />
               </button>
@@ -541,7 +554,7 @@ export function MessagesInboxView({
                 disabled={uploadingMedia}
                 onClick={handleToggleVoiceNote}
                 aria-label={recordingVoice ? 'Stop voice note' : 'Record voice note'}
-                className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition disabled:opacity-50 cursor-pointer ${
+                className={`inline-flex h-10 w-10 max-md:order-4 max-md:h-9 max-md:w-9 max-md:border-0 shrink-0 items-center justify-center rounded-full border transition disabled:opacity-50 cursor-pointer ${
                   recordingVoice
                     ? 'border-[#e11d48] bg-[#e11d48] text-white animate-pulse'
                     : 'border-black/10 text-slate-600 hover:border-[#5f03ff] hover:text-[#5f03ff] dark:border-white/15 dark:text-slate-300'
@@ -554,13 +567,14 @@ export function MessagesInboxView({
                 value={messaging.messageDraft}
                 onChange={(e) => messaging.setMessageDraft(e.target.value)}
                 placeholder="Type message"
-                className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+                className="min-w-0 flex-1 bg-transparent text-sm max-md:order-2 max-md:text-[16px] outline-none"
               />
               <button
                 type="submit"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#5f03ff] text-white hover:bg-[#4900cc] cursor-pointer"
+                aria-label="Send message"
+                className="inline-flex h-10 w-10 max-md:order-5 max-md:h-[51px] max-md:w-[49px] shrink-0 items-center justify-center rounded-xl bg-[#5f03ff] text-white hover:bg-[#4900cc] cursor-pointer"
               >
-                <Send className="h-4 w-4" />
+                <Send className="h-4 w-4 max-md:h-[22px] max-md:w-[22px]" />
               </button>
             </form>
           </>

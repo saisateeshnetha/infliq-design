@@ -27,7 +27,7 @@ function VisionTabIcon() {
 }
 
 const PHONE_TAB =
-  'max-sm:pointer-events-auto max-sm:pb-0 max-sm:text-[25px] max-sm:leading-[29px] max-sm:font-semibold max-sm:!text-white';
+  'max-sm:pointer-events-auto max-sm:pb-0 max-sm:text-[25px] max-sm:leading-[29px] max-sm:font-semibold';
 
 interface VideosHubViewProps {
   videos: ReturnType<typeof useVideosController>;
@@ -42,7 +42,7 @@ export function VideosHubView({ videos, onOpenProfile }: VideosHubViewProps) {
   return (
     <div
       className={`w-full px-3 sm:px-5 ${
-        isShorts ? `pt-0 pb-4 xl:px-0 ${isFullScreen ? '' : 'max-sm:pt-3'}` : 'pt-[14px] pb-4 md:pl-[34px] xl:pr-8'
+        isShorts ? 'pt-0 pb-4 xl:px-0' : 'max-sm:px-4 max-sm:pt-0 pt-[14px] pb-4 md:pl-[34px] xl:pr-8'
       }`}
     >
       {/* Sub-header tabs: Shorts | Vision */}
@@ -52,12 +52,12 @@ export function VideosHubView({ videos, onOpenProfile }: VideosHubViewProps) {
         } ${
           isFullScreen
             ? 'max-sm:pointer-events-none max-sm:fixed max-sm:inset-x-0 max-sm:top-0 max-sm:z-[31] max-sm:mb-0 max-sm:border-0 max-sm:bg-linear-to-b max-sm:from-black/45 max-sm:to-transparent max-sm:pt-[calc(24px+env(safe-area-inset-top))] max-sm:pb-8'
-            : ''
+            : 'max-sm:mb-0 max-sm:border-0 max-sm:pt-[calc(24px+env(safe-area-inset-top))] max-sm:pb-[22px]'
         }`}
       >
         <div
           className={`flex w-full items-center justify-around ${
-            isFullScreen ? 'max-sm:justify-center max-sm:gap-[17px]' : isShorts ? '' : 'mx-auto max-w-[540px] sm:justify-start sm:gap-[228px] md:mx-0 md:pl-[10px]'
+            `max-sm:justify-center max-sm:gap-[17px] ${isShorts ? '' : 'mx-auto max-w-[540px] sm:justify-start sm:gap-[228px] md:mx-0 md:pl-[10px]'}`
           }`}
         >
           <button
@@ -70,12 +70,12 @@ export function VideosHubView({ videos, onOpenProfile }: VideosHubViewProps) {
               isShorts
                 ? 'text-[#5f03ff] dark:text-[#b794ff]'
                 : 'text-[#8c8c8c] hover:text-black dark:text-slate-400 dark:hover:text-white'
-            } ${isFullScreen ? PHONE_TAB : ''}`}
+            } ${PHONE_TAB} ${isFullScreen ? 'max-sm:!text-white' : 'max-sm:!text-[#0d1117] dark:max-sm:!text-white'}`}
           >
-            <span className={isFullScreen ? 'max-sm:hidden' : undefined}>
+            <span className="max-sm:hidden">
               <ShortsTabIcon />
             </span>
-            <span>Shorts</span>
+            <span className={isShorts ? undefined : 'max-sm:opacity-45'}>Shorts</span>
             {isShorts && (
               <span className="max-sm:hidden absolute inset-x-[-14px] -bottom-px h-[3px] rounded-full bg-[#5f03ff] dark:bg-[#b794ff]" />
             )}
@@ -91,14 +91,14 @@ export function VideosHubView({ videos, onOpenProfile }: VideosHubViewProps) {
               !isShorts
                 ? 'text-[#5f03ff] dark:text-[#b794ff]'
                 : 'text-[#8c8c8c] hover:text-black dark:text-slate-400 dark:hover:text-white'
-            } ${isFullScreen ? PHONE_TAB : ''}`}
+            } ${PHONE_TAB} ${isFullScreen ? 'max-sm:!text-white' : 'max-sm:!text-[#0d1117] dark:max-sm:!text-white'}`}
           >
-            <span className={isFullScreen ? 'max-sm:hidden' : undefined}>
+            <span className="max-sm:hidden">
               <VisionTabIcon />
             </span>
-            <span className={isFullScreen ? 'max-sm:opacity-50' : undefined}>Vision</span>
+            <span className={isShorts ? 'max-sm:opacity-50' : undefined}>Vision</span>
             {!isShorts && (
-              <span className="absolute inset-x-[-14px] -bottom-px h-[3px] rounded-full bg-[#5f03ff] dark:bg-[#b794ff]" />
+              <span className="max-sm:hidden absolute inset-x-[-14px] -bottom-px h-[3px] rounded-full bg-[#5f03ff] dark:bg-[#b794ff]" />
             )}
           </button>
         </div>

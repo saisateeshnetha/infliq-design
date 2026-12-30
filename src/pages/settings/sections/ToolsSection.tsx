@@ -3,8 +3,9 @@
  * Activity, saved posts and account type.
  */
 import toast from 'react-hot-toast';
+import { Activity, Bookmark, Download, UserCog } from 'lucide-react';
 import { ToolsExtrasPanel } from '@/pages/settings/components/ToolsExtrasPanel';
-import { NavRow } from '@/pages/settings/components/SettingsRows';
+import { SettingsHead, NavRow } from '@/pages/settings/components/SettingsRows';
 import { useGetDataExportsQuery } from '@/services/api';
 import { asList, formatDate, pick, errorMessage } from '@/utils/apiShapes';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
@@ -28,20 +29,19 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
 
   return (
     <div className="space-y-5">
-      <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
-        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
-          Tools
-        </h1>
-        <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
-          Manage your activity, information and connected experiences.
-        </p>
-      </div>
+      <SettingsHead
+        title="Tools"
+        text="Manage your activity, information and connected experiences."
+        phoneTitle="More ways to make it yours"
+        phoneText="Manage your content, understand your activity and take control of your data."
+      />
 
       <h2 className="text-[16px] font-bold text-black dark:text-white">Your account tools</h2>
 
       <div>
         <NavRow
           title="Your activity"
+          icon={Activity}
           subtitle={`${ctrl.myPosts.length} published posts · ${ctrl.followingList.length} following`}
           expanded={toolsSubPanel === 'activity'}
           onClick={() => setToolsSubPanel((p) => (p === 'activity' ? null : 'activity'))}
@@ -55,6 +55,7 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
         )}
         <NavRow
           title="Saved and archived content"
+          icon={Bookmark}
           subtitle={`${ctrl.savedPosts.length} saved · ${ctrl.archivedPosts.length} archived`}
           expanded={toolsSubPanel === 'saved'}
           onClick={() => setToolsSubPanel((p) => (p === 'saved' ? null : 'saved'))}
@@ -68,6 +69,7 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
         )}
         <NavRow
           title="Download your information"
+          icon={Download}
           subtitle={
             exportStatus
               ? `Last request: ${exportStatus}${exportDate ? ` · ${exportDate}` : ''}`
@@ -94,6 +96,7 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
         )}
         <NavRow
           title="Account type and creator tools"
+          icon={UserCog}
           subtitle={`Current: ${accountTypeChoice} account`}
           expanded={toolsSubPanel === 'account-type'}
           onClick={() => setToolsSubPanel((p) => (p === 'account-type' ? null : 'account-type'))}

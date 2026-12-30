@@ -2,7 +2,10 @@
  * @module pages/settings/sections/VerifiedSection.tsx
  * Verification request.
  */
+import { InfoCard, SettingsHead } from '@/pages/settings/components/SettingsRows';
 import toast from 'react-hot-toast';
+import { BadgeCheck } from 'lucide-react';
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { errorMessage } from '@/utils/apiShapes';
 import { FIGMA_ICONS } from '@/constants/media';
 import { validateWithSchema, verificationRequestSchema } from '@/schemas/validationSchemas';
@@ -30,18 +33,38 @@ export function VerifiedSection({ panel }: { panel: SettingsPanelState }) {
     ctrl,
   } = panel;
 
+  const isVerified = Boolean(ctrl.verificationStatus?.isVerified);
+  const { userProfile } = ctrl;
+
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
-        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
-          Verified
-        </h1>
-        <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
-          Help your community recognise your authentic account.
+      <div className="flex flex-col items-center gap-2 py-3 md:hidden">
+        <img src={userProfile.avatar} alt="" className="h-16 w-16 rounded-full object-cover" />
+        <p className="text-[18px] leading-6 font-bold text-black dark:text-white">{userProfile.name}</p>
+        <p className="flex items-center gap-1.5 text-[12px] leading-4 font-medium text-black dark:text-slate-300">
+          {isVerified && <VerifiedBadge size={14} />}
+          {isVerified ? 'Verified' : 'Not verified yet'}
         </p>
       </div>
+      <SettingsHead
+        title="Verified"
+        text="Help your community recognise your authentic account."
+        phoneTitle="Authentically you"
+        phoneText="Your verified badge helps people know they're connecting with the real you."
+      />
 
-      <div className="flex flex-col sm:flex-row sm:items-center gap-6 rounded-[18px] bg-[#f2eefd] p-7 dark:bg-[#5f03ff]/15">
+      <div className="md:hidden">
+        <InfoCard
+          icon={BadgeCheck}
+          title={isVerified ? 'Your account is verified' : 'Stand out as yourself'}
+          text={
+            isVerified
+              ? 'Your badge is visible on your profile and posts.'
+              : 'A verified badge helps people identify the real account behind a creator, public figure or brand.'
+          }
+        />
+      </div>
+      <div className="flex flex-col sm:flex-row sm:items-center gap-6 max-md:hidden rounded-[18px] bg-[#f2eefd] p-7 dark:bg-[#5f03ff]/15">
         <img
           src={FIGMA_ICONS.verifiedBadgeBlue}
           alt="Verified badge"
@@ -202,7 +225,7 @@ export function VerifiedSection({ panel }: { panel: SettingsPanelState }) {
           </button>
           <button
             type="button"
-            disabled={Boolean(ctrl.verificationStatus?.isVerified) || uploadingProof}
+            disabled={isVerified || uploadingProof}
             onClick={async () => {
               const fullName = (verFullName ?? personalForm.name).trim();
               const check = validateWithSchema(verificationRequestSchema, {
@@ -234,7 +257,7 @@ export function VerifiedSection({ panel }: { panel: SettingsPanelState }) {
             }}
             className="h-[44px] rounded-[12px] bg-[#5f03ff] px-7 text-[13px] font-semibold text-white hover:bg-[#4900cc] disabled:opacity-60 cursor-pointer"
           >
-            {ctrl.verificationStatus?.isVerified ? 'Verified' : 'Request verification'}
+            {isVerified ? 'Verified' : 'Request verification'}
           </button>
         </div>
       </div>

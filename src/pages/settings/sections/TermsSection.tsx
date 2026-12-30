@@ -3,17 +3,15 @@
  * Terms of service.
  */
 
+import { SettingsHead } from '@/pages/settings/components/SettingsRows';
+
 export function TermsSection() {
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
-        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
-          Terms &amp; Conditions
-        </h1>
-        <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
-          Last updated: December 2026 · INFLIQ Legal
-        </p>
-      </div>
+      <SettingsHead
+        title="Terms &amp; Conditions"
+        text="Last updated: December 2026 · INFLIQ Legal"
+      />
       {[
         {
           title: '1. Acceptance of Terms',

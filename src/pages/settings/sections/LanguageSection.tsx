@@ -2,6 +2,7 @@
  * @module pages/settings/sections/LanguageSection.tsx
  * App language.
  */
+import { SettingsHead, SEARCH_BOX } from '@/pages/settings/components/SettingsRows';
 import { Search } from 'lucide-react';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
@@ -18,16 +19,14 @@ export function LanguageSection({ panel }: { panel: SettingsPanelState }) {
 
   return (
     <div className="space-y-5">
-      <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
-        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
-          {t('settings.language', 'Language')}
-        </h1>
-        <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
-          {t('settings.language-sub', 'Choose the language used for menus, buttons and notifications.')}
-        </p>
-      </div>
+      <SettingsHead
+        title={t('settings.language', 'Language')}
+        text={t('settings.language-sub', 'Choose the language used for menus, buttons and notifications.')}
+        phoneTitle="Speak your language"
+        phoneText="Choose the language you feel most at home in."
+      />
 
-      <label className="flex h-[50px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#111827]">
+      <label className={SEARCH_BOX}>
         <Search className="h-4 w-4 text-[#475467] dark:text-slate-400" />
         <input
           type="text"

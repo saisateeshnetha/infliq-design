@@ -317,9 +317,9 @@ export function LoginView({
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/45" />
 
-        <header className="relative z-10 space-y-5 px-5 pt-20 pb-6">
+        <header className="relative z-10 space-y-[42px] px-[15px] pt-[clamp(40px,13.8dvh,129px)] pb-8">
           <BrandMark variant="mobile-hero" isDark />
-          <h1 className="text-[36px] leading-[1.16] font-normal text-white drop-shadow">
+          <h1 className="max-w-[399px] text-[clamp(31px,10vw,43px)] leading-[1.2] font-medium text-white [text-shadow:0_4px_4px_rgba(0,0,0,0.25)]">
             {BRAND_CONTENT.taglinePrefix}
             <strong className="font-bold">
               {BRAND_CONTENT.taglineHighlightPrimary} {BRAND_CONTENT.taglineHighlightSecondary}
@@ -328,12 +328,12 @@ export function LoginView({
           </h1>
         </header>
 
-        <section className="relative z-10 px-4 pb-5">
-          <div className="rounded-[32px] bg-white p-7 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]">
+        <section className="relative z-10 px-[15px] pb-4">
+          <div className="rounded-[32px] bg-white px-[clamp(20px,8vw,34px)] pt-[30px] pb-[34px] shadow-[0_4px_14px_rgba(0,0,0,0.3)] dark:border dark:border-white/15 dark:bg-[#111827]">
             <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
               <div>
                 <label
-                  className={`flex h-[54px] items-center gap-2.5 rounded-[15px] border bg-white px-3.5 shadow-xs dark:bg-[#141226] ${
+                  className={`flex h-[55px] items-center gap-2 rounded-[15px] border bg-white px-3.5 shadow-xs dark:bg-[#141226] ${
                     hasIdErr
                       ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
                       : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-white/20'
@@ -355,7 +355,7 @@ export function LoginView({
 
               <div>
                 <label
-                  className={`flex h-[54px] items-center gap-2.5 rounded-[15px] border bg-white px-3.5 shadow-xs dark:bg-[#141226] ${
+                  className={`flex h-[55px] items-center gap-2 rounded-[15px] border bg-white px-3.5 shadow-xs dark:bg-[#141226] ${
                     hasPwdErr
                       ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
                       : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-white/20'
@@ -382,13 +382,13 @@ export function LoginView({
 
               <button
                 type="submit"
-                className="h-[54px] w-full rounded-[10px] bg-[#5f03ff] text-base font-medium text-white shadow-md shadow-[#5f03ff]/30 hover:bg-[#4900cc] cursor-pointer"
+                className="h-[55px] w-full rounded-[10px] bg-[#5f03ff] text-base font-medium text-white shadow-md shadow-[#5f03ff]/30 hover:bg-[#4900cc] cursor-pointer"
               >
                 Login
               </button>
             </form>
 
-            <div className="mt-4 flex items-center justify-between text-xs">
+            <div className="mt-4 flex items-center justify-between text-[13px]">
               <button
                 type="button"
                 onClick={onForgotPassword}
@@ -398,18 +398,18 @@ export function LoginView({
               </button>
               <button
                 type="button"
-                onClick={onSignUp}
-                className="font-medium text-black underline underline-offset-4 dark:text-white cursor-pointer"
+                onClick={() => setSmsLogin(true)}
+                className="font-semibold text-[#5f03ff] dark:text-[#a78bfa] cursor-pointer"
               >
-                Create a New Account
+                Use SMS code
               </button>
             </div>
             <button
               type="button"
-              onClick={() => setSmsLogin(true)}
-              className="mt-4 block w-full text-center text-xs font-semibold text-[#5f03ff] dark:text-[#a78bfa] cursor-pointer"
+              onClick={onSignUp}
+              className="mx-auto mt-6 block text-[16px] leading-6 text-black underline dark:text-white cursor-pointer"
             >
-              Sign in with SMS code
+              Create a New Account
             </button>
           </div>
         </section>

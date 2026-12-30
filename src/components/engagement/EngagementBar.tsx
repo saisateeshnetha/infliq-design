@@ -311,6 +311,16 @@ export function EngagementBar({
           <Bookmark className={`h-[19px] w-[19px] ${saved ? 'fill-current' : ''}`} />
         </button>
       )}
+      {onMore && (
+        <button
+          type="button"
+          onClick={onMore}
+          aria-label="Post options"
+          className="-mr-2 flex h-8 w-8 shrink-0 items-center justify-center text-black dark:text-slate-100 cursor-pointer"
+        >
+          <MoreVertical className="h-5 w-5" strokeWidth={2.5} />
+        </button>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@
  * Notification preferences.
  */
 import { registerBrowserPushSubscription } from '@/services/notificationsService';
-import { ToggleRow } from '@/pages/settings/components/SettingsRows';
+import { SettingsHead, ToggleRow } from '@/pages/settings/components/SettingsRows';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
 export function NotificationsSection({ panel }: { panel: SettingsPanelState }) {
@@ -17,14 +17,12 @@ export function NotificationsSection({ panel }: { panel: SettingsPanelState }) {
 
   return (
     <div className="space-y-3">
-      <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
-        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
-          Notification Preferences
-        </h1>
-        <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
-          Choose what you hear about and how we reach you.
-        </p>
-      </div>
+      <SettingsHead
+        title="Notification Preferences"
+        text="Choose what you hear about and how we reach you."
+        phoneTitle="Stay in the loop"
+        phoneText="Choose what reaches you and when. Make a little room for what matters."
+      />
       <ToggleRow
         title="Pause all notifications"
         subtitle="Temporarily stop push notifications. Your other settings stay the same."

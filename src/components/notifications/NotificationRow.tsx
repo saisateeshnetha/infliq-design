@@ -86,7 +86,7 @@ export function NotificationRow({
               className={`${ICON_BTN} border ${
                 item.accepted
                   ? 'border-[#5f03ff] bg-[#5f03ff] text-white'
-                  : 'border-slate-300 text-slate-500 hover:border-[#5f03ff] dark:border-slate-600'
+                  : 'border-slate-300 text-slate-500 hover:border-[#5f03ff] max-md:border-transparent max-md:bg-[#c4c4c4] max-md:text-white dark:border-slate-600 max-md:dark:bg-slate-600'
               }`}
             >
               <Check className="h-4 w-4" />

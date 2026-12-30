@@ -3,7 +3,8 @@
  * Time spent, creator insights, story archive, payment history, and data preferences.
  */
 import { useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { Archive, ChartNoAxesCombined, Clock, CreditCard, type LucideIcon } from 'lucide-react';
+import { ROW, ROW_TEXT, ROW_TITLE, RowChevron, RowIcon } from '@/pages/settings/components/SettingsRows';
 import {
   useGetAnalyticsOverviewQuery,
   useGetArchivedStoriesQuery,
@@ -18,22 +19,32 @@ import { formatDuration, asList, formatDate, pick, runAction, type ApiRecord } f
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import { ListStatus, PANEL_CLASS } from '@/components/common/ui';
 
-function Section({ title, subtitle, children }: { title: string; subtitle: string; children: () => ReactNode }) {
+function Section({
+  title,
+  subtitle,
+  icon,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  icon: LucideIcon;
+  children: () => ReactNode;
+}) {
   const [open, setOpen] = useState(false);
-  const Icon = open ? ChevronUp : ChevronDown;
   return (
     <div>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between gap-4 border-b border-[#ececf1] py-4 text-left transition hover:opacity-80 dark:border-white/10 cursor-pointer"
+        className={`${ROW} transition hover:opacity-80 cursor-pointer`}
       >
-        <span>
-          <span className="block text-[14px] font-semibold text-black dark:text-white">{title}</span>
-          <span className="mt-0.5 block text-[12px] text-[#737373] dark:text-slate-400">{subtitle}</span>
+        <RowIcon icon={icon} />
+        <span className="min-w-0 flex-1">
+          <span className={`${ROW_TITLE} text-black dark:text-white`}>{title}</span>
+          <span className={ROW_TEXT}>{subtitle}</span>
         </span>
-        <Icon className="h-4 w-4 shrink-0 text-[#8e8e93]" />
+        <RowChevron expanded={open} />
       </button>
       {open && <div className={PANEL_CLASS}>{children()}</div>}
     </div>
@@ -208,10 +219,10 @@ function CheckRow({
   onChange: (next: boolean) => void;
 }) {
   return (
-    <label className="flex items-center justify-between gap-4 border-b border-[#ececf1] py-4 dark:border-white/10 cursor-pointer">
+    <label className={`${ROW} cursor-pointer`}>
       <span>
-        <span className="block text-[14px] font-semibold text-black dark:text-white">{label}</span>
-        <span className="mt-0.5 block text-[12px] text-[#737373] dark:text-slate-400">{hint}</span>
+        <span className={`${ROW_TITLE} text-black dark:text-white`}>{label}</span>
+        <span className={ROW_TEXT}>{hint}</span>
       </span>
       <input
         type="checkbox"
@@ -219,7 +230,7 @@ function CheckRow({
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-[26px] w-[46px] shrink-0 cursor-pointer appearance-none rounded-full bg-[#d4d4d8] p-0.5 transition before:block before:h-[22px] before:w-[22px] before:rounded-full before:bg-white before:shadow before:transition-transform before:content-[''] checked:bg-[#5f03ff] checked:before:translate-x-5 disabled:opacity-60 dark:bg-slate-700 dark:checked:bg-[#5f03ff]"
+        className="h-[26px] w-[52px] shrink-0 cursor-pointer appearance-none rounded-full bg-[#d4d4d8] p-0.5 transition before:block before:h-[22px] before:w-[27px] before:rounded-full before:bg-white before:shadow before:transition-transform before:content-[''] checked:bg-[#5f03ff] checked:before:translate-x-[21px] disabled:opacity-60 dark:bg-slate-700 dark:checked:bg-[#5f03ff]"
       />
     </label>
   );
@@ -263,16 +274,16 @@ export function ToolsExtrasPanel({ isVerified }: { isVerified: boolean }) {
           }}
         />
       )}
-      <Section title="Time spent" subtitle="Your daily time on INFLIQ">
+      <Section icon={Clock} title="Time spent" subtitle="Your daily time on INFLIQ">
         {() => <TimeSpent />}
       </Section>
-      <Section title="Creator insights" subtitle="Views and reach across your posts and stories">
+      <Section icon={ChartNoAxesCombined} title="Creator insights" subtitle="Views and reach across your posts and stories">
         {() => <Insights />}
       </Section>
-      <Section title="Story archive" subtitle="Your expired stories, visible only to you">
+      <Section icon={Archive} title="Story archive" subtitle="Your expired stories, visible only to you">
         {() => <StoryArchive />}
       </Section>
-      <Section title="Payment history" subtitle="Orders and payments on your account">
+      <Section icon={CreditCard} title="Payment history" subtitle="Orders and payments on your account">
         {() => <Payments />}
       </Section>
     </div>

@@ -2,7 +2,7 @@
  * @module pages/settings/sections/AccessibilitySection.tsx
  * Text size, contrast and motion.
  */
-import { ToggleRow, NavRow } from '@/pages/settings/components/SettingsRows';
+import { SettingsHead, ToggleRow, NavRow } from '@/pages/settings/components/SettingsRows';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
 const TEXT_SIZES: Record<string, string> = {
@@ -24,14 +24,12 @@ export function AccessibilitySection({ panel }: { panel: SettingsPanelState }) {
 
   return (
     <div className="space-y-4">
-      <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
-        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
-          Accessibility
-        </h1>
-        <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
-          Make INFLIQ more comfortable to see, hear and navigate.
-        </p>
-      </div>
+      <SettingsHead
+        title="Accessibility"
+        text="Make INFLIQ more comfortable to see, hear and navigate."
+        phoneTitle="A more comfortable experience"
+        phoneText="Adjust how INFLIQ looks, sounds and moves to suit your needs."
+      />
 
       <h2 className="pt-1 text-[16px] font-bold text-black dark:text-white">
         Display and reading
@@ -52,6 +50,7 @@ export function AccessibilitySection({ panel }: { panel: SettingsPanelState }) {
       />
       <NavRow
         title="Text size"
+        value={ctrl.textSize === 'medium' ? 'Default' : TEXT_SIZES[ctrl.textSize]}
         subtitle={`${TEXT_SIZES[ctrl.textSize] ?? ctrl.textSize} · Click to cycle text size`}
         onClick={async () => {
           const order = Object.keys(TEXT_SIZES);

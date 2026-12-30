@@ -78,7 +78,7 @@ export function VideoCallView({
   const callTimer = `${String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:${String(elapsedSec % 60).padStart(2, '0')}`;
 
   return (
-    <main className="relative flex min-h-[85vh] w-full flex-col items-center justify-end overflow-hidden rounded-none md:rounded-3xl bg-[#0e0b22] text-white">
+    <main className="relative flex min-h-[85vh] max-md:min-h-dvh w-full flex-col items-center justify-end overflow-hidden rounded-none md:rounded-3xl bg-[#0e0b22] text-white">
       <img
         src={chat.avatar || defaultAvatar}
         alt={chat.name}
@@ -88,7 +88,7 @@ export function VideoCallView({
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/50" />
 
-      <div className="absolute top-6 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-[11.5px] font-semibold backdrop-blur-md">
+      <div className="absolute top-6 left-1/2 -translate-x-1/2 max-md:top-[150px] max-md:left-[23px] max-md:translate-x-0 z-10 flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-[11.5px] font-semibold backdrop-blur-md">
         <span
           className={`h-2 w-2 rounded-full ${
             lkState === ConnectionState.Connected ? 'bg-emerald-400' : 'bg-[#b794ff]'
@@ -108,13 +108,13 @@ export function VideoCallView({
       <button
         type="button"
         onClick={onEndCall}
-        className="absolute top-6 left-6 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/20 backdrop-blur cursor-pointer"
+        className="absolute top-6 left-6 z-10 inline-flex h-11 w-11 max-md:left-[23px] max-md:h-12 max-md:w-12 items-center justify-center rounded-full bg-white/20 backdrop-blur cursor-pointer"
       >
         <ChevronLeft className="h-5 w-5" />
       </button>
 
       {/* Self PiP Preview */}
-      <div className="absolute top-6 right-6 z-10 h-36 w-28 overflow-hidden rounded-2xl border-2 border-white/40 shadow-xl bg-black">
+      <div className="absolute top-6 right-6 z-10 h-36 w-28 max-md:h-28 overflow-hidden rounded-2xl max-md:rounded-[20px] border-2 max-md:border-0 border-white/40 shadow-xl bg-black">
         {hasCamera ? (
           <video
             ref={pipVideoRef}
@@ -130,13 +130,13 @@ export function VideoCallView({
 
       <div className="relative z-10 mb-10 flex flex-col items-center gap-4 text-center">
         <div>
-          <h2 className="text-3xl font-light tracking-wide">{chat.name.split(' ')[0]}</h2>
+          <h2 className="text-3xl max-md:text-[38px] font-light tracking-wide max-md:tracking-tight">{chat.name.split(' ')[0]}</h2>
           <p className="mt-1 flex items-center justify-center gap-2 text-xs text-white/80">
             <span className="h-2 w-2 rounded-full bg-white" /> {callTimer}
           </p>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 max-md:grid max-md:grid-cols-[repeat(3,auto)] max-md:justify-items-center max-md:gap-x-3.5 max-md:gap-y-4">
           <button
             type="button"
             onClick={onToggleMute}
@@ -150,7 +150,7 @@ export function VideoCallView({
             type="button"
             onClick={() => setVideoEnabled((v) => !v)}
             aria-label={videoEnabled ? 'Switch to audio call' : 'Enable video call'}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-black shadow-lg cursor-pointer"
+            className="max-md:order-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-black shadow-lg cursor-pointer"
           >
             {videoEnabled ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
           </button>
@@ -158,7 +158,7 @@ export function VideoCallView({
           <button
             type="button"
             onClick={onEndCall}
-            className="inline-flex h-12 items-center gap-2 rounded-full bg-[#ff0379] px-7 text-sm font-semibold text-white shadow-lg cursor-pointer"
+            className="max-md:order-2 inline-flex h-12 max-md:h-[52px] items-center gap-2 rounded-full bg-[#ff0379] px-7 text-sm font-semibold text-white shadow-lg cursor-pointer"
           >
             <PhoneOff className="h-4 w-4" /> End Call
           </button>
@@ -172,7 +172,7 @@ export function VideoCallView({
               }
             }}
             aria-label="Toggle group video call"
-            className={`inline-flex h-12 w-12 items-center justify-center rounded-full shadow-lg cursor-pointer ${
+            className={`max-md:order-5 max-md:col-start-3 inline-flex h-12 w-12 items-center justify-center rounded-full shadow-lg cursor-pointer ${
               groupMode ? 'bg-[#5f03ff] text-white' : 'bg-white text-black'
             }`}
           >
@@ -183,7 +183,7 @@ export function VideoCallView({
             type="button"
             onClick={() => setFlipped((f) => !f)}
             aria-label="Flip camera"
-            className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-black shadow-lg transition hover:scale-105 cursor-pointer"
+            className="max-md:order-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-black shadow-lg transition hover:scale-105 cursor-pointer"
           >
             <RefreshCw className={`h-5 w-5 transition-transform duration-300 ${flipped ? 'rotate-180' : ''}`} />
           </button>

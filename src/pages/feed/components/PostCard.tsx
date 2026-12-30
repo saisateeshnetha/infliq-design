@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { MoreVertical, Heart, MapPin, BarChart3, X } from 'lucide-react';
+import { MoreVertical, Heart, MapPin, BarChart3, Plus, X } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { FIGMA_ICONS } from '@/constants/media';
 import { editCaptionSchema, validateWithSchema } from '@/schemas/validationSchemas';
@@ -22,6 +22,8 @@ import {
 import { useEngagementControls } from '@/hooks/useEngagementControls';
 import { runAction, runOrUndo } from '@/utils/apiShapes';
 import { commentLike, mapApiComments } from '@/utils/comments';
+import { useFollow } from '@/hooks/useFollow';
+import { useIsSmallPhone } from '@/hooks/useIsPhone';
 import { useRepost } from '@/hooks/useRepost';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { PostMusic } from '@/components/common/PostMusic';
@@ -56,6 +58,8 @@ export function PostCard({
   onSelectHashtag?: (tag: string) => void;
 }) {
   const dispatch = useAppDispatch();
+  const isPhone = useIsSmallPhone();
+  const { isFollowing, isFollowPending, setFollowing } = useFollow();
   const authUser = useAppSelector((s) => s.auth.user);
   const [savedOverride, setSavedOverride] = useState<boolean | null>(null);
   const savedPost = savedOverride ?? Boolean(post.saved);
@@ -174,6 +178,127 @@ export function PostCard({
     post.author === authUser?.username;
   const displayedCaption = localCaption ?? post.caption;
 
+  const authorId = post.authorId ?? '';
+  const canFollow = Boolean(authorId) && !isOwnPost && !isFollowing(authorId);
+
+  /** Opens under the post header on the web and above the action row on a phone. */
+  const menu = menuOpen && (
+    <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 max-sm:bottom-[44px] sm:top-[52px] z-20 w-52 rounded-[14px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#111827]">
+      <button
+        type="button"
+        onClick={() => {
+          savePost(!savedPost);
+          setMenuOpen(false);
+        }}
+        className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+      >
+        {savedPost ? 'Unsave post' : 'Save post'}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          void navigator.clipboard?.writeText(`${window.location.origin}/feed?post=${encodeURIComponent(post.id)}`);
+          toast.success('Post link copied');
+          setMenuOpen(false);
+        }}
+        className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+      >
+        Copy link
+      </button>
+      {(isOwnPost || !controls.hideLikeCount) && (
+        <button
+          type="button"
+          onClick={() => {
+            setMenuOpen(false);
+            setLikesOpen(true);
+          }}
+          className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+        >
+          View likes
+        </button>
+      )}
+      <ReactionPicker postId={post.id} current={reaction} onChange={setReaction} />
+      {isOwnPost && (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setEditCaption(displayedCaption);
+              setEditing(true);
+              setMenuOpen(false);
+            }}
+            className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+          >
+            Edit caption
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              setInsightsOpen(true);
+            }}
+            className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+          >
+            View insights
+          </button>
+          <EngagementControlItems
+            controls={controls}
+            onToggle={(key) => {
+              setMenuOpen(false);
+              void toggleControl(key);
+            }}
+            className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+          />
+          <button
+            type="button"
+            onClick={async () => {
+              setMenuOpen(false);
+              const ok = await runAction(
+                updatePost({ postId: post.id, isArchived: true }),
+                'Post archived',
+                'Could not archive this post'
+              );
+              if (ok) dispatch(removePostById(post.id));
+            }}
+            className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+          >
+            Archive post
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              setConfirming('post');
+            }}
+            className="w-full rounded-lg px-3 py-2 text-left font-semibold text-[#e11d48] hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
+          >
+            Delete post
+          </button>
+        </>
+      )}
+      {!isOwnPost && (
+        <button
+          type="button"
+          onClick={() => {
+            setMenuOpen(false);
+            void runAction(
+              reportPost({
+                targetType: 'post',
+                targetId: post.id,
+                reason: 'User reported post from feed',
+              }),
+              'Post reported',
+              'Could not report this post'
+            );
+          }}
+          className="w-full rounded-lg px-3 py-2 text-left font-semibold text-[#e11d48] hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
+        >
+          Report post
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <article className="-mx-3 bg-white px-6 dark:bg-[#0b0f1a] sm:mx-0 sm:rounded-[25px] sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] sm:px-[18px] sm:pt-[13px] sm:pb-[14px] sm:dark:bg-[#111827] dark:shadow-none">
       {/* Author Row */}
@@ -206,6 +331,18 @@ export function PostCard({
             )}
           </div>
         </button>
+        {isPhone ? (
+          canFollow && (
+            <button
+              type="button"
+              disabled={isFollowPending(authorId)}
+              onClick={() => setFollowing(authorId, true)}
+              className="inline-flex h-[25px] shrink-0 items-center gap-1 rounded-full bg-[#5f03ff] px-3 text-[12px] font-bold text-white disabled:opacity-60 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={3} /> Follow
+            </button>
+          )
+        ) : (
         <div className="relative">
           <button
             type="button"
@@ -220,123 +357,9 @@ export function PostCard({
             <MoreVertical className="h-[18px] w-[18px] shrink-0" strokeWidth={2.75} />
             {savedPost && <span>Saved</span>}
           </button>
-          {menuOpen && (
-            <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-[52px] z-20 w-52 rounded-[14px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#111827]">
-              <button
-                type="button"
-                onClick={() => {
-                  savePost(!savedPost);
-                  setMenuOpen(false);
-                }}
-                className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
-              >
-                {savedPost ? 'Unsave post' : 'Save post'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(`${window.location.origin}/feed?post=${encodeURIComponent(post.id)}`);
-                  toast.success('Post link copied');
-                  setMenuOpen(false);
-                }}
-                className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
-              >
-                Copy link
-              </button>
-              {(isOwnPost || !controls.hideLikeCount) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setLikesOpen(true);
-                  }}
-                  className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
-                >
-                  View likes
-                </button>
-              )}
-              <ReactionPicker postId={post.id} current={reaction} onChange={setReaction} />
-              {isOwnPost && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditCaption(displayedCaption);
-                      setEditing(true);
-                      setMenuOpen(false);
-                    }}
-                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
-                  >
-                    Edit caption
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setInsightsOpen(true);
-                    }}
-                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
-                  >
-                    View insights
-                  </button>
-                  <EngagementControlItems
-                    controls={controls}
-                    onToggle={(key) => {
-                      setMenuOpen(false);
-                      void toggleControl(key);
-                    }}
-                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
-                  />
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      setMenuOpen(false);
-                      const ok = await runAction(
-                        updatePost({ postId: post.id, isArchived: true }),
-                        'Post archived',
-                        'Could not archive this post'
-                      );
-                      if (ok) dispatch(removePostById(post.id));
-                    }}
-                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
-                  >
-                    Archive post
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setConfirming('post');
-                    }}
-                    className="w-full rounded-lg px-3 py-2 text-left font-semibold text-[#e11d48] hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
-                  >
-                    Delete post
-                  </button>
-                </>
-              )}
-              {!isOwnPost && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    void runAction(
-                      reportPost({
-                        targetType: 'post',
-                        targetId: post.id,
-                        reason: 'User reported post from feed',
-                      }),
-                      'Post reported',
-                      'Could not report this post'
-                    );
-                  }}
-                  className="w-full rounded-lg px-3 py-2 text-left font-semibold text-[#e11d48] hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
-                >
-                  Report post
-                </button>
-              )}
-            </div>
-          )}
+          {menu}
         </div>
+        )}
       </div>
 
       <div className="relative">
@@ -422,7 +445,7 @@ export function PostCard({
         ))}
       </div>
 
-      <div className="-mx-6 mt-4 border-t border-[#e2e2e2] px-6 pt-3 sm:-mx-[18px] sm:px-[18px] dark:border-white/5">
+      <div className="relative -mx-6 mt-4 border-t border-[#e2e2e2] px-6 pt-3 sm:-mx-[18px] sm:px-[18px] dark:border-white/5">
         <EngagementBar
           likes={post.likes}
           hideLikes={controls.hideLikeCount}
@@ -445,7 +468,9 @@ export function PostCard({
           onRepost={toggleRepost}
           onShare={() => onSharePost?.(post)}
           onSave={() => savePost(!savedPost)}
+          onMore={isPhone ? () => setMenuOpen((o) => !o) : undefined}
         />
+        {isPhone && <div className="absolute top-3 right-5">{menu}</div>}
       </div>
 
       {commentsOpen && !commentsOff && (

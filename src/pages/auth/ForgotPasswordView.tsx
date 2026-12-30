@@ -3,10 +3,11 @@
  * Authentication view component (ForgotPasswordView) with forgot-password code request and reset.
  */
 import { useState } from 'react';
-import { Mail, KeyRound, CheckCircle2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { Mail, KeyRound, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import type { useAuthController } from '@/hooks/controllers/useAuthController';
 import { CountryCode } from '@/components/common/CountryCode';
 import { BrandMark } from '@/components/common/BrandMark';
+import { AuthSuccess } from './components/AuthSuccess';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { AccountPicker } from './components/AccountPicker';
 
@@ -27,28 +28,13 @@ export function ForgotPasswordView({
   const [showConfirmPwd, setShowConfirmPwd] = useState(false);
   if (auth.resetSuccess) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-white px-6 text-center dark:bg-[#0b0f1a] dark:text-white">
-        <div className="fixed top-4 right-4">
-          <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
-        </div>
-        <div className="w-full max-w-sm space-y-5 rounded-3xl border border-black/10 bg-white p-8 shadow-lg dark:border-white/10 dark:bg-[#111827]">
-          <CheckCircle2 className="mx-auto h-14 w-14 text-[#5f03ff]" />
-          <h1 className="text-2xl font-bold">Password Reset</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Your password has been updated. Sign in with your new credentials.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              auth.setResetSuccess(false);
-              onBackToLogin();
-            }}
-            className="h-12 w-full rounded-xl bg-[#5f03ff] font-semibold text-white hover:bg-[#4900cc] cursor-pointer"
-          >
-            Back to Sign in
-          </button>
-        </div>
-      </main>
+      <AuthSuccess
+        message="Reset Successfully"
+        onDone={() => {
+          auth.setResetSuccess(false);
+          onBackToLogin();
+        }}
+      />
     );
   }
 
@@ -67,25 +53,22 @@ export function ForgotPasswordView({
         <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
       </div>
 
-      <div className="w-full max-w-[380px] space-y-6">
+      <div className="w-full max-w-[330px] space-y-[52px]">
         <div className="text-center">
-          <BrandMark variant="login-badge" isDark={isDark} />
-          <h1 className="mt-5 text-2xl font-bold">Reset password</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Request a verification code and choose a new password
-          </p>
+          <BrandMark variant="app-icon" />
+          <h1 className="mt-7 text-[24px] leading-[29px] font-medium tracking-[-0.3px]">Reset password</h1>
         </div>
 
-        <form onSubmit={auth.handleResetSubmit} className="space-y-3.5" noValidate>
+        <form onSubmit={auth.handleResetSubmit} className="space-y-[13px]" noValidate>
           <div>
             <div
-              className={`flex h-[54px] items-center gap-2 rounded-[15px] border bg-white pl-4 pr-2 transition dark:bg-[#111827] ${
+              className={`flex h-[55px] items-center gap-2 rounded-[15px] border bg-white pl-3.5 pr-2 shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition dark:bg-[#111827] ${
                 auth.resetFieldErrors.target
                   ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
-                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+                  : 'border-[#d0d5dd] focus-within:border-[#5f03ff] dark:border-slate-700'
               }`}
             >
-              <Mail className="h-5 w-5 shrink-0 text-slate-400" />
+              <Mail strokeWidth={1.8} className="h-[22px] w-[22px] shrink-0 text-[#545f71] dark:text-slate-400" />
               <CountryCode value={auth.resetTarget} />
               <input
                 type="text"
@@ -93,7 +76,7 @@ export function ForgotPasswordView({
                 value={auth.resetTarget}
                 onChange={(e) => auth.setResetTarget(e.target.value)}
                 placeholder="Email or Mobile"
-                className="w-full bg-transparent text-sm outline-none"
+                className="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-[#667085] dark:placeholder:text-slate-500"
               />
               <button
                 type="button"
@@ -125,13 +108,13 @@ export function ForgotPasswordView({
 
           <div>
             <label
-              className={`flex h-[54px] items-center gap-3 rounded-[15px] border bg-white px-4 transition dark:bg-[#111827] ${
+              className={`flex h-[55px] items-center gap-2 rounded-[15px] border bg-white px-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition dark:bg-[#111827] ${
                 auth.resetFieldErrors.code
                   ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
-                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+                  : 'border-[#d0d5dd] focus-within:border-[#5f03ff] dark:border-slate-700'
               }`}
             >
-              <Mail className="h-5 w-5 text-slate-400" />
+              <Mail strokeWidth={1.8} className="h-[22px] w-[22px] shrink-0 text-[#545f71] dark:text-slate-400" />
               <input
                 type="text"
                 inputMode="numeric"
@@ -139,8 +122,8 @@ export function ForgotPasswordView({
                 maxLength={6}
                 value={auth.resetCode}
                 onChange={(e) => auth.setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="Enter 6-digit OTP"
-                className="w-full bg-transparent text-sm outline-none"
+                placeholder="Enter Code"
+                className="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-[#667085] dark:placeholder:text-slate-500"
               />
             </label>
             {auth.resetFieldErrors.code && (
@@ -150,20 +133,20 @@ export function ForgotPasswordView({
 
           <div>
             <label
-              className={`flex h-[54px] items-center gap-3 rounded-[15px] border bg-white px-4 transition dark:bg-[#111827] ${
+              className={`flex h-[55px] items-center gap-2 rounded-[15px] border bg-white px-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition dark:bg-[#111827] ${
                 auth.resetFieldErrors.password
                   ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
-                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+                  : 'border-[#d0d5dd] focus-within:border-[#5f03ff] dark:border-slate-700'
               }`}
             >
-              <KeyRound className="h-5 w-5 text-slate-400" />
+              <KeyRound strokeWidth={1.8} className="h-[22px] w-[22px] shrink-0 text-[#545f71] dark:text-slate-400" />
               <input
                 type={showPwd ? 'text' : 'password'}
                 autoComplete="new-password"
                 value={auth.resetPassword}
                 onChange={(e) => auth.setResetPassword(e.target.value)}
                 placeholder="Enter new password"
-                className="w-full bg-transparent text-sm outline-none"
+                className="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-[#667085] dark:placeholder:text-slate-500"
               />
               <button
                 type="button"
@@ -181,20 +164,20 @@ export function ForgotPasswordView({
 
           <div>
             <label
-              className={`flex h-[54px] items-center gap-3 rounded-[15px] border bg-white px-4 transition dark:bg-[#111827] ${
+              className={`flex h-[55px] items-center gap-2 rounded-[15px] border bg-white px-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition dark:bg-[#111827] ${
                 auth.resetFieldErrors.confirmPassword
                   ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
-                  : 'border-slate-300 focus-within:border-[#5f03ff] dark:border-slate-700'
+                  : 'border-[#d0d5dd] focus-within:border-[#5f03ff] dark:border-slate-700'
               }`}
             >
-              <KeyRound className="h-5 w-5 text-slate-400" />
+              <KeyRound strokeWidth={1.8} className="h-[22px] w-[22px] shrink-0 text-[#545f71] dark:text-slate-400" />
               <input
                 type={showConfirmPwd ? 'text' : 'password'}
                 autoComplete="new-password"
                 value={auth.resetConfirm}
                 onChange={(e) => auth.setResetConfirm(e.target.value)}
                 placeholder="Confirm password"
-                className="w-full bg-transparent text-sm outline-none"
+                className="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-[#667085] dark:placeholder:text-slate-500"
               />
               <button
                 type="button"
@@ -224,7 +207,7 @@ export function ForgotPasswordView({
           <button
             type="submit"
             disabled={auth.isResetting}
-            className="h-[54px] w-full rounded-[10px] bg-[#5f03ff] font-semibold text-white hover:bg-[#4900cc] disabled:opacity-60 cursor-pointer"
+            className="h-[55px] w-full rounded-[10px] bg-[#5f03ff] text-[16px] font-medium text-white hover:bg-[#4900cc] disabled:opacity-60 cursor-pointer"
           >
             {auth.isResetting ? 'Updating...' : 'Reset'}
           </button>

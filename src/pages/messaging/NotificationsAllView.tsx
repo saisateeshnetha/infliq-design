@@ -4,10 +4,10 @@
  */
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CheckCheck } from 'lucide-react';
+import { ArrowLeft, ListFilter, CheckCheck } from 'lucide-react';
 import type { NotificationItem } from '@/types';
 import { EmptyState } from '@/components/common';
-import { PhoneTopBar } from '@/components/common/PhoneTopBar';
+import { PHONE_BAR_BUTTON, PhoneTopBar } from '@/components/common/PhoneTopBar';
 import { NOTIFICATION_GROUPS } from '@/hooks/controllers/useMessagingController';
 import { NotificationRow } from '@/components/notifications/NotificationRow';
 
@@ -42,6 +42,8 @@ export function NotificationsAllView({
     initialTab === 'requests' ? 'requests' : initialTab === 'activity' ? 'activity' : 'all'
   );
   const [dismissedIds, setDismissedIds] = useState<Record<string, boolean>>({});
+  /** On a phone the filter buttons open from the top bar. */
+  const [filterOpen, setFilterOpen] = useState(filterTab !== 'all');
   const activeList = notifications.filter((n) => !dismissedIds[n.id]);
   const visible =
     filterTab === 'requests'
@@ -58,17 +60,28 @@ export function NotificationsAllView({
       title="Notifications"
       onBack={onBack}
       action={
-        unread > 0 ? (
-          <span className="inline-flex w-[47px] shrink-0 justify-end">
-            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#ff0379] px-2 text-xs font-bold text-white">
-              {String(unread).padStart(2, '0')}
+        <button
+          type="button"
+          onClick={() => setFilterOpen((o) => !o)}
+          aria-label="Filter notifications"
+          aria-expanded={filterOpen}
+          className={PHONE_BAR_BUTTON}
+        >
+          <ListFilter className="h-5 w-5" />
+          {unread > 0 && (
+            <span className="absolute -top-1 -right-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ff0379] px-1.5 text-[11px] font-bold text-white">
+              {unread}
             </span>
-          </span>
-        ) : undefined
+          )}
+        </button>
       }
     />
     <div className="mx-auto w-full max-w-[776px] px-3 py-4 max-md:px-[23px] sm:px-5 xl:max-w-none xl:px-0 xl:pt-7">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 max-md:justify-center">
+      <div
+        className={`mb-4 flex flex-wrap items-center justify-between gap-3 max-md:justify-center ${
+          filterOpen ? '' : 'max-md:hidden'
+        }`}
+      >
         <div className="hidden items-center gap-3 md:flex">
           <button
             type="button"

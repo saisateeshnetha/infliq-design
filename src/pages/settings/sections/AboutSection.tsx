@@ -2,8 +2,10 @@
  * @module pages/settings/sections/AboutSection.tsx
  * About INFLIQ and its policies.
  */
+import wordmarkDark from '@/assets/logo-wordmark-dark.svg';
+import wordmarkLight from '@/assets/logo-wordmark-light.svg';
 import { BrandMark } from '@/components/common/BrandMark';
-import { NavRow } from '@/pages/settings/components/SettingsRows';
+import { SettingsHead, NavRow } from '@/pages/settings/components/SettingsRows';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
 export function AboutSection({ panel }: { panel: SettingsPanelState }) {
@@ -16,16 +18,19 @@ export function AboutSection({ panel }: { panel: SettingsPanelState }) {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
-        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
-          About INFLIQ
-        </h1>
-        <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
-          Learn about our community and the policies that help keep it safe.
-        </p>
+      <div className="flex flex-col items-center gap-2.5 py-6 text-center text-[#595959] md:hidden dark:text-slate-400">
+        <img src={isDark ? wordmarkLight : wordmarkDark} alt="INFLIQ" className="h-[33px] w-[128px]" />
+        <p className="text-[14px] leading-6">Real people. Meaningful connections.</p>
+        <p className="text-[12px] leading-4 font-medium">Version V.01</p>
       </div>
+      <SettingsHead
+        title="About INFLIQ"
+        text="Learn about our community and the policies that help keep it safe."
+        phoneTitle="A place to be yourself"
+        phoneText="INFLIQ brings people, ideas and communities together. Share what inspires you and connect over what you love."
+      />
 
-      <div className="flex flex-col sm:flex-row sm:items-center gap-6 rounded-[18px] bg-[#f2eefd] p-7 dark:bg-[#5f03ff]/15">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-6 max-md:hidden rounded-[18px] bg-[#f2eefd] p-7 dark:bg-[#5f03ff]/15">
         <div className="shrink-0">
           <BrandMark variant="header" isDark={isDark} />
         </div>

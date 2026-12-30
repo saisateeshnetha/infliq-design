@@ -8,8 +8,11 @@ import defaultAvatar from '@/assets/default-avatar.svg';
 import { FIGMA_ICONS } from '@/constants/media';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
-import { NavRow } from '@/pages/settings/components/SettingsRows';
+import { SettingsHead, SEARCH_BOX, ROW, RowChevron, NavRow } from '@/pages/settings/components/SettingsRows';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
+
+const SORT_NAMES = { default: 'Default', least: 'A → Z', most: 'Z → A' } as const;
+const NEXT_SORT = { default: 'least', least: 'most', most: 'default' } as const;
 
 export function FollowingListSection({ panel }: { panel: SettingsPanelState }) {
   const {
@@ -30,16 +33,14 @@ export function FollowingListSection({ panel }: { panel: SettingsPanelState }) {
 
   return (
     <div className="space-y-5">
-      <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
-        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
-          Following List
-        </h1>
-        <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
-          Manage the people you follow and shape what appears in your feed.
-        </p>
-      </div>
+      <SettingsHead
+        title="Following List"
+        text="Manage the people you follow and shape what appears in your feed."
+        phoneTitle={`${followTab} · ${filteredFollowing.length}`}
+        phoneText="The people and creators who make your feed yours."
+      />
 
-      <label className="flex h-[50px] items-center gap-3 rounded-[15px] border border-[#d0d5dd] px-4 dark:border-white/15 dark:bg-[#111827]">
+      <label className={SEARCH_BOX}>
         <Search className="h-4 w-4 text-[#475467] dark:text-slate-400" />
         <input
           type="text"
@@ -81,17 +82,22 @@ export function FollowingListSection({ panel }: { panel: SettingsPanelState }) {
             setFollowSortMode('default');
             showSaved('Sorted by default order');
           }}
-          className="h-[40px] rounded-full border border-[#d0d5dd] px-6 text-[13px] font-semibold text-black dark:border-white/20 dark:text-white cursor-pointer"
+          className="h-[40px] rounded-full border border-[#d0d5dd] px-6 text-[13px] font-semibold text-black max-md:hidden dark:border-white/20 dark:text-white cursor-pointer"
         >
-          {followSortMode === 'default'
-            ? 'Default order'
-            : followSortMode === 'least'
-              ? 'A → Z'
-              : 'Z → A'}
+          {followSortMode === 'default' ? 'Default order' : SORT_NAMES[followSortMode]}
         </button>
       </div>
 
-      <div>
+      <button
+        type="button"
+        onClick={() => setFollowSortMode(NEXT_SORT[followSortMode])}
+        className={`${ROW} text-[14px] text-black md:hidden dark:text-white cursor-pointer`}
+      >
+        <span className="flex-1">Sort by</span>
+        <span className="text-[12px] font-medium text-[#595959] dark:text-slate-400">{SORT_NAMES[followSortMode]}</span>
+        <RowChevron />
+      </button>
+      <div className="max-md:hidden">
         <NavRow
           title="Least interacted with"
           subtitle="Review accounts you haven't connected with recently"
@@ -110,13 +116,13 @@ export function FollowingListSection({ panel }: { panel: SettingsPanelState }) {
         />
       </div>
 
-      <h2 className="pt-2 text-[15px] font-bold text-black dark:text-white">
+      <h2 className="pt-2 text-[15px] font-bold text-black max-md:hidden dark:text-white">
         All {followTab.toLowerCase()} · {filteredFollowing.length}
       </h2>
 
-      <div className="divide-y divide-[#ececf1] dark:divide-white/10">
+      <div className="divide-y divide-[#ececf1] max-md:divide-y-0 dark:divide-white/10">
         {filteredFollowing.map((acc) => (
-          <div key={acc.id} className="flex items-center justify-between gap-3 py-4">
+          <div key={acc.id} className="flex items-center justify-between gap-3 py-4 max-md:min-h-[70px] max-md:py-2">
             <button
               type="button"
               onClick={() => onOpenProfile?.(acc.id, acc.handle || acc.name)}
@@ -151,9 +157,9 @@ export function FollowingListSection({ panel }: { panel: SettingsPanelState }) {
                   isRequests ? void ctrl.cancelFollowRequest(acc.id) : toggleFollowAccount(acc.id)
                 }
                 disabled={isFollowPending(acc.id)}
-                className={`h-[40px] rounded-full px-6 sm:px-8 text-[13px] font-semibold disabled:opacity-60 cursor-pointer ${
+                className={`h-[40px] rounded-full px-6 text-[13px] font-semibold max-md:h-9 max-md:min-w-[90px] max-md:px-2.5 max-md:text-[16px] max-md:font-medium md:px-8 disabled:opacity-60 cursor-pointer ${
                   acc.following || isRequests
-                    ? 'border border-[#d0d5dd] text-black dark:border-white/20 dark:text-white'
+                    ? 'border border-[#d0d5dd] text-black max-md:border-0 max-md:bg-[#f2eefd] max-md:text-[#5f03ff] dark:border-white/20 dark:text-white max-md:dark:bg-[#5f03ff]/20 max-md:dark:text-[#b794ff]'
                     : 'bg-[#5f03ff] text-white'
                 }`}
               >

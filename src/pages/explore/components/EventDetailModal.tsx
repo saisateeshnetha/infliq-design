@@ -198,11 +198,17 @@ export function EventDetailModal({
                     transition={{ duration: shouldReduceMotion ? 0.01 : 0.22, ease: 'easeOut' }}
                     className="relative"
                   >
-                    <img
-                      src={currentImg}
-                      alt={event.title}
-                      className="aspect-[3/4] w-full object-cover"
-                    />
+                    {currentImg ? (
+                      <img
+                        src={currentImg}
+                        alt={event.title}
+                        className="aspect-[3/4] w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex aspect-[3/4] w-full items-center justify-center bg-gradient-to-br from-[#5f03ff] to-[#1b1035] p-6 text-center text-xl font-bold break-words text-white">
+                        {event.title}
+                      </div>
+                    )}
                   </motion.div>
                 </AnimatePresence>
                 <div className="absolute top-4 left-4 -rotate-12 overflow-hidden rounded-[8px] bg-white text-center shadow-md">
@@ -282,11 +288,13 @@ export function EventDetailModal({
         <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-6 md:px-12 md:py-8">
           <div className="mx-auto w-full max-w-[600px] space-y-6">
             <div>
-              <img
-                src={currentImg}
-                alt=""
-                className="mb-3 h-[42px] w-[42px] rounded-full object-cover shadow-xs"
-              />
+              {currentImg && (
+                <img
+                  src={currentImg}
+                  alt=""
+                  className="mb-3 h-[42px] w-[42px] rounded-full object-cover shadow-xs"
+                />
+              )}
               <h2 className="text-[16px] font-bold text-black dark:text-white">About Event</h2>
               <p className="mt-2 text-[14px] leading-relaxed text-[#737373] dark:text-slate-300">
                 {event.description}
