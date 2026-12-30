@@ -231,15 +231,23 @@ export function CreatePostStudioView({
   /** Uploads the edited picture and gives its id. An untouched upload is posted as it is. */
   const lastRender = useRef<{ key: string; id: string } | null>(null);
   const prepareMedia = async (): Promise<string[]> => {
-    if (isVideo || !hasEdits(edits)) {
+    const untouched = isVideo || !hasEdits(edits);
+    if (untouched) {
       if (isUploadedId(media.id)) return [media.id];
       const isSample = creation.gallery.some((g) => g.id === media.id);
-      if (isVideo || (isSample && isTextKind(creation.postKind))) return [];
+      if (isSample && isTextKind(creation.postKind)) return [];
     }
-    if (!media.src) return [];
+    if (!media.src || (isVideo && !media.src.startsWith('blob:'))) return [];
     const key = JSON.stringify([media.id, media.src, edits]);
     if (lastRender.current?.key !== key) {
-      const { mediaId } = await uploadFileToS3(await renderStudioFile(media.src, edits));
+      // An import whose first upload failed is sent again here.
+      const original = untouched && media.src.startsWith('blob:');
+      const file = original
+        ? await fetch(media.src)
+            .then((res) => res.blob())
+            .then((blob) => new File([blob], media.label, { type: blob.type }))
+        : await renderStudioFile(media.src, edits);
+      const { mediaId } = await uploadFileToS3(file);
       if (!mediaId) throw new Error('Upload did not return a media id');
       lastRender.current = { key, id: mediaId };
     }
@@ -276,7 +284,7 @@ export function CreatePostStudioView({
         toast.success('Media uploaded');
         creation.setStep('editor');
       } catch {
-        toast.error('Upload failed — using local preview');
+        toast.error('Upload failed. We will try again when you post.');
         use(`upload-${Date.now()}`);
         creation.setStep('editor');
       } finally {

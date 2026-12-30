@@ -127,7 +127,7 @@ export function FeedView({
           ref={storiesScrollRef}
           className="no-scrollbar flex items-center gap-[11px] overflow-x-auto pb-1.5"
         >
-          {/* Add your's Story Tile */}
+          {/* Add yours Story Tile */}
           <div className="w-[99px] shrink-0">
             <button
               type="button"
@@ -151,7 +151,7 @@ export function FeedView({
                 </span>
               </div>
               <span className="mt-[18px] text-[12px] leading-4 font-medium text-black dark:text-[#f8fafc]">
-                Add your&apos;s
+                Add yours
               </span>
             </button>
           </div>
