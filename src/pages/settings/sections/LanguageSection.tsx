@@ -49,9 +49,8 @@ export function LanguageSection({ panel }: { panel: SettingsPanelState }) {
             <button
               key={lang.id}
               type="button"
-              onClick={() => {
-                setSelectedLanguage(lang.id);
-                showSaved(`Language changed to ${lang.primary}`);
+              onClick={async () => {
+                if (await setSelectedLanguage(lang.id)) showSaved(`Language changed to ${lang.primary}`);
               }}
               className={`flex w-full items-center justify-between px-4 py-3.5 text-left transition cursor-pointer ${
                 active

@@ -361,12 +361,17 @@ export function useProfileSettingsController() {
   );
 
   const handleSelectLanguage = useCallback(
-    (lang: string) => {
+    /** Resolves to true once the account has the new language too. */
+    (lang: string): Promise<boolean> => {
       dispatch(setSelectedLanguage(lang));
       void i18n.changeLanguage(lang);
-      void updateLanguage({ appLanguage: lang })
+      return updateLanguage({ appLanguage: lang })
         .unwrap()
-        .catch(() => toast.error('Language changed on this device, but not saved to your account'));
+        .then(() => true)
+        .catch(() => {
+          toast.error('Language changed on this device, but not saved to your account');
+          return false;
+        });
     },
     [dispatch, updateLanguage]
   );
