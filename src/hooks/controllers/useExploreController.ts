@@ -29,6 +29,16 @@ import {
 } from '@/store/slices/exploreSlice';
 import type { ExplorePin, ExploreTabId, HashtagTrend, ShareFriend, VerifiedPin } from '@/types';
 
+/** Still picture for a photo or video attached to a post. */
+function mediaPicture(item: Record<string, unknown> | undefined): string {
+  if (!item) return '';
+  const url = String(item.cdn_url || item.cdnUrl || item.url || '');
+  const thumbnail = String(item.thumbnail_url || item.thumbnailUrl || '');
+  const isVideo =
+    String(item.media_type || item.type || '').toLowerCase() === 'video' || /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(url);
+  return isVideo ? thumbnail : url || thumbnail;
+}
+
 export function useExploreController() {
   const dispatch = useAppDispatch();
   const {
@@ -93,19 +103,8 @@ export function useExploreController() {
         rotate: '0deg',
         count: toEngagementControls(p).hideLikeCount ? null : Number(p.likesCount ?? 0),
         avatars: [],
-        image: resolveMediaUrl(
-          (() => {
-            const first = media[0];
-            if (!first) return '';
-            const isVid =
-              String(first.media_type || first.type || '').toLowerCase() === 'video' ||
-              /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(String(first.cdn_url || first.cdnUrl || first.url || ''));
-            return isVid
-              ? String(first.thumbnail_url || first.thumbnailUrl || '')
-              : String(first.cdn_url || first.cdnUrl || first.url || first.thumbnail_url || first.thumbnailUrl || '');
-          })(),
-          false
-        ),
+        stackImages: media.length > 1 ? media.map((m) => resolveMediaUrl(mediaPicture(m), false)).filter(Boolean) : undefined,
+        image: resolveMediaUrl(mediaPicture(media[0]), false),
         description: String(p.caption || ''),
       };
     });
@@ -150,19 +149,7 @@ export function useExploreController() {
         id: String(p.id || `vp-${idx}`),
         author: String(author.name || author.username || 'Verified Creator'),
         avatar: resolveMediaUrl(String(author.avatar || ''), true),
-        image: resolveMediaUrl(
-          (() => {
-            const first = media[0];
-            if (!first) return '';
-            const isVid =
-              String(first.media_type || first.type || '').toLowerCase() === 'video' ||
-              /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(String(first.cdn_url || first.cdnUrl || first.url || ''));
-            return isVid
-              ? String(first.thumbnail_url || first.thumbnailUrl || '')
-              : String(first.cdn_url || first.cdnUrl || first.url || first.thumbnail_url || first.thumbnailUrl || '');
-          })(),
-          false
-        ),
+        image: resolveMediaUrl(mediaPicture(media[0]), false),
         caption: String(p.caption || ''),
         x: `${20 + ((idx * 19) % 60)}%`,
         y: `${20 + ((idx * 21) % 55)}%`,

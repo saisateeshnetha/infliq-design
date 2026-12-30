@@ -184,6 +184,7 @@ export function AppRoutes({ app }: { app: AppController }) {
               path={ROUTE_PATHS.explore}
               element={
                 <ExploreView
+                  isDark={isDark}
                   activeTab={explore.activeTab}
                   onSelectTab={explore.setActiveTab}
                   hashtagFilter={explore.hashtagFilter}

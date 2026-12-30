@@ -3,7 +3,7 @@
  * Explore, global pulse map, and events view component (ExploreView).
  */
 import { useState } from 'react';
-import { Calendar } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ENV } from '@/config/env';
 import { EXPLORE_TABS } from '@/constants/explore';
 import { FIGMA_ICONS } from '@/constants/media';
@@ -14,6 +14,15 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { SMALL_BTN } from '@/components/common/ui';
 import { CreateEventModal } from '@/pages/explore/components/CreateEventModal';
 import { ExploreGoogleMap } from '@/pages/explore/components/ExploreGoogleMap';
+import { PulsePinCard } from '@/pages/explore/components/PulsePinCard';
+import { VerifiedPinCard } from '@/pages/explore/components/VerifiedPinCard';
+import {
+  PULSE_SPOTS,
+  SPOT_CLASS,
+  spotStyle,
+  toScreens,
+  VERIFIED_SPOTS,
+} from '@/pages/explore/components/mapSpots';
 import { HashtagPostsModal } from '@/pages/explore/components/HashtagPostsModal';
 import { isInRange, type DateRange } from '@/utils/dateRange';
 
@@ -49,6 +58,9 @@ function TabIcon({ id, active }: { id: ExploreTabId; active: boolean }) {
   );
 }
 
+/** One screen of map: everything between the tabs and the bottom of the window. */
+const MAP_HEIGHT = 'h-[calc(100dvh-192px)] sm:h-[calc(100dvh-167px)]';
+
 interface ExploreViewProps {
   activeTab: ExploreTabId;
   onSelectTab: (tab: ExploreTabId) => void;
@@ -61,6 +73,7 @@ interface ExploreViewProps {
   onSelectVerifiedPin: (pin: VerifiedPin) => void;
   onOpenPost?: (post: FeedPost) => void;
   isLoading?: boolean;
+  isDark?: boolean;
 }
 
 export function ExploreView({
@@ -75,11 +88,20 @@ export function ExploreView({
   onSelectVerifiedPin,
   onOpenPost,
   isLoading = false,
+  isDark = false,
 }: ExploreViewProps) {
   const [dateRange, setDateRange] = useState<DateRange>('all');
   const pulsePins = globalPulsePins.filter((pin) => isInRange(pin.timestamp, dateRange));
-  const mapPins =
-    activeTab === 'global-pulse' && ENV.googleMapsApiKey ? pulsePins.filter((pin) => pin.lat && pin.lng) : [];
+  // Events with a location sit at their place on the map; everything else is laid out over it.
+  const [placesPins, setPlacesPins] = useState(Boolean(ENV.googleMapsApiKey));
+  const hasPlace = (pin: ExplorePin) => placesPins && Boolean(pin.lat && pin.lng);
+  const mapPins = activeTab === 'global-pulse' ? pulsePins.filter(hasPlace) : [];
+  // The map takes over scrolling and dragging, so extra cards are paged instead of scrolled.
+  const pulseScreens = toScreens(pulsePins.filter((pin) => !hasPlace(pin)), PULSE_SPOTS.length);
+  const verifiedScreens = toScreens(verifiedPins, VERIFIED_SPOTS.length);
+  const [shown, setShown] = useState<{ tab: ExploreTabId; screen: number }>({ tab: activeTab, screen: 0 });
+  const screenCount = (activeTab === 'verified' ? verifiedScreens : pulseScreens).length;
+  const screen = shown.tab === activeTab ? Math.max(0, Math.min(shown.screen, screenCount - 1)) : 0;
   const shownCount = activeTab === 'verified' ? verifiedPins.length : pulsePins.length;
   const [openTag, setOpenTag] = useState<HashtagTrend | null>(null);
   const [createEventOpen, setCreateEventOpen] = useState(false);
@@ -116,10 +138,18 @@ export function ExploreView({
 
       {/* ================= TAB 1 & 2: MAP VIEWS (Global Pulse / Verified) ================= */}
       {(activeTab === 'global-pulse' || activeTab === 'verified') && (
-        <div className="max-sm:-mx-3 max-sm:-mb-[104px] max-sm:min-h-[calc(100dvh-130px)] max-sm:pb-[88px] sm:min-h-[calc(100dvh-167px)] sm:rounded-[25px] bg-[#e6eef3] dark:bg-[#141c2f]">
-          {activeTab === 'global-pulse' && (
-            <div className="flex justify-end px-4 pt-4">
-              <label className="inline-flex items-center gap-2 rounded-[10px] border border-black/15 bg-white/95 px-3.5 py-2 text-[13px] font-semibold text-black shadow-sm dark:border-white/15 dark:bg-[#111827]/95 dark:text-white">
+        <div className="max-sm:-mx-3 max-sm:-mb-[104px] max-sm:min-h-[calc(100dvh-130px)] max-sm:pb-[62px] relative sm:min-h-[calc(100dvh-167px)] sm:rounded-[25px] bg-[#e6eef3] dark:bg-[#141c2f]">
+          <div className={`absolute inset-x-0 top-0 overflow-hidden sm:rounded-[25px] ${MAP_HEIGHT}`}>
+            <ExploreGoogleMap
+              pins={mapPins}
+              isDark={isDark}
+              onSelect={onSelectEvent}
+              onKeyFailed={() => setPlacesPins(false)}
+            />
+          </div>
+          <div className={`pointer-events-none relative ${MAP_HEIGHT}`}>
+            {activeTab === 'global-pulse' && (
+              <label className="pointer-events-auto absolute top-4 right-3 z-20 inline-flex h-9 items-center gap-2 rounded-[10px] border border-black/15 bg-white px-3 text-[14px] font-medium text-black shadow-sm dark:border-white/15 dark:bg-[#111827] dark:text-white">
                 <select
                   aria-label="Date"
                   value={dateRange}
@@ -132,134 +162,65 @@ export function ExploreView({
                 </select>
                 <Calendar className="h-4 w-4 text-black dark:text-slate-200" />
               </label>
-            </div>
-          )}
+            )}
 
-          {mapPins.length > 0 && (
-            <div className="px-4 pt-4">
-              <div className="overflow-hidden rounded-[18px]">
-                <ExploreGoogleMap pins={mapPins} onSelect={onSelectEvent} />
-              </div>
-            </div>
-          )}
-
-          {!isLoading && shownCount === 0 && (
-            <div className="px-4 py-24">
-              <EmptyState
-                title={activeTab === 'verified' ? 'No verified posts yet' : 'No events yet'}
-                description={
-                  activeTab === 'global-pulse' && globalPulsePins.length > 0
-                    ? 'Nothing on these dates. Try All dates.'
-                    : 'New ones will show up here.'
-                }
-              />
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-start justify-center gap-x-8 gap-y-7 p-6">
-          {/* Global Pulse Pins */}
-          {activeTab === 'global-pulse' &&
-            pulsePins.map((pin) => (
-              <button
-                key={pin.id}
-                type="button"
-                onClick={() => onSelectEvent(pin)}
-                className="group relative text-left transition hover:z-30 hover:scale-105 cursor-pointer"
-              >
-                <div className="relative">
-                  {pin.stacked && (
-                    <>
-                      <span
-                        className="pointer-events-none absolute inset-0 -rotate-[18deg] -translate-x-3 rounded-[16px] border-[3px] border-white bg-[#2c2f3f] shadow-md"
-                        style={{ opacity: 0.92 }}
-                      />
-                      <span
-                        className="pointer-events-none absolute inset-0 -rotate-[9deg] -translate-x-1.5 rounded-[16px] border-[3px] border-white bg-[#4b5563] shadow-md"
-                        style={{ opacity: 0.96 }}
-                      />
-                    </>
-                  )}
-                    <div
-                      className={`relative overflow-hidden rounded-[16px] border-[3px] border-white bg-gradient-to-br from-[#5f03ff]/20 to-[#111827] shadow-xl dark:border-[#111827] ${
-                        pin.id === 'gp-6' ? 'h-[92px] w-[132px]' : 'h-[112px] w-[90px] sm:h-[124px] sm:w-[98px]'
-                      }`}
-                      style={{ transform: `rotate(${pin.rotate || '0deg'})` }}
-                    >
-                      {pin.image ? (
-                        <img src={pin.image} alt={pin.title} className="h-full w-full object-cover" />
-                      ) : (
-                        <div className="flex h-full w-full items-end p-2">
-                          <span className="line-clamp-2 text-[9px] font-semibold text-white">
-                            {pin.title}
-                          </span>
-                        </div>
-                      )}
-                    <div
-                      className={`absolute top-1.5 ${
-                        pin.badgeRight ? 'right-1.5 rotate-12' : 'left-1.5'
-                      } overflow-hidden rounded-[6px] bg-white text-center shadow`}
-                    >
-                      <div className="bg-[#f45b5b] px-1.5 py-[1px] text-[8px] font-bold text-white uppercase">
-                        {pin.month}
-                      </div>
-                      <div className="px-1.5 py-[1px] text-[10px] font-extrabold text-black leading-tight">
-                        {pin.day}
-                      </div>
-                    </div>
-                    {Boolean(pin.count) && (
-                      <span className="absolute right-1.5 bottom-3.5 inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-white px-1.5 text-[10px] font-bold text-black shadow">
-                        {pin.count}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {pin.avatars.length > 0 && (
-                  <div className="-mt-2 relative z-10 flex -space-x-1.5 pl-0.5">
-                    {pin.avatars.map((av, i) => (
-                      <img
-                        key={i}
-                        src={av}
-                        alt=""
-                        className="h-6 w-6 rounded-full border-2 border-white object-cover shadow-xs"
-                      />
-                    ))}
-                  </div>
-                )}
-              </button>
-            ))}
-
-          {/* Verified Creator Pins */}
-          {activeTab === 'verified' &&
-            verifiedPins.map((pin) => (
-              <button
-                key={pin.id}
-                type="button"
-                onClick={() => onSelectVerifiedPin(pin)}
-                className="group relative transition hover:z-30 hover:scale-105 cursor-pointer"
-              >
-                <div className="relative h-[126px] w-[90px] sm:h-[144px] sm:w-[102px] overflow-hidden rounded-[22px] border-[3px] border-white bg-gradient-to-br from-[#5f03ff]/25 to-[#16132b] shadow-xl dark:border-[#111827]">
-                  {pin.image ? (
-                    <img src={pin.image} alt={pin.author} className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center p-2 text-center">
-                      <span className="line-clamp-3 text-[10px] font-medium text-white/85">
-                        {pin.caption || pin.author}
-                      </span>
-                    </div>
-                  )}
-                  <span className="absolute top-2 right-2">
-                    <VerifiedBadge size={18} />
-                  </span>
-                </div>
-                <img
-                  src={pin.avatar}
-                  alt={pin.author}
-                  className="relative z-10 mx-auto -mt-5 h-10 w-10 rounded-full border-2 border-white object-cover shadow-md"
+            {!isLoading && shownCount === 0 && (
+              <div className="flex h-full items-center justify-center px-4">
+                <EmptyState
+                  title={activeTab === 'verified' ? 'No verified posts yet' : 'No events yet'}
+                  description={
+                    activeTab === 'global-pulse' && globalPulsePins.length > 0
+                      ? 'Nothing on these dates. Try All dates.'
+                      : 'New ones will show up here.'
+                  }
                 />
-              </button>
-            ))}
+              </div>
+            )}
 
+            {activeTab === 'global-pulse' &&
+              pulseScreens[screen]?.map((pin, i) => (
+                <div key={pin.id} className={SPOT_CLASS} style={spotStyle(PULSE_SPOTS[i])}>
+                  <PulsePinCard
+                    pin={pin}
+                    onSelect={onSelectEvent}
+                    shape={PULSE_SPOTS[i].shape}
+                    dateTag={PULSE_SPOTS[i].dateTag}
+                  />
+                </div>
+              ))}
+
+            {activeTab === 'verified' &&
+              verifiedScreens[screen]?.map((pin, i) => (
+                <div key={pin.id} className={SPOT_CLASS} style={spotStyle(VERIFIED_SPOTS[i])}>
+                  <VerifiedPinCard pin={pin} onSelect={onSelectVerifiedPin} />
+                </div>
+              ))}
+
+            {screenCount > 1 && (
+              <div className="pointer-events-auto absolute bottom-12 left-1/2 z-20 flex -translate-x-1/2 max-sm:right-[58px] max-sm:left-auto max-sm:translate-x-0 items-center gap-1 rounded-full bg-white p-1 text-[13px] font-semibold whitespace-nowrap text-black shadow-md dark:bg-[#111827] dark:text-white">
+                <button
+                  type="button"
+                  aria-label="Previous cards"
+                  disabled={screen === 0}
+                  onClick={() => setShown({ tab: activeTab, screen: screen - 1 })}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full cursor-pointer disabled:cursor-default disabled:opacity-30"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span aria-live="polite">
+                  {screen + 1} of {screenCount}
+                </span>
+                <button
+                  type="button"
+                  aria-label="More cards"
+                  disabled={screen === screenCount - 1}
+                  onClick={() => setShown({ tab: activeTab, screen: screen + 1 })}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full cursor-pointer disabled:cursor-default disabled:opacity-30"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -399,7 +360,7 @@ export function ExploreView({
         </div>
       )}
       {activeTab === 'global-pulse' && (
-        <button type="button" onClick={() => setCreateEventOpen(true)} className={`${SMALL_BTN} max-sm:fixed max-sm:bottom-[calc(80px+env(safe-area-inset-bottom))] max-sm:left-4 max-sm:z-20 max-sm:bg-white max-sm:shadow-md sm:mt-3 dark:max-sm:bg-[#111827]`}>
+        <button type="button" onClick={() => setCreateEventOpen(true)} className={`${SMALL_BTN} max-sm:fixed max-sm:bottom-[calc(128px+env(safe-area-inset-bottom))] max-sm:left-4 max-sm:z-20 max-sm:bg-white max-sm:shadow-md sm:mt-3 dark:max-sm:bg-[#111827]`}>
           Create event
         </button>
       )}
