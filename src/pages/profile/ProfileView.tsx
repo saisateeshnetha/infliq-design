@@ -6,6 +6,7 @@ import { Overlay } from '@/components/common/Overlay';
 import { useFollow } from '@/hooks/useFollow';
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { profilePhotoError } from '@/schemas/validationSchemas';
 import { Menu, X, Trash2, Search, Camera, Plus, Sparkles, Bell, Pencil } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import tabLiked from '@/assets/figma/icons/profile-liked.svg';
@@ -236,12 +237,17 @@ export function ProfileView({
           <input
             ref={avatarInputRef}
             type="file"
-            accept="image/*"
+            accept="image/png,image/jpeg"
             className="hidden"
             onChange={async (e) => {
               const file = e.target.files?.[0];
               e.target.value = '';
               if (!file) return;
+              const problem = profilePhotoError(file);
+              if (problem) {
+                toast.error(problem);
+                return;
+              }
               setUploadingAvatar(true);
               try {
                 const { publicUrl } = await uploadFileToS3(file);

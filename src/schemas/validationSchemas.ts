@@ -52,7 +52,12 @@ export const resetPasswordSchema = z
   });
 
 export const personalProfileSchema = z.object({
-  name: z.string().trim().min(2, 'Name is required.').max(60, 'Name must be 60 characters or less.'),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Name must be at least 2 characters.')
+    .max(60, 'Name must be 60 characters or less.')
+    .regex(/\p{L}/u, 'Name must contain letters.'),
   username: z
     .string()
     .trim()
@@ -69,6 +74,15 @@ export const personalProfileSchema = z.object({
   location: z.string().trim().max(120, 'Location must be 120 characters or less.'),
   bio: z.string().max(120, 'Bio must be 120 characters or less.'),
 });
+
+const PHOTO_TYPES = ['image/jpeg', 'image/png'];
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
+/** Why a file cannot be a profile photo, or an empty string when it can. */
+export function profilePhotoError(file: File): string {
+  if (!PHOTO_TYPES.includes(file.type)) return 'Use JPG or PNG.';
+  return file.size > PHOTO_MAX_BYTES ? 'Photo must be 5 MB or smaller.' : '';
+}
 
 export const editCaptionSchema = z.object({
   caption: z

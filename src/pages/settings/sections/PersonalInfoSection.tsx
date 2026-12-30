@@ -7,7 +7,7 @@ import { errorMessage } from '@/utils/apiShapes';
 import { CountryCode } from '@/components/common/CountryCode';
 import { Mail, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
-import { personalProfileSchema, validateWithSchema } from '@/schemas/validationSchemas';
+import { personalProfileSchema, profilePhotoError, validateWithSchema } from '@/schemas/validationSchemas';
 import { uploadFileToS3 } from '@/services/s3UploadService';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
@@ -59,11 +59,17 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
         <input
           ref={avatarInputRef}
           type="file"
-          accept="image/png,image/jpeg,image/webp"
+          accept="image/png,image/jpeg"
           className="hidden"
           onChange={async (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
+            const problem = profilePhotoError(file);
+            if (problem) {
+              toast.error(problem);
+              e.target.value = '';
+              return;
+            }
             setUploadingAvatar(true);
             try {
               const uploaded = await uploadFileToS3(file);
@@ -232,6 +238,10 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
             const check = validateWithSchema(personalProfileSchema, personalForm);
             if (!check.success) {
               setPersonalError(check.error);
+              return;
+            }
+            if (userProfile.email && !personalForm.email.trim()) {
+              setPersonalError('Email is required.');
               return;
             }
             if (isUsernameUnavailable) {

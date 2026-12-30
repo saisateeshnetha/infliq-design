@@ -97,15 +97,29 @@ export function ForgotPasswordView({
               />
               <button
                 type="button"
-                disabled={auth.isSendingResetCode}
+                disabled={auth.isSendingResetCode || auth.resetWait > 0}
                 onClick={auth.handleSendResetCode}
                 className="shrink-0 rounded-lg bg-[#5f03ff]/10 px-3 py-1.5 text-xs font-semibold text-[#5f03ff] hover:bg-[#5f03ff]/20 disabled:opacity-50 dark:bg-[#5f03ff]/20 dark:text-[#b78aff] cursor-pointer"
               >
-                {auth.isSendingResetCode ? 'Sending...' : auth.resetCodeSent ? 'Resend' : 'Send Code'}
+                {auth.isSendingResetCode
+                  ? 'Sending...'
+                  : auth.resetWait > 0
+                    ? `Resend in ${auth.resetWait}s`
+                    : auth.resetCodeSent
+                      ? 'Resend'
+                      : 'Send Code'}
               </button>
             </div>
             {auth.resetFieldErrors.target && (
               <p className="mt-1 text-xs font-medium text-rose-600">{auth.resetFieldErrors.target}</p>
+            )}
+            {auth.resetNotice && (
+              <p
+                role="status"
+                className="mt-2 rounded-[10px] bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+              >
+                {auth.resetNotice}
+              </p>
             )}
           </div>
 
@@ -197,6 +211,15 @@ export function ForgotPasswordView({
               </p>
             )}
           </div>
+
+          {auth.resetFieldErrors.form && (
+            <p
+              role="alert"
+              className="rounded-[10px] bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
+            >
+              {auth.resetFieldErrors.form}
+            </p>
+          )}
 
           <button
             type="submit"

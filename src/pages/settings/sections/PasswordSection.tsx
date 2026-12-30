@@ -2,6 +2,7 @@
  * @module pages/settings/sections/PasswordSection.tsx
  * Change password.
  */
+import toast from 'react-hot-toast';
 import { KeyRound, Eye, EyeOff } from 'lucide-react';
 import { changePasswordSchema, validateWithSchema } from '@/schemas/validationSchemas';
 import { refreshAccessToken } from '@/lib/httpClient';
@@ -176,8 +177,8 @@ export function PasswordSection({ panel }: { panel: SettingsPanelState }) {
           title="This browser"
           subtitle={
             isTokenValid(authSession.accessToken)
-              ? 'Current JWT session · Valid & active'
-              : 'Session idle · Sign in or refresh token'
+              ? 'Signed in on this device'
+              : 'Your sign-in has expired. Tap to renew it.'
           }
           onClick={async () => {
             const next = await refreshAccessToken();
@@ -190,9 +191,9 @@ export function PasswordSection({ panel }: { panel: SettingsPanelState }) {
                   expiresAt: renewed.expiresAt ?? undefined,
                 })
               );
-              showSaved('JWT session token refreshed');
+              showSaved('Sign-in renewed');
             } else {
-              showSaved('Session active & verified');
+              toast.error('Could not renew your sign-in. Please sign in again.');
             }
           }}
         />

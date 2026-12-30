@@ -24,6 +24,8 @@ export interface ProfileSliceState {
   mobileSettingsDetailOpen: boolean;
   profileTab: string;
   personalForm: PersonalFormState;
+  /** Whose details are in the form, so one account never keeps another's unsaved text. */
+  profileId: string;
   savedNotice: string;
   toggles: SettingsToggles;
   selectedLanguage: string;
@@ -48,6 +50,8 @@ const EMPTY_PROFILE: UserProfile = {
   gallery: [],
 };
 
+const PROFILE_FIELDS = ['name', 'username', 'email', 'phone', 'location', 'bio'] as const;
+
 const initialState: ProfileSliceState = {
   userProfile: EMPTY_PROFILE,
   settingsGroups: SETTINGS_GROUPS,
@@ -55,6 +59,7 @@ const initialState: ProfileSliceState = {
   settingsSection: 'personal-info',
   mobileSettingsDetailOpen: true,
   profileTab: 'posts',
+  profileId: '',
   personalForm: {
     name: '',
     username: '',
@@ -132,37 +137,24 @@ const profileSlice = createSlice({
       action: PayloadAction<{
         name?: string;
         username?: string;
-        email?: string;
-        phone?: string;
-        location?: string;
-        bio?: string;
+        email?: string | null;
+        phone?: string | null;
+        location?: string | null;
+        bio?: string | null;
         avatar?: string | null;
+        id?: string;
       }>
     ) {
       const u = action.payload;
-      if (u.name !== undefined) {
-        state.userProfile.name = u.name;
-        state.personalForm.name = u.name;
-      }
-      if (u.username !== undefined) {
-        state.userProfile.username = u.username;
-        state.personalForm.username = u.username;
-      }
-      if (u.email !== undefined) {
-        state.userProfile.email = u.email;
-        state.personalForm.email = u.email;
-      }
-      if (u.phone !== undefined) {
-        state.userProfile.phone = u.phone;
-        state.personalForm.phone = u.phone;
-      }
-      if (u.location !== undefined) {
-        state.userProfile.location = u.location;
-        state.personalForm.location = u.location;
-      }
-      if (u.bio !== undefined) {
-        state.userProfile.bio = u.bio;
-        state.personalForm.bio = u.bio;
+      const sameUser = !u.id || u.id === state.profileId;
+      if (u.id) state.profileId = u.id;
+      for (const key of PROFILE_FIELDS) {
+        if (u[key] === undefined) continue;
+        // The server sends null for details that were never filled in.
+        const saved = u[key] ?? '';
+        const edited = sameUser && state.personalForm[key] !== (state.userProfile[key] ?? '');
+        state.userProfile[key] = saved;
+        if (!edited) state.personalForm[key] = saved;
       }
       if (u.avatar) {
         state.userProfile.avatar = u.avatar;

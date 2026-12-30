@@ -93,7 +93,7 @@ const authApi = baseApi.injectEndpoints({
         params: { username },
       }),
     }),
-    forgotPassword: builder.mutation<{ success: boolean; message: string }, { identifier?: string; channel?: 'email' | 'phone'; target?: string }>({
+    forgotPassword: builder.mutation<{ success: boolean; message: string; maskedTarget?: string }, { identifier?: string; channel?: 'email' | 'phone'; target?: string }>({
       query: (payload) => ({
         url: API_ENDPOINTS.AUTH.FORGOT_PASSWORD,
         method: 'POST',

@@ -122,6 +122,7 @@ export function useProfileSettingsController() {
     if (u?.id) {
       dispatch(
         hydrateProfileFromApi({
+          id: u.id,
           name: u.name,
           username: u.username,
           email: u.email,
@@ -216,7 +217,7 @@ export function useProfileSettingsController() {
 
   useEffect(() => {
     const priv = privData?.privacy as
-      | { privateAccount?: boolean; showActivityStatus?: boolean }
+      | { privateAccount?: boolean; showActivityStatus?: boolean; connectContacts?: boolean }
       | undefined;
     if (!priv) return;
     dispatch(
@@ -225,6 +226,7 @@ export function useProfileSettingsController() {
         ...(typeof priv.showActivityStatus === 'boolean'
           ? { activityStatus: priv.showActivityStatus, showActivityStatus: priv.showActivityStatus }
           : {}),
+        ...(typeof priv.connectContacts === 'boolean' ? { connectContacts: priv.connectContacts } : {}),
       })
     );
   }, [dispatch, privData]);
@@ -243,8 +245,11 @@ export function useProfileSettingsController() {
       updateProfileMe({
         name: state.personalForm.name,
         username: state.personalForm.username,
-        email: state.personalForm.email,
-        phone: normalizeIdentifier(state.personalForm.phone),
+        // An email or phone that was never set is left out, not sent as an empty value.
+        ...((state.personalForm.email || state.userProfile.email) && { email: state.personalForm.email }),
+        ...((state.personalForm.phone || state.userProfile.phone) && {
+          phone: normalizeIdentifier(state.personalForm.phone),
+        }),
         location: state.personalForm.location,
         bio: state.personalForm.bio,
       }),
@@ -323,6 +328,7 @@ export function useProfileSettingsController() {
             key === 'showActivityStatus' || key === 'activityStatus'
               ? nextVal
               : Boolean(state.toggles.showActivityStatus ?? state.toggles.activityStatus),
+          ...(key === 'connectContacts' && { connectContacts: nextVal }),
         });
         void runOrUndo(request, undo, 'Could not update privacy setting');
       } else if (
@@ -517,8 +523,8 @@ export function useProfileSettingsController() {
     cancelAccountDeletion: () =>
       runAction(cancelAccountDeletion(), 'Account deletion cancelled', 'Could not cancel the deletion'),
     updateAvatar: async (avatarUrl: string) => {
-      dispatch(hydrateProfileFromApi({ avatar: avatarUrl }));
       await updateProfileMe({ avatar: avatarUrl }).unwrap();
+      dispatch(hydrateProfileFromApi({ avatar: avatarUrl }));
     },
   };
 }

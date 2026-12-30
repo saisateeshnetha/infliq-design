@@ -27,6 +27,7 @@ import { normalizeApiError, reportError } from '@/utils/errorHandler';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import { confirmPhoneOtp, phoneOtpErrorMessage, sendPhoneOtp } from '@/services/phoneOtpService';
 import { normalizeIdentifier, toE164 } from '@/utils/phone';
+import { useCountdown } from '@/hooks/useCountdown';
 import { isTokenValid } from '@/lib/tokenManager';
 import {
   isLoginIdentifier,
@@ -51,10 +52,20 @@ export interface RegisterFieldErrors {
 }
 
 export interface ResetFieldErrors {
+  /** Why the server refused the whole request. */
+  form?: string;
   target?: string;
   code?: string;
   password?: string;
   confirmPassword?: string;
+}
+
+const RESEND_WAIT_SECONDS = 45;
+
+/** How long the server asks to wait after too many tries. */
+function retrySeconds(error: unknown): number {
+  const seconds = Number((error as { data?: { retryAfterSeconds?: unknown } } | undefined)?.data?.retryAfterSeconds);
+  return seconds > 0 ? Math.ceil(seconds) : RESEND_WAIT_SECONDS;
 }
 
 function resetTargetError(target: string): string | null {
@@ -179,6 +190,9 @@ export function useAuthController({
 
   const [resetTarget, setResetTarget] = useState('');
   const [resetCodeSent, setResetCodeSent] = useState(false);
+  const [resetNotice, setResetNotice] = useState('');
+  /** Seconds before another code may be asked for; the server refuses sooner. */
+  const [resetWait, setResetWait] = useCountdown();
   const [resetCode, setResetCode] = useState('');
   const [resetPassword, setResetPassword] = useState('');
   const [resetConfirm, setResetConfirm] = useState('');
@@ -628,8 +642,9 @@ export function useAuthController({
       try {
         await sendPhoneOtp(target);
         setResetCodeSent(true);
-        setResetFieldErrors((prev) => ({ ...prev, target: undefined }));
-        toast.success('Verification code sent by SMS');
+        setResetFieldErrors({});
+        setResetNotice('Verification code sent by SMS.');
+        setResetWait(RESEND_WAIT_SECONDS);
       } catch (error) {
         const message = phoneOtpErrorMessage(error);
         setResetFieldErrors((prev) => ({ ...prev, target: message }));
@@ -646,14 +661,21 @@ export function useAuthController({
         target,
       }).unwrap();
       setResetCodeSent(true);
-      setResetFieldErrors((prev) => ({ ...prev, target: undefined }));
-      toast.success(res.message || 'Reset code sent');
+      setResetFieldErrors({});
+      setResetNotice(
+        [res.message || 'Verification code sent.', res.maskedTarget && `Check ${res.maskedTarget}.`]
+          .filter(Boolean)
+          .join(' ')
+      );
+      setResetWait(RESEND_WAIT_SECONDS);
     } catch (error) {
       const apiErr = extractApiError(error, 'Failed to send reset code.');
+      setResetNotice('');
+      if (apiErr.status === 429) setResetWait(retrySeconds(error));
       setResetFieldErrors((prev) => ({ ...prev, target: apiErr.message }));
       toast.error(apiErr.message);
     }
-  }, [forgotPasswordMutation, resetTarget]);
+  }, [forgotPasswordMutation, resetTarget, setResetWait]);
 
   const submitReset = useCallback(
     async (userId?: string) => {
@@ -709,6 +731,8 @@ export function useAuthController({
         setResetPassword('');
         setResetConfirm('');
         setResetCodeSent(false);
+        setResetNotice('');
+        setResetWait(0);
         dispatch(setPassword(''));
         setResetSuccess(true);
         toast.success('Password updated');
@@ -721,10 +745,11 @@ export function useAuthController({
           return;
         }
         setResetAccounts([]);
-        reportError(error, 'Password reset failed.');
+        setResetNotice('');
+        setResetFieldErrors({ form: reportError(error, 'Password reset failed.').message });
       }
     },
-    [dispatch, resetCode, resetConfirm, resetMutation, resetPassword, resetTarget]
+    [dispatch, resetCode, resetConfirm, resetMutation, resetPassword, resetTarget, setResetWait]
   );
   const handleResetSubmit = (event?: FormEvent) => {
     event?.preventDefault();
@@ -811,9 +836,14 @@ export function useAuthController({
     setResetTarget: (val: string) => {
       setResetFieldErrors((prev) => ({ ...prev, target: undefined }));
       setResetTarget(val);
+      setResetCodeSent(false);
+      setResetNotice('');
+      setResetWait(0);
     },
     resetFieldErrors,
     resetCodeSent,
+    resetNotice,
+    resetWait,
     handleSendResetCode,
     resetCode,
     setResetCode: (val: string) => {
