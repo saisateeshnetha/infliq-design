@@ -34,7 +34,10 @@ import { toEngagementControls, formatTimeAgo, runAction } from '@/utils/apiShape
 import type { BuzzItem, FeedPost, FollowRequest, PopularProfile, StoryItem } from '@/types';
 
 export function mapApiPost(raw: Record<string, unknown>): FeedPost {
-  const authorObj = (raw.author as Record<string, unknown> | undefined) ?? {};
+  const isAnonymous = Boolean(raw.isAnonymous ?? raw.is_anonymous);
+  const realAuthor = (raw.author as Record<string, unknown> | undefined) ?? {};
+  // The owner still gets their own details back; only the id is kept, for the owner menu.
+  const authorObj: Record<string, unknown> = isAnonymous ? { id: realAuthor.id, name: 'Anonymous' } : realAuthor;
   const mediaList = Array.isArray(raw.media) ? (raw.media as Array<Record<string, unknown>>) : [];
   const isVideoItem = (m: Record<string, unknown>) => {
     const t = String(m.media_type || m.kind || m.type || '').toLowerCase();

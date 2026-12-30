@@ -95,6 +95,8 @@ export interface ResetPasswordRequest {
   code?: string;
   /** Used instead of code when the number was verified by Firebase SMS. */
   firebaseIdToken?: string;
+  /** The chosen account, when several share the email or number. */
+  userId?: string;
   newPassword: string;
   password?: string;
 }
@@ -248,6 +250,10 @@ export interface ExplorePin {
   gatesOpen?: string;
   /** True for /api/events records, which support booking and cancellation. */
   isEvent?: boolean;
+  /** Start of the event, or when the post was made. */
+  timestamp?: number;
+  lat?: number;
+  lng?: number;
 }
 
 export interface VerifiedPin {

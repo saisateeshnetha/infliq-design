@@ -8,6 +8,7 @@ import type { useAuthController } from '@/hooks/controllers/useAuthController';
 import { CountryCode } from '@/components/common/CountryCode';
 import { BrandMark } from '@/components/common/BrandMark';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { AccountPicker } from './components/AccountPicker';
 
 interface ForgotPasswordViewProps {
   auth: ReturnType<typeof useAuthController>;
@@ -206,6 +207,16 @@ export function ForgotPasswordView({
           </button>
         </form>
       </div>
+
+      {auth.resetAccounts.length > 0 && (
+        <AccountPicker
+          hint="Which account's password do you want to reset?"
+          accounts={auth.resetAccounts}
+          busy={auth.isResetting}
+          onPick={(id) => void auth.handleResetAccountPick(id)}
+          onClose={auth.clearResetAccounts}
+        />
+      )}
     </main>
   );
 }

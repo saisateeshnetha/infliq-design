@@ -47,6 +47,6 @@ it('moves an SMS sign-in without an account to sign-up, then sends the password 
     auth.setRegConfirm('Example123');
   });
   await act(async () => auth.handleRegisterSubmit());
-  expect(bodies[1]).toMatchObject({ idToken: 'id-token', username: 'test.person', password: 'Example123' });
+  expect(bodies[1]).toMatchObject({ idToken: 'id-token', username: 'test.person', password: 'Example123', createNew: true });
   await act(async () => root.unmount());
 });

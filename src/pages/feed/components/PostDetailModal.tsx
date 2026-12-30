@@ -242,7 +242,7 @@ export function PostDetailModal({
           <div className="flex items-center justify-between border-b border-black/10 px-5 py-3.5 dark:border-white/10">
             <button
               type="button"
-              onClick={() => onOpenProfile?.(post.authorId || post.author, post.author)}
+              onClick={() => post.authorId && onOpenProfile?.(post.authorId, post.author)}
               className="flex min-w-0 items-center gap-3 text-left cursor-pointer transition hover:opacity-85"
             >
               <img

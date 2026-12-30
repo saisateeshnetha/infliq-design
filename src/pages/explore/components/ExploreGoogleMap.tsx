@@ -1,68 +1,38 @@
 /**
  * @module pages/explore/components/ExploreGoogleMap.tsx
- * Explore, global pulse map, and events view component (ExploreGoogleMap).
+ * Google map with a pin for each event that has coordinates. Needs VITE_GOOGLE_MAPS_API_KEY.
  */
 import { GoogleMap, MarkerF, useJsApiLoader } from '@react-google-maps/api';
 import { ENV } from '@/config/env';
-import { MEDIA } from '@/constants/media';
+import type { ExplorePin } from '@/types';
 
-interface ExploreGoogleMapProps {
-  zoomLevel: number;
-  markers?: Array<{ id: string; title: string; lat: number; lng: number; onClick?: () => void }>;
-}
+const MAP_OPTIONS = { streetViewControl: false, mapTypeControl: false, clickableIcons: false };
 
-const DEFAULT_CENTER = { lat: 1.4382, lng: 103.789 };
-
-function GoogleMapCanvas({ apiKey, zoomLevel, markers }: ExploreGoogleMapProps & { apiKey: string }) {
+export function ExploreGoogleMap({
+  pins,
+  onSelect,
+}: {
+  pins: ExplorePin[];
+  onSelect: (pin: ExplorePin) => void;
+}) {
   const { isLoaded } = useJsApiLoader({
     id: 'infliq-google-map',
-    googleMapsApiKey: apiKey,
+    googleMapsApiKey: ENV.googleMapsApiKey,
     preventGoogleFontsLoading: true,
   });
-
-  if (!isLoaded) {
-    return (
-      <img
-        src={MEDIA.explore.map}
-        alt="Explore city pulse map"
-        className="h-full w-full object-cover transition-transform duration-300 dark:brightness-75 dark:contrast-110"
-        style={{ transform: `scale(${zoomLevel})` }}
-      />
-    );
-  }
+  const located = pins.map((pin) => ({ pin, position: { lat: pin.lat ?? 0, lng: pin.lng ?? 0 } }));
+  if (!isLoaded || located.length === 0) return null;
 
   return (
     <GoogleMap
-      mapContainerStyle={{ width: '100%', height: '100%' }}
-      center={DEFAULT_CENTER}
-      zoom={Math.round(13 + (zoomLevel - 1) * 5)}
-      options={{ disableDefaultUI: true, clickableIcons: false }}
+      mapContainerClassName="h-[420px] w-full"
+      center={located[0].position}
+      zoom={11}
+      options={MAP_OPTIONS}
     >
-      {markers?.map((m) => (
-        <MarkerF
-          key={m.id}
-          position={{ lat: m.lat, lng: m.lng }}
-          title={m.title}
-          onClick={m.onClick}
-        />
+      {located.map(({ pin, position }) => (
+        <MarkerF key={pin.id} position={position} title={pin.title} onClick={() => onSelect(pin)} />
       ))}
     </GoogleMap>
-  );
-}
-
-export function ExploreGoogleMap({ zoomLevel, markers = [] }: ExploreGoogleMapProps) {
-  const apiKey = ENV.googleMapsApiKey;
-
-  if (apiKey) {
-    return <GoogleMapCanvas apiKey={apiKey} zoomLevel={zoomLevel} markers={markers} />;
-  }
-
-  return (
-    <img
-      src={MEDIA.explore.map}
-      alt="Explore city pulse map"
-      className="h-full w-full object-cover transition-transform duration-300 dark:brightness-75 dark:contrast-110"
-      style={{ transform: `scale(${zoomLevel})` }}
-    />
   );
 }

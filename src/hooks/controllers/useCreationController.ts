@@ -217,8 +217,9 @@ export function useCreationController() {
     const captionText =
       captionCheck.data.caption || state.overlayText.trim() || `Shared a new ${state.postKind} on INFLIQ`;
     const mediaSrc = isTextKind(state.postKind) && !hasMedia ? '' : state.selectedMedia.src;
-    const authorName = authUser?.name || authUser?.username || 'INFLIQ User';
-    const authorAvatar = authUser?.avatar || defaultAvatar;
+    const isGhostNote = state.postKind === 'hashtag';
+    const authorName = isGhostNote ? 'Anonymous' : authUser?.name || authUser?.username || 'INFLIQ User';
+    const authorAvatar = (!isGhostNote && authUser?.avatar) || defaultAvatar;
 
     const tempId = `${state.postKind === 'short' ? 'sh' : state.postKind === 'story' ? 'st' : 'p'}-${Date.now()}`;
 
@@ -259,7 +260,7 @@ export function useCreationController() {
         prependPost({
           id: tempId,
           author: authorName,
-          verified: state.postKind === 'verified-voice' || Boolean(authUser?.verified),
+          verified: state.postKind === 'verified-voice' || (!isGhostNote && Boolean(authUser?.verified)),
           avatar: authorAvatar,
           timeAgo: 'Just now',
           images: mediaSrc ? [mediaSrc] : [],

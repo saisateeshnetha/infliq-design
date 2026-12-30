@@ -24,7 +24,7 @@ const authApi = baseApi.injectEndpoints({
     }),
     verifyFirebasePhone: builder.mutation<
       LoginResponse,
-      { idToken: string; username?: string; name?: string; email?: string; password?: string }
+      { idToken: string; username?: string; name?: string; email?: string; password?: string; createNew?: boolean }
     >({
       query: (body) => ({
         url: API_ENDPOINTS.AUTH.FIREBASE_VERIFY_PHONE,

@@ -183,6 +183,8 @@ export function useAuthController({
   const [resetPassword, setResetPassword] = useState('');
   const [resetConfirm, setResetConfirm] = useState('');
   const [resetSuccess, setResetSuccess] = useState(false);
+  /** Accounts sharing the verified email or number, when the user must say which one to reset. */
+  const [resetAccounts, setResetAccounts] = useState<AuthUser[]>([]);
 
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
@@ -209,6 +211,7 @@ export function useAuthController({
     name?: string;
     email?: string;
     password?: string;
+    createNew?: boolean;
   }) => {
     const res = await verifyFirebasePhoneMutation(payload).unwrap();
     if (res.challengeToken && !res.accessToken) {
@@ -533,6 +536,7 @@ export function useAuthController({
             name: nameVal,
             email: emailVal || undefined,
             password: regPassword,
+            createNew: true,
           });
           if (outcome === 'done') clearRegisterForm();
           if (outcome === 'no-account') setRegisterFieldErrors({ phone: 'Could not create the account. Please try again' });
@@ -651,9 +655,8 @@ export function useAuthController({
     }
   }, [forgotPasswordMutation, resetTarget]);
 
-  const handleResetSubmit = useCallback(
-    async (event?: FormEvent) => {
-      if (event) event.preventDefault();
+  const submitReset = useCallback(
+    async (userId?: string) => {
       const target = resetTarget.trim();
       const nextErrors: ResetFieldErrors = {};
       const targetError = resetTargetError(target);
@@ -698,7 +701,9 @@ export function useAuthController({
           identifier: normalizeIdentifier(target),
           ...(firebaseIdToken ? { firebaseIdToken } : { code: validation.data.code }),
           newPassword: validation.data.password,
+          userId,
         }).unwrap();
+        setResetAccounts([]);
         setResetTarget('');
         setResetCode('');
         setResetPassword('');
@@ -708,11 +713,23 @@ export function useAuthController({
         setResetSuccess(true);
         toast.success('Password updated');
       } catch (error) {
+        const data = (error as { data?: { code?: string; accounts?: AuthUser[] } } | undefined)?.data;
+        if (data?.code === 'ACCOUNT_SELECTION_REQUIRED' && data.accounts?.length) {
+          setResetAccounts(
+            data.accounts.map((a) => ({ ...a, avatar: resolveMediaUrl(a.avatar, true) }))
+          );
+          return;
+        }
+        setResetAccounts([]);
         reportError(error, 'Password reset failed.');
       }
     },
     [dispatch, resetCode, resetConfirm, resetMutation, resetPassword, resetTarget]
   );
+  const handleResetSubmit = (event?: FormEvent) => {
+    event?.preventDefault();
+    return submitReset();
+  };
 
   return {
     identifier,
@@ -816,6 +833,9 @@ export function useAuthController({
     resetSuccess,
     setResetSuccess,
     handleResetSubmit,
+    resetAccounts,
+    handleResetAccountPick: submitReset,
+    clearResetAccounts: () => setResetAccounts([]),
     challengeToken,
     twoFactorCode,
     setTwoFactorCode,

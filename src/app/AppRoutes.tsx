@@ -200,6 +200,7 @@ export function AppRoutes({ app }: { app: AppController }) {
                   onSelectHashtagFilter={explore.setHashtagFilter}
                   globalPulsePins={filteredPulsePins}
                   verifiedPins={filteredVerifiedPins}
+                  isLoading={explore.isLoadingPins}
                   filteredHashtags={filteredHashtags}
                   onSelectEvent={(ev) => explore.setSelectedEvent(ev)}
                   onSelectVerifiedPin={(pin) => explore.setSelectedVerifiedPin(pin)}

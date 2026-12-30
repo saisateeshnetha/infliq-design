@@ -32,9 +32,9 @@ export function CreateEventModal({ onClose }: { onClose: () => void }) {
       createEvent({
         title: form.title.trim(),
         city: form.city.trim(),
-        address: form.address.trim() || undefined,
+        venue: form.address.trim() || undefined,
         description: form.description.trim() || undefined,
-        startDate: start.toISOString(),
+        startsAt: start.toISOString(),
       }),
       'Event created',
       'Could not create event'

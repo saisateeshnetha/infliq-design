@@ -52,17 +52,17 @@ export function useExploreController() {
 
   const exploreTabParam =
     activeTab === 'verified' ? 'verified' : activeTab === 'hashtags' ? 'ghost_note' : 'all';
-  const { data: exploreData } = useGetExploreFeedQuery(
+  const { data: exploreData, isLoading: loadingExplore } = useGetExploreFeedQuery(
     { tab: exploreTabParam },
     { skip: !isAuthenticated }
   );
-  const { data: globalPulseData } = useGetGlobalPulseFeedQuery(undefined, {
+  const { data: globalPulseData, isLoading: loadingPulse } = useGetGlobalPulseFeedQuery(undefined, {
     skip: !isAuthenticated,
   });
   const { data: followingData } = useGetFollowingListQuery(authUserId, {
     skip: !isAuthenticated || !authUserId,
   });
-  const { data: eventsData } = useGetEventsQuery(undefined, { skip: !isAuthenticated });
+  const { data: eventsData, isLoading: loadingEvents } = useGetEventsQuery(undefined, { skip: !isAuthenticated });
   const { data: trendingHashtagsData } = useGetTrendingHashtagsQuery(undefined, {
     skip: !isAuthenticated,
   });
@@ -81,6 +81,7 @@ export function useExploreController() {
       const dt = rawDate ? new Date(String(rawDate)) : new Date();
       return {
         id: String(p.id || `gp-${idx}`),
+        timestamp: dt.getTime(),
         month: dt.toLocaleString('en-US', { month: 'short' }).toUpperCase(),
         day: String(dt.getDate()),
         title: String(p.title || String(p.caption || '').slice(0, 40) || 'Global Pulse'),
@@ -115,11 +116,14 @@ export function useExploreController() {
           return {
             id: String(ev.id || `ev-${idx}`),
             isEvent: true,
+            timestamp: dt.getTime(),
+            lat: Number(ev.lat) || undefined,
+            lng: Number(ev.lng) || undefined,
             month: dt.toLocaleString('en-US', { month: 'short' }).toUpperCase(),
             day: String(dt.getDate()),
             title: String(ev.title || ev.name || 'Event'),
             city: String(ev.city || ev.location || 'Global'),
-            address: String(ev.address || ev.location || 'Global'),
+            address: String(ev.venue || ev.address || ev.location || 'Global'),
             price: ev.price ? String(ev.price) : 'Free',
             x: `${20 + ((idx * 17) % 60)}%`,
             y: `${25 + ((idx * 23) % 50)}%`,
@@ -141,7 +145,7 @@ export function useExploreController() {
     const raw = (exploreData?.posts ?? []) as Array<Record<string, unknown>>;
     const apiVerified: VerifiedPin[] = raw.map((p, idx) => {
       const media = Array.isArray(p.media) ? (p.media as Array<Record<string, unknown>>) : [];
-      const author = (p.author as Record<string, unknown> | undefined) ?? {};
+      const author = (p.isAnonymous ? { name: 'Anonymous' } : ((p.author as Record<string, unknown> | undefined) ?? {})) as Record<string, unknown>;
       return {
         id: String(p.id || `vp-${idx}`),
         author: String(author.name || author.username || 'Verified Creator'),
@@ -289,6 +293,7 @@ export function useExploreController() {
     setActiveTab: (tab: ExploreTabId) => dispatch(setActiveTab(tab)),
     hashtagFilter,
     setHashtagFilter: (filter: string) => dispatch(setHashtagFilter(filter)),
+    isLoadingPins: loadingExplore || loadingEvents || loadingPulse,
     globalPulsePins: mergedPulsePins,
     verifiedPins: mergedVerifiedPins,
     filteredHashtags,

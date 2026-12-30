@@ -3,16 +3,19 @@
  * Explore, global pulse map, and events view component (ExploreView).
  */
 import { useState } from 'react';
-import { Calendar, Plus, Minus, Crosshair } from 'lucide-react';
+import { Calendar } from 'lucide-react';
+import { ENV } from '@/config/env';
 import { EXPLORE_TABS } from '@/constants/explore';
 import { FIGMA_ICONS } from '@/constants/media';
 import type { ExplorePin, ExploreTabId, FeedPost, HashtagTrend, VerifiedPin } from '@/types';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+import { EmptyState } from '@/components/common/EmptyState';
 import { SMALL_BTN } from '@/components/common/ui';
 import { CreateEventModal } from '@/pages/explore/components/CreateEventModal';
 import { ExploreGoogleMap } from '@/pages/explore/components/ExploreGoogleMap';
 import { HashtagPostsModal } from '@/pages/explore/components/HashtagPostsModal';
+import { isInRange, type DateRange } from '@/utils/dateRange';
 
 function TabIcon({ id, active }: { id: ExploreTabId; active: boolean }) {
   if (id === 'verified') {
@@ -57,6 +60,7 @@ interface ExploreViewProps {
   onSelectEvent: (ev: ExplorePin) => void;
   onSelectVerifiedPin: (pin: VerifiedPin) => void;
   onOpenPost?: (post: FeedPost) => void;
+  isLoading?: boolean;
 }
 
 export function ExploreView({
@@ -70,8 +74,13 @@ export function ExploreView({
   onSelectEvent,
   onSelectVerifiedPin,
   onOpenPost,
+  isLoading = false,
 }: ExploreViewProps) {
-  const [zoom, setZoom] = useState(1);
+  const [dateRange, setDateRange] = useState<DateRange>('all');
+  const pulsePins = globalPulsePins.filter((pin) => isInRange(pin.timestamp, dateRange));
+  const mapPins =
+    activeTab === 'global-pulse' && ENV.googleMapsApiKey ? pulsePins.filter((pin) => pin.lat && pin.lng) : [];
+  const shownCount = activeTab === 'verified' ? verifiedPins.length : pulsePins.length;
   const [openTag, setOpenTag] = useState<HashtagTrend | null>(null);
   const [createEventOpen, setCreateEventOpen] = useState(false);
   const hashtagFilters = ['All', 'Technology', 'Design', 'Culture', 'Business'];
@@ -105,43 +114,55 @@ export function ExploreView({
 
       {/* ================= TAB 1 & 2: MAP VIEWS (Global Pulse / Verified) ================= */}
       {(activeTab === 'global-pulse' || activeTab === 'verified') && (
-        <div className="relative h-[calc(100dvh-196px)] min-h-[360px] overflow-hidden max-sm:-mx-3 sm:h-[calc(100dvh-167px)] sm:min-h-[580px] sm:rounded-[25px] bg-[#e6eef3] dark:bg-[#141c2f]">
-          <ExploreGoogleMap
-            zoomLevel={zoom}
-            markers={
-              activeTab === 'verified'
-                ? verifiedPins.map((pin, idx) => ({
-                    id: pin.id,
-                    title: pin.author,
-                    lat: 1.43 + idx * 0.004,
-                    lng: 103.77 + idx * 0.006,
-                    onClick: () => onSelectVerifiedPin(pin),
-                  }))
-                : globalPulsePins.map((pin, idx) => ({
-                    id: pin.id,
-                    title: pin.title,
-                    lat: 1.43 + idx * 0.004,
-                    lng: 103.77 + idx * 0.006,
-                    onClick: () => onSelectEvent(pin),
-                  }))
-            }
-          />
+        <div className="min-h-[calc(100dvh-196px)] max-sm:-mx-3 sm:min-h-[calc(100dvh-167px)] sm:rounded-[25px] bg-[#e6eef3] dark:bg-[#141c2f]">
+          {activeTab === 'global-pulse' && (
+            <div className="flex justify-end px-4 pt-4">
+              <label className="inline-flex items-center gap-2 rounded-[10px] border border-black/15 bg-white/95 px-3.5 py-2 text-[13px] font-semibold text-black shadow-sm dark:border-white/15 dark:bg-[#111827]/95 dark:text-white">
+                <select
+                  aria-label="Date"
+                  value={dateRange}
+                  onChange={(e) => setDateRange(e.target.value as DateRange)}
+                  className="bg-transparent outline-none cursor-pointer dark:[&>option]:bg-[#111827]"
+                >
+                  <option value="all">All dates</option>
+                  <option value="today">Today</option>
+                  <option value="week">This week</option>
+                </select>
+                <Calendar className="h-4 w-4 text-black dark:text-slate-200" />
+              </label>
+            </div>
+          )}
 
-          {/* Top-right Date Chip */}
-          <div className="absolute top-4 right-4 z-10 inline-flex items-center gap-2 rounded-[10px] border border-black/15 bg-white/95 px-3.5 py-2 text-[13px] font-semibold text-black shadow-sm dark:border-white/15 dark:bg-[#111827]/95 dark:text-white">
-            <span>Today</span>
-            <Calendar className="h-4 w-4 text-black dark:text-slate-200" />
-          </div>
+          {mapPins.length > 0 && (
+            <div className="px-4 pt-4">
+              <div className="overflow-hidden rounded-[18px]">
+                <ExploreGoogleMap pins={mapPins} onSelect={onSelectEvent} />
+              </div>
+            </div>
+          )}
 
+          {!isLoading && shownCount === 0 && (
+            <div className="px-4 py-24">
+              <EmptyState
+                title={activeTab === 'verified' ? 'No verified posts yet' : 'No events yet'}
+                description={
+                  activeTab === 'global-pulse' && globalPulsePins.length > 0
+                    ? 'Nothing on these dates. Try All dates.'
+                    : 'New ones will show up here.'
+                }
+              />
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-start justify-center gap-x-8 gap-y-7 p-6">
           {/* Global Pulse Pins */}
           {activeTab === 'global-pulse' &&
-            globalPulsePins.map((pin) => (
+            pulsePins.map((pin) => (
               <button
                 key={pin.id}
                 type="button"
                 onClick={() => onSelectEvent(pin)}
-                style={{ left: pin.x, top: pin.y }}
-                className="group absolute -translate-x-1/2 -translate-y-1/2 text-left transition hover:z-30 hover:scale-105 cursor-pointer"
+                className="group relative text-left transition hover:z-30 hover:scale-105 cursor-pointer"
               >
                 <div className="relative">
                   {pin.stacked && (
@@ -213,8 +234,7 @@ export function ExploreView({
                 key={pin.id}
                 type="button"
                 onClick={() => onSelectVerifiedPin(pin)}
-                style={{ left: pin.x, top: pin.y }}
-                className="group absolute -translate-x-1/2 -translate-y-1/2 transition hover:z-30 hover:scale-105 cursor-pointer"
+                className="group relative transition hover:z-30 hover:scale-105 cursor-pointer"
               >
                 <div className="relative h-[126px] w-[90px] sm:h-[144px] sm:w-[102px] overflow-hidden rounded-[22px] border-[3px] border-white bg-gradient-to-br from-[#5f03ff]/25 to-[#16132b] shadow-xl dark:border-[#111827]">
                   {pin.image ? (
@@ -238,32 +258,6 @@ export function ExploreView({
               </button>
             ))}
 
-          {/* Bottom-right Zoom Controls */}
-          <div className="absolute right-4 bottom-4 z-10 flex flex-col overflow-hidden rounded-[12px] border border-black/10 bg-white shadow-md dark:border-white/15 dark:bg-[#111827]">
-            <button
-              type="button"
-              onClick={() => setZoom(1)}
-              aria-label="Reset map focus"
-              className="p-2.5 text-black transition hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
-            >
-              <Crosshair className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(1.4, Number((z + 0.1).toFixed(2))))}
-              aria-label="Zoom in"
-              className="border-t border-black/10 p-2.5 text-black transition hover:bg-black/5 dark:border-white/10 dark:text-white dark:hover:bg-white/10 cursor-pointer"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(1, Number((z - 0.1).toFixed(2))))}
-              aria-label="Zoom out"
-              className="border-t border-black/10 p-2.5 text-black transition hover:bg-black/5 dark:border-white/10 dark:text-white dark:hover:bg-white/10 cursor-pointer"
-            >
-              <Minus className="h-4 w-4" />
-            </button>
           </div>
         </div>
       )}
