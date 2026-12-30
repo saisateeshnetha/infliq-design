@@ -471,12 +471,13 @@ export function PostDetailModal({
               if (!trimmed) return;
               if (replyingTo) {
                 const parentId = replyingTo.id;
+                const replyId = `rep-${Date.now()}`;
                 setRepliesByParentId((prev) => ({
                   ...prev,
                   [parentId]: [
                     ...(prev[parentId] || []),
                     {
-                      id: `rep-${Date.now()}`,
+                      id: replyId,
                       author: authUser?.name || authUser?.username || 'You',
                       avatar: authUser?.avatar || defaultAvatar,
                       time: 'Just now',
@@ -493,7 +494,13 @@ export function PostDetailModal({
                   await syncComment({ postId: post.id, text: trimmed, parentId }).unwrap();
                   void refetchComments();
                 } catch {
-                  // ignore
+                  setRepliesByParentId((prev) => ({
+                    ...prev,
+                    [parentId]: (prev[parentId] || []).filter((c) => c.id !== replyId),
+                  }));
+                  onChangeComment(trimmed);
+                  setReplyingTo(replyingTo);
+                  toast.error('Could not post your comment');
                 }
                 return;
               }

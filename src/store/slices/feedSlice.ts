@@ -59,6 +59,7 @@ const feedSlice = createSlice({
       if (!action.payload) {
         state.activePostModalId = null;
         state.activeExtraPost = null;
+        state.commentInput = '';
         return;
       }
       const inFeed = state.posts.some((p) => p.id === action.payload!.id);
@@ -106,12 +107,12 @@ const feedSlice = createSlice({
     },
     addCommentToPost(
       state,
-      action: PayloadAction<{ postId: string; text?: string; author?: string; avatar?: string }>
+      action: PayloadAction<{ postId: string; id?: string; text?: string; author?: string; avatar?: string }>
     ) {
       const text = (action.payload.text ?? state.commentInput).trim();
       if (!text) return;
       const newComment = {
-        id: `c-${Date.now()}`,
+        id: action.payload.id || `c-${Date.now()}`,
         author: action.payload.author || 'You',
         avatar: action.payload.avatar || '',
         time: 'Just now',
@@ -138,6 +139,18 @@ const feedSlice = createSlice({
         };
       }
       state.commentInput = '';
+    },
+    /** Takes back a comment the server refused and returns its text to the box. */
+    undoComment(state, action: PayloadAction<{ postId: string; id: string; text: string }>) {
+      const { postId, id, text } = action.payload;
+      const without = (p: FeedPost) =>
+        p.id === postId
+          ? { ...p, commentsCount: p.commentsCount - 1, comments: (p.comments || []).filter((c) => c.id !== id) }
+          : p;
+      state.extraCommentsByPostId[postId] = (state.extraCommentsByPostId[postId] || []).filter((c) => c.id !== id);
+      state.posts = state.posts.map(without);
+      if (state.activeExtraPost) state.activeExtraPost = without(state.activeExtraPost);
+      state.commentInput ||= text;
     },
     acceptRequest(state, action: PayloadAction<string>) {
       state.acceptedRequestIds[action.payload] = true;
@@ -195,6 +208,7 @@ export const {
   setCommentInput,
   toggleLikePost,
   addCommentToPost,
+  undoComment,
   acceptRequest,
   declineRequest,
   toggleFollowProfile,

@@ -191,9 +191,10 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
     e.preventDefault();
     const val = commentText.trim();
     if (!val) return;
+    const id = `sc-${Date.now()}`;
     setLocalComments((prev) => [
       {
-        id: `sc-${Date.now()}`,
+        id,
         author: authUser?.name || authUser?.username || 'You',
         time: 'Just now',
         avatar: authUser?.avatar || '',
@@ -203,7 +204,13 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
       },
       ...prev,
     ]);
-    void syncComment({ postId: s.id, text: val });
+    void syncComment({ postId: s.id, text: val })
+      .unwrap()
+      .catch(() => {
+        setLocalComments((prev) => prev.filter((c) => c.id !== id));
+        setCommentText((cur) => cur || val);
+        toast.error('Could not post your comment');
+      });
     setCommentText('');
   };
 

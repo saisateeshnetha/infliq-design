@@ -1072,9 +1072,7 @@ export function CreatePostStudioView({
                 type="button"
                 disabled={creation.isPublishing}
                 onClick={async () => {
-                  if (!(await creation.publishPost())) return;
-                  creation.setStep('dropzone');
-                  onClose();
+                  if (await creation.publishPost()) onClose();
                 }}
                 className="inline-flex h-[48px] w-[156px] items-center justify-center gap-2 rounded-[12px] bg-[#5f03ff] text-[14.5px] font-semibold text-white shadow-md shadow-[#5f03ff]/25 transition hover:bg-[#4900cc] disabled:opacity-60 cursor-pointer"
               >
@@ -1086,9 +1084,7 @@ export function CreatePostStudioView({
                 <button
                   type="button"
                   disabled={creation.isSavingDraft}
-                  onClick={async () => {
-                    if (await creation.saveDraft()) creation.setStep('dropzone');
-                  }}
+                  onClick={() => void creation.saveDraft()}
                   className={SMALL_BTN}
                 >
                   {creation.isSavingDraft ? 'Saving…' : 'Save draft'}
@@ -1103,9 +1099,7 @@ export function CreatePostStudioView({
                 <button
                   type="button"
                   disabled={!scheduleAt || creation.isScheduling}
-                  onClick={async () => {
-                    if (await creation.schedulePost(scheduleAt)) creation.setStep('dropzone');
-                  }}
+                  onClick={() => void creation.schedulePost(scheduleAt)}
                   className={SMALL_BTN}
                 >
                   {creation.isScheduling ? 'Scheduling…' : 'Schedule'}

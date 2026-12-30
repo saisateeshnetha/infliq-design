@@ -40,6 +40,7 @@ import {
   setCreationCaption,
   setCreationLocation,
   setCreationStep,
+  resetComposer,
   setLiveInput,
   setOverlayText,
   setPostKind,
@@ -124,6 +125,13 @@ export function useCreationController() {
     [apiMediaIds, state.caption, state.location, state.postKind]
   );
 
+  const clearComposer = useCallback(() => {
+    setDraftId(null);
+    setCaptionError('');
+    setAudioSearch('');
+    dispatch(resetComposer());
+  }, [dispatch]);
+
   const saveDraft = useCallback(async () => {
     const body = buildPayload();
     if (!body.caption && body.mediaIds.length === 0) {
@@ -135,9 +143,9 @@ export function useCreationController() {
       'Draft saved',
       'Could not save draft'
     );
-    if (ok) setDraftId(null);
+    if (ok) clearComposer();
     return ok;
-  }, [buildPayload, createDraft, draftId, updateDraft]);
+  }, [buildPayload, clearComposer, createDraft, draftId, updateDraft]);
 
   const schedulePost = useCallback(
     async (localDateTime: string) => {
@@ -157,10 +165,10 @@ export function useCreationController() {
         'Could not schedule post'
       );
       if (ok && draftId) void deleteDraft(draftId);
-      if (ok) setDraftId(null);
+      if (ok) clearComposer();
       return ok;
     },
-    [buildPayload, createScheduled, deleteDraft, draftId]
+    [buildPayload, clearComposer, createScheduled, deleteDraft, draftId]
   );
 
   const openDraft = useCallback(
@@ -279,11 +287,8 @@ export function useCreationController() {
         else if (state.postKind === 'story') dispatch(removeStoryById(tempId));
         else dispatch(removePostById(tempId));
       }
-      if (draftId) {
-        void deleteDraft(draftId);
-        setDraftId(null);
-      }
-      dispatch(setCreationCaption(''));
+      if (draftId) void deleteDraft(draftId);
+      clearComposer();
       dispatch(setPublishedBanner(true));
       toast.success('Published to your INFLIQ stream!');
       setTimeout(() => dispatch(setPublishedBanner(false)), 2500);
@@ -303,6 +308,7 @@ export function useCreationController() {
     authUser?.name,
     authUser?.username,
     authUser?.verified,
+    clearComposer,
     deleteDraft,
     dispatch,
     draftId,
@@ -334,6 +340,7 @@ export function useCreationController() {
     schedulePost,
     isScheduling,
     openDraft,
+    composerId: state.composerId,
     postKind: state.postKind,
     setPostKind: (k: string) => dispatch(setPostKind(k)),
     step: state.step,

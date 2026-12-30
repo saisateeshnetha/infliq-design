@@ -594,6 +594,7 @@ export function MessagesInboxView({
                         name: contact.name,
                         avatar: contact.avatar,
                       });
+                      setNewChatQuery('');
                       setNewChatOpen(false);
                     }}
                     className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"

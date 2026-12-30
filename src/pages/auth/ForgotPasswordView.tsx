@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Mail, KeyRound, CheckCircle2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import type { useAuthController } from '@/hooks/controllers/useAuthController';
+import { CountryCode } from '@/components/common/CountryCode';
 import { BrandMark } from '@/components/common/BrandMark';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 
@@ -84,8 +85,10 @@ export function ForgotPasswordView({
               }`}
             >
               <Mail className="h-5 w-5 shrink-0 text-slate-400" />
+              <CountryCode value={auth.resetTarget} />
               <input
                 type="text"
+                autoComplete="username"
                 value={auth.resetTarget}
                 onChange={(e) => auth.setResetTarget(e.target.value)}
                 placeholder="Email or Mobile"
@@ -117,10 +120,11 @@ export function ForgotPasswordView({
               <input
                 type="text"
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 maxLength={6}
                 value={auth.resetCode}
                 onChange={(e) => auth.setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="Enter Code"
+                placeholder="Enter 6-digit OTP"
                 className="w-full bg-transparent text-sm outline-none"
               />
             </label>
@@ -140,6 +144,7 @@ export function ForgotPasswordView({
               <KeyRound className="h-5 w-5 text-slate-400" />
               <input
                 type={showPwd ? 'text' : 'password'}
+                autoComplete="new-password"
                 value={auth.resetPassword}
                 onChange={(e) => auth.setResetPassword(e.target.value)}
                 placeholder="Enter new password"
@@ -170,6 +175,7 @@ export function ForgotPasswordView({
               <KeyRound className="h-5 w-5 text-slate-400" />
               <input
                 type={showConfirmPwd ? 'text' : 'password'}
+                autoComplete="new-password"
                 value={auth.resetConfirm}
                 onChange={(e) => auth.setResetConfirm(e.target.value)}
                 placeholder="Confirm password"

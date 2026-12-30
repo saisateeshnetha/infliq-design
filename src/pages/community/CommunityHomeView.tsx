@@ -224,6 +224,7 @@ export function CommunityHomeView({
                     .unwrap();
                   toast.success('Community created');
                   setNewName('');
+                  setNewCategory('Creators');
                   setNewDesc('');
                   setCreateOpen(false);
                 } catch {

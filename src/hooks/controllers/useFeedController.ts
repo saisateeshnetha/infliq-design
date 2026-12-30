@@ -22,6 +22,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   acceptRequest,
   addCommentToPost,
+  undoComment,
   declineRequest,
   setActivePostModal,
   setActiveStoryIndex,
@@ -29,7 +30,7 @@ import {
   toggleFollowProfile,
   toggleLikePost,
 } from '@/store/slices/feedSlice';
-import { toEngagementControls, formatTimeAgo } from '@/utils/apiShapes';
+import { toEngagementControls, formatTimeAgo, runAction } from '@/utils/apiShapes';
 import type { BuzzItem, FeedPost, FollowRequest, PopularProfile, StoryItem } from '@/types';
 
 export function mapApiPost(raw: Record<string, unknown>): FeedPost {
@@ -463,15 +464,19 @@ export function useFeedController() {
     (postId: string) => {
       const text = commentInput.trim();
       if (!text) return;
+      const id = `c-${Date.now()}`;
       dispatch(
         addCommentToPost({
           postId,
+          id,
           text,
           author: authUser?.name || authUser?.username || 'You',
           avatar: authUser?.avatar || '',
         })
       );
-      void syncFeedComment({ postId, text });
+      void runAction(syncFeedComment({ postId, text }), '', 'Could not post your comment').then((ok) => {
+        if (!ok) dispatch(undoComment({ postId, id, text }));
+      });
     },
     [authUser?.avatar, authUser?.name, authUser?.username, commentInput, dispatch, syncFeedComment]
   );

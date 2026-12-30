@@ -2,6 +2,7 @@
  * @module pages/feed/components/StoryViewerModal.tsx
  * Feed, stories, and buzz view component (StoryViewerModal).
  */
+import { runAction } from '@/utils/apiShapes';
 import { useCallback, useEffect, useState } from 'react';
 import Stories from 'react-insta-stories';
 import { motion } from 'framer-motion';
@@ -139,13 +140,13 @@ export function StoryViewerModal({
 
   const handleDeleteCurrentStory = async () => {
     const targetId = current.slides?.[slideIndex]?.id || current.id;
-    try {
-      await deleteStory({ postId: targetId }).unwrap();
-    } catch {
-      // remove locally
-    }
+    const ok = await runAction(
+      deleteStory({ postId: targetId }),
+      'Story deleted',
+      'Could not delete this story'
+    );
+    if (!ok) return;
     dispatch(removeStoryById(targetId));
-    toast.success('Story deleted');
     onClose();
   };
 

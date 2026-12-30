@@ -2,6 +2,7 @@
  * @module pages/settings/sections/ToolsSection.tsx
  * Activity, saved posts and account type.
  */
+import toast from 'react-hot-toast';
 import { ToolsExtrasPanel } from '@/pages/settings/components/ToolsExtrasPanel';
 import { NavRow } from '@/pages/settings/components/SettingsRows';
 import { useGetDataExportsQuery } from '@/services/api';
@@ -77,7 +78,7 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
               await ctrl.requestDataExport().unwrap();
               showSaved('Data export requested');
             } catch {
-              showSaved('Data export request failed');
+              toast.error('Data export request failed');
             }
           }}
         />
@@ -109,7 +110,7 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
                     await ctrl.updateAccountType(kind).unwrap();
                     showSaved(`Switched to ${kind} account`);
                   } catch {
-                    showSaved('Could not update account type');
+                    toast.error('Could not update account type');
                   }
                 }}
                 className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize cursor-pointer ${
@@ -139,7 +140,7 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
             await ctrl.deactivateAccount('User requested deactivation').unwrap();
             showSaved('Account deactivation submitted');
           } catch {
-            showSaved('Account deactivation failed');
+            toast.error('Account deactivation failed');
           }
         }}
       />

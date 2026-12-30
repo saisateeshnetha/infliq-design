@@ -67,6 +67,9 @@ const authSlice = createSlice({
       state.user = normalizedUser;
       state.isAuthenticated = true;
       state.authError = null;
+      state.identifier = '';
+      state.password = '';
+      state.showPassword = false;
       if (typeof action.payload.rememberMe === 'boolean') {
         state.rememberMe = action.payload.rememberMe;
       }

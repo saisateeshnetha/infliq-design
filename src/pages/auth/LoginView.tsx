@@ -11,6 +11,7 @@ import iconKey from '@/assets/icon-key.svg';
 import { BRAND_CONTENT, FOOTER_LINKS } from '@/constants/auth';
 import type { useAuthController } from '@/hooks/controllers/useAuthController';
 import type { FooterLink } from '@/types';
+import { CountryCode } from '@/components/common/CountryCode';
 import { BrandMark } from '@/components/common/BrandMark';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { PhoneLoginModal } from '@/pages/auth/components/PhoneLoginModal';
@@ -119,13 +120,17 @@ export function LoginView({
                   <span className="block text-[12px] font-normal text-[#8a8a8a] dark:text-slate-400">
                     Username / Email / Mobile
                   </span>
-                  <input
-                    type="text"
-                    value={auth.identifier}
-                    onChange={(e) => auth.setIdentifier(e.target.value)}
-                    placeholder="Michel.jordan@mail.com"
-                    className="mt-0.5 w-full bg-transparent text-[15px] font-medium text-black outline-none placeholder:text-slate-400 dark:text-white"
-                  />
+                  <span className="mt-0.5 flex items-center gap-1.5">
+                    <CountryCode value={auth.identifier} />
+                    <input
+                      type="text"
+                      autoComplete="username"
+                      value={auth.identifier}
+                      onChange={(e) => auth.setIdentifier(e.target.value)}
+                      placeholder="Michel.jordan@mail.com"
+                      className="w-full bg-transparent text-[15px] font-medium text-black outline-none placeholder:text-slate-400 dark:text-white"
+                    />
+                  </span>
                 </label>
                 {idErr && <p className="mt-1 text-xs font-medium text-rose-600">{idErr}</p>}
               </div>
@@ -376,8 +381,10 @@ export function LoginView({
                   }`}
                 >
                   <img src={iconMail} alt="" className="h-5 w-5 shrink-0 opacity-75 dark:invert" />
+                  <CountryCode value={auth.identifier} />
                   <input
                     type="text"
+                    autoComplete="username"
                     value={auth.identifier}
                     onChange={(e) => auth.setIdentifier(e.target.value)}
                     placeholder="olivia@email.com"

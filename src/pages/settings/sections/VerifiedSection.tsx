@@ -2,6 +2,7 @@
  * @module pages/settings/sections/VerifiedSection.tsx
  * Verification request.
  */
+import toast from 'react-hot-toast';
 import { FIGMA_ICONS } from '@/constants/media';
 import { validateWithSchema, verificationRequestSchema } from '@/schemas/validationSchemas';
 import { uploadFileToS3 } from '@/services/s3UploadService';
@@ -98,7 +99,7 @@ export function VerifiedSection({ panel }: { panel: SettingsPanelState }) {
             </span>
             <input
               type="text"
-              value={verFullName || personalForm.name}
+              value={verFullName ?? personalForm.name}
               onChange={(e) => setVerFullName(e.target.value)}
               placeholder="As shown on your ID"
               className="mt-1.5 h-[46px] w-full rounded-[12px] border border-[#d0d5dd] bg-white px-3.5 text-[13px] outline-none focus:border-[#5f03ff] dark:border-white/15 dark:bg-[#141226] dark:text-white"
@@ -157,7 +158,7 @@ export function VerifiedSection({ panel }: { panel: SettingsPanelState }) {
                   setVerDocName(file.name);
                   showSaved('Proof document uploaded');
                 } catch {
-                  showSaved('Proof upload failed');
+                  toast.error('Proof upload failed');
                 } finally {
                   setUploadingProof(false);
                   e.target.value = '';
@@ -202,13 +203,13 @@ export function VerifiedSection({ panel }: { panel: SettingsPanelState }) {
             type="button"
             disabled={Boolean(ctrl.verificationStatus?.isVerified) || uploadingProof}
             onClick={async () => {
-              const fullName = (verFullName || personalForm.name).trim();
+              const fullName = (verFullName ?? personalForm.name).trim();
               const check = validateWithSchema(verificationRequestSchema, {
                 fullName,
                 documentUrl: verDocUrl,
               });
               if (!check.success) {
-                showSaved(check.error);
+                toast.error(check.error);
                 return;
               }
               try {
@@ -220,9 +221,14 @@ export function VerifiedSection({ panel }: { panel: SettingsPanelState }) {
                     documentUrl: check.data.documentUrl,
                   })
                   .unwrap();
+                setVerFullName(null);
+                setVerCategory('creator');
+                setVerDocType('national_id');
+                setVerDocUrl('');
+                setVerDocName('');
                 showSaved('Verification request submitted');
               } catch {
-                showSaved('Verification request failed');
+                toast.error('Verification request failed');
               }
             }}
             className="h-[44px] rounded-[12px] bg-[#5f03ff] px-7 text-[13px] font-semibold text-white hover:bg-[#4900cc] disabled:opacity-60 cursor-pointer"

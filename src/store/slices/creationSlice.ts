@@ -38,6 +38,8 @@ export interface CreationSliceState {
   liveMessages: LiveMessage[];
   liveInput: string;
   isMuted: boolean;
+  /** Changes after each submitted post, so the studio starts again empty. */
+  composerId: number;
 }
 
 const initialState: CreationSliceState = {
@@ -61,6 +63,7 @@ const initialState: CreationSliceState = {
   liveMessages: [],
   liveInput: '',
   isMuted: false,
+  composerId: 0,
 };
 
 const creationSlice = createSlice({
@@ -103,6 +106,14 @@ const creationSlice = createSlice({
     setCreationLocation(state, action: PayloadAction<string>) {
       state.location = action.payload;
     },
+    /** Empties every field of the post form; the kind of post stays. */
+    resetComposer(state) {
+      const { step, selectedMedia, activeFilter, brightness, contrast } = initialState;
+      const { overlayText, textColor, textAlign, selectedAudio, caption, location } = initialState;
+      Object.assign(state, { step, selectedMedia, activeFilter, brightness, contrast });
+      Object.assign(state, { overlayText, textColor, textAlign, selectedAudio, caption, location });
+      state.composerId += 1;
+    },
     setPublishedBanner(state, action: PayloadAction<boolean>) {
       state.publishedBanner = action.payload;
     },
@@ -138,6 +149,7 @@ export const {
   setSelectedAudio,
   setCreationCaption,
   setCreationLocation,
+  resetComposer,
   setPublishedBanner,
   setLiveInput,
   addLiveMessage,

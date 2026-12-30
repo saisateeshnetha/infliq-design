@@ -4,6 +4,7 @@
  */
 import type { ConfirmationResult, RecaptchaVerifier } from 'firebase/auth';
 import { getFirebaseAuth } from '@/lib/firebase';
+import { toE164 } from '@/utils/phone';
 
 interface PendingCode {
   phone: string;
@@ -15,20 +16,10 @@ interface PendingCode {
 let pending: PendingCode | null = null;
 let verifier: RecaptchaVerifier | null = null;
 
-/** Firebase needs the country code; plain 10-digit numbers are treated as Indian. Returns null when unclear. */
-export function toE164(raw: string): string | null {
-  const digits = raw.replace(/\D/g, '');
-  if (raw.trim().startsWith('+')) return /^[1-9]\d{7,14}$/.test(digits) ? `+${digits}` : null;
-  if (/^[6-9]\d{9}$/.test(digits)) return `+91${digits}`;
-  if (/^0[6-9]\d{9}$/.test(digits)) return `+91${digits.slice(1)}`;
-  if (/^91[6-9]\d{9}$/.test(digits)) return `+${digits}`;
-  return null;
-}
-
 export function phoneOtpErrorMessage(error: unknown): string {
   switch ((error as { code?: string } | undefined)?.code) {
     case 'auth/invalid-phone-number':
-      return 'Enter a valid mobile number with country code';
+      return 'Enter a valid mobile number';
     case 'auth/too-many-requests':
     case 'auth/quota-exceeded':
       return 'Too many attempts. Please try again later';

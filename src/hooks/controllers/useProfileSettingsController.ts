@@ -54,6 +54,7 @@ import {
   toggleFollowAccount,
   toggleSetting,
 } from '@/store/slices/profileSlice';
+import { normalizeIdentifier } from '@/utils/phone';
 import type { AuthUser, PersonalFormState } from '@/types';
 
 /** Page font size for each saved text size; medium is the browser default. */
@@ -233,20 +234,24 @@ export function useProfileSettingsController() {
     (msg = 'Changes saved successfully') => {
       dispatch(setSavedNotice(msg));
       toast.success(msg);
-      if (state.settingsSection === 'personal-info') {
-        void updateProfileMe({
-          name: state.personalForm.name,
-          username: state.personalForm.username,
-          email: state.personalForm.email,
-          phone: state.personalForm.phone,
-          location: state.personalForm.location,
-          bio: state.personalForm.bio,
-        });
-      }
       setTimeout(() => dispatch(setSavedNotice('')), 2200);
     },
-    [dispatch, state.personalForm, state.settingsSection, updateProfileMe]
+    [dispatch]
   );
+
+  const savePersonalInfo = () =>
+    runAction(
+      updateProfileMe({
+        name: state.personalForm.name,
+        username: state.personalForm.username,
+        email: state.personalForm.email,
+        phone: normalizeIdentifier(state.personalForm.phone),
+        location: state.personalForm.location,
+        bio: state.personalForm.bio,
+      }),
+      '',
+      'Could not save your personal information'
+    );
 
   const handleToggleSetting = useCallback(
     (key: string) => {
@@ -486,6 +491,7 @@ export function useProfileSettingsController() {
     ) => dispatch(setPersonalForm(next)),
     savedNotice: state.savedNotice,
     showSaved,
+    savePersonalInfo,
     toggles: state.toggles,
     toggleSetting: handleToggleSetting,
     selectedLanguage: state.selectedLanguage,

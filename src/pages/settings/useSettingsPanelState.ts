@@ -97,7 +97,8 @@ export function useSettingsPanelState({ ctrl, isDark, onToggleTheme, onOpenProfi
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const proofInputRef = useRef<HTMLInputElement>(null);
-  const [verFullName, setVerFullName] = useState('');
+  /** Null until edited; the profile name is shown meanwhile. */
+  const [verFullName, setVerFullName] = useState<string | null>(null);
   const [verCategory, setVerCategory] = useState('creator');
   const [verDocType, setVerDocType] = useState('national_id');
   const [verDocUrl, setVerDocUrl] = useState('');

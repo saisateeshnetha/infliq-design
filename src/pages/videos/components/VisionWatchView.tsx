@@ -563,9 +563,10 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                 e.preventDefault();
                 const val = commentText.trim();
                 if (!val) return;
+                const id = `vw-${Date.now()}`;
                 setLocalComments((prev) => [
                   {
-                    id: `vw-${Date.now()}`,
+                    id,
                     author: authUser?.name || authUser?.username || 'You',
                     time: 'Just now',
                     avatar: authUser?.avatar || defaultAvatar,
@@ -574,7 +575,13 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                   },
                   ...prev,
                 ]);
-                void syncComment({ postId: v.id, text: val });
+                void syncComment({ postId: v.id, text: val })
+                  .unwrap()
+                  .catch(() => {
+                    setLocalComments((prev) => prev.filter((c) => c.id !== id));
+                    setCommentText((cur) => cur || val);
+                    toast.error('Could not post your comment');
+                  });
                 setCommentText('');
               }}
               className="flex items-center gap-3"

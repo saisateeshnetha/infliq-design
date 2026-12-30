@@ -200,7 +200,7 @@ export function useMessagingController() {
       sec?.loginAlertsEnabled !== false
         ? secSessions.slice(0, 5).map((s, i) => ({
             id: `login-alert-${s.id || i}`,
-            ...historyFields(s.last_active_at),
+            ...historyFields(s.created_at ?? s.last_active_at),
             name: 'Login Alert',
             text: `Signed in from ${String(s.device_name || 'Web browser')}${s.ip_address ? ` (${String(s.ip_address).replace(/^::ffff:/i, '')})` : ''}`,
             avatar: resolveMediaUrl('', true),

@@ -127,6 +127,7 @@ export function AppRoutes({ app }: { app: AppController }) {
             path={ROUTE_PATHS['create-studio']}
             element={
               <CreatePostStudioView
+                key={creation.composerId}
                 creation={creation}
                 isDark={isDark}
                 onToggleTheme={toggleTheme}

@@ -4,6 +4,7 @@
  */
 import { useState, type FormEvent } from 'react';
 import type { useAuthController } from '@/hooks/controllers/useAuthController';
+import { CountryCode } from '@/components/common/CountryCode';
 import { INPUT_CLASS, ModalShell, PRIMARY_BTN, SMALL_BTN } from '@/components/common/ui';
 
 interface PhoneLoginModalProps {
@@ -36,17 +37,20 @@ export function PhoneLoginModal({ auth, onClose }: PhoneLoginModalProps) {
       <form onSubmit={(e) => void submit(e)} className="space-y-4" noValidate>
         <label className="block text-xs font-semibold text-black dark:text-white">
           Mobile number
-          <input
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            maxLength={18}
-            value={phone}
-            disabled={sent}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+91 mobile number"
-            className={INPUT_CLASS}
-          />
+          <span className={`${INPUT_CLASS} flex items-center gap-2 font-normal focus-within:border-[#5f03ff]`}>
+            <CountryCode value={phone} phoneOnly />
+            <input
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              maxLength={18}
+              value={phone}
+              disabled={sent}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="10-digit mobile number"
+              className="w-full min-w-0 bg-transparent outline-none"
+            />
+          </span>
         </label>
         {sent && (
           <label className="block text-xs font-semibold text-black dark:text-white">
@@ -58,7 +62,7 @@ export function PhoneLoginModal({ auth, onClose }: PhoneLoginModalProps) {
               maxLength={6}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="6-digit code"
+              placeholder="Enter 6-digit OTP"
               className={INPUT_CLASS}
             />
           </label>

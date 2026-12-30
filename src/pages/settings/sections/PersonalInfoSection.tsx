@@ -2,6 +2,8 @@
  * @module pages/settings/sections/PersonalInfoSection.tsx
  * Personal information: photo, name, username, contact details and bio.
  */
+import toast from 'react-hot-toast';
+import { CountryCode } from '@/components/common/CountryCode';
 import { Mail, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { personalProfileSchema, validateWithSchema } from '@/schemas/validationSchemas';
@@ -67,7 +69,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
               await ctrl.updateAvatar(uploaded.publicUrl);
               showSaved('Profile photo updated');
             } catch {
-              showSaved('Could not upload profile photo');
+              toast.error('Could not upload profile photo');
             } finally {
               setUploadingAvatar(false);
               e.target.value = '';
@@ -90,7 +92,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
             { label: 'Name', key: 'name', placeholder: 'Enter your full name' },
             { label: 'Username', key: 'username', placeholder: 'Choose a username' },
             { label: 'Email', key: 'email', placeholder: 'Enter your email address', icon: Mail },
-            { label: 'Phone', key: 'phone', placeholder: 'Enter your phone number' },
+            { label: 'Phone', key: 'phone', placeholder: '10-digit mobile number' },
             { label: 'Location', key: 'location', placeholder: 'Add your city and country' },
           ] as Array<{
             label: string;
@@ -118,6 +120,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
                   {field.icon && (
                     <field.icon className="h-4 w-4 shrink-0 text-[#475467] dark:text-slate-400" />
                   )}
+                  {field.key === 'phone' && <CountryCode value={personalForm.phone} phoneOnly />}
                   <input
                     type="text"
                     value={personalForm[field.key]}
@@ -224,7 +227,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
         </button>
         <button
           type="button"
-          onClick={() => {
+          onClick={async () => {
             const check = validateWithSchema(personalProfileSchema, personalForm);
             if (!check.success) {
               setPersonalError(check.error);
@@ -235,7 +238,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
               return;
             }
             setPersonalError('');
-            showSaved('Personal information updated');
+            if (await ctrl.savePersonalInfo()) showSaved('Personal information updated');
           }}
           className="h-[44px] rounded-[12px] bg-[#5f03ff] px-8 text-[13px] font-semibold text-white transition hover:bg-[#4900cc] cursor-pointer"
         >

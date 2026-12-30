@@ -95,6 +95,8 @@ export async function refreshAccessToken(staleToken?: string | null): Promise<st
     } catch (error) {
       const status = axios.isAxiosError(error) ? (error.response?.status ?? 0) : 0;
       refreshRejected = status === 400 || status === 401 || status === 403;
+      const reason = axios.isAxiosError(error) ? error.response?.data?.code : undefined;
+      console.warn(`Session renewal failed (${status}${reason ? ` ${reason}` : ''})`);
       return null;
     }
   }).finally(() => {

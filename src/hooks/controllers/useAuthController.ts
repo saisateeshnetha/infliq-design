@@ -25,9 +25,11 @@ import {
 } from '@/services/notificationsService';
 import { normalizeApiError, reportError } from '@/utils/errorHandler';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
-import { confirmPhoneOtp, phoneOtpErrorMessage, sendPhoneOtp, toE164 } from '@/services/phoneOtpService';
+import { confirmPhoneOtp, phoneOtpErrorMessage, sendPhoneOtp } from '@/services/phoneOtpService';
+import { normalizeIdentifier, toE164 } from '@/utils/phone';
 import { isTokenValid } from '@/lib/tokenManager';
 import {
+  isLoginIdentifier,
   loginSchema,
   resetPasswordSchema,
   validateWithSchema,
@@ -55,11 +57,11 @@ export interface ResetFieldErrors {
   confirmPassword?: string;
 }
 
-function isValidPhoneDigits(raw: string): boolean {
-  const trimmed = raw.trim();
-  if (!/^\+?[\d\s()-]{6,20}$/.test(trimmed)) return false;
-  const digits = trimmed.replace(/\D/g, '');
-  return digits.length >= 6 && digits.length <= 15;
+function resetTargetError(target: string): string | null {
+  if (!target) return 'Enter your email or mobile';
+  const looksLikePhone = /^\+?[\d\s()-]+$/.test(target);
+  const valid = looksLikePhone ? toE164(target) !== null : isLoginIdentifier(target);
+  return valid ? null : 'Enter a valid email or mobile';
 }
 
 function extractApiError(error: unknown, fallback: string): {
@@ -187,6 +189,19 @@ export function useAuthController({
   const [selectionToken, setSelectionToken] = useState<string | null>(null);
   const [loginAccounts, setLoginAccounts] = useState<AuthUser[]>([]);
 
+  const clearRegisterForm = () => {
+    setRegName('');
+    setRegEmail('');
+    setRegMobile('');
+    setRegOtp('');
+    setRegUsername('');
+    setRegPassword('');
+    setRegConfirm('');
+    setOtpSent(false);
+    setRegisterFieldErrors({});
+    emailProof.current = null;
+  };
+
   /** Finishes any phone sign-in: a session, a 2FA step, a choice between accounts, or no account yet. */
   const signInWithPhoneToken = async (payload: {
     idToken: string;
@@ -277,7 +292,7 @@ export function useAuthController({
       setLoginFieldErrors({});
       try {
         const res = await loginMutation({
-          identifier: validation.data.identifier,
+          identifier: normalizeIdentifier(validation.data.identifier),
           password: validation.data.password,
           rememberMe,
         }).unwrap();
@@ -410,7 +425,7 @@ export function useAuthController({
       setRegisterFieldErrors((prev) => ({ ...prev, phone: 'Enter a valid mobile number' }));
       return;
     }
-    if (mobileVal && !isValidPhoneDigits(mobileVal)) {
+    if (mobileVal && !toE164(mobileVal)) {
       setRegisterFieldErrors((prev) => ({ ...prev, phone: 'Enter a valid mobile number' }));
       return;
     }
@@ -466,14 +481,16 @@ export function useAuthController({
 
       if (nameVal.length < 2) {
         nextErrors.name = 'Please enter your full name';
+      } else if (!/^\p{L}[\p{L}\p{M} .'’-]*$/u.test(nameVal)) {
+        nextErrors.name = 'Name can only contain letters';
       }
       if (!emailVal && !mobileVal) {
         nextErrors.phone = 'Enter a valid mobile number';
-      } else if (mobileVal && !isValidPhoneDigits(mobileVal)) {
+      } else if (mobileVal && !toE164(mobileVal)) {
         nextErrors.phone = 'Enter a valid mobile number';
       }
-      if ((otpSent || otpVal.length > 0) && !/^\d{6}$/.test(otpVal)) {
-        nextErrors.otp = 'Enter the 6-digit OTP';
+      if (!/^\d{6}$/.test(otpVal)) {
+        nextErrors.otp = otpSent || otpVal ? 'Enter the 6-digit OTP' : 'Send the OTP first';
       }
       if (emailVal.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
         nextErrors.email = 'Enter a valid email address';
@@ -484,7 +501,9 @@ export function useAuthController({
       if (regPassword.length < 8) {
         nextErrors.password = 'Password must be at least 8 characters';
       }
-      if (!regConfirm || regConfirm !== regPassword) {
+      if (!regConfirm) {
+        nextErrors.confirmPassword = 'Please confirm your password';
+      } else if (regConfirm !== regPassword) {
         nextErrors.confirmPassword = 'Passwords do not match';
       }
 
@@ -515,6 +534,7 @@ export function useAuthController({
             email: emailVal || undefined,
             password: regPassword,
           });
+          if (outcome === 'done') clearRegisterForm();
           if (outcome === 'no-account') setRegisterFieldErrors({ phone: 'Could not create the account. Please try again' });
           if (outcome === 'pending') setRegisterFieldErrors({ phone: 'This number already has an account. Please sign in' });
           return;
@@ -534,12 +554,13 @@ export function useAuthController({
           name: nameVal,
           username: usernameVal,
           email: emailVal || undefined,
-          phone: mobileVal || undefined,
+          phone: mobileVal ? normalizeIdentifier(mobileVal) : undefined,
           otp: verificationToken ? undefined : otpVal || undefined,
           verificationToken,
           password: regPassword,
         }).unwrap();
 
+        clearRegisterForm();
         if (res.accessToken && res.user) {
           dispatch(setCredentials({ ...res, rememberMe }));
           void registerFcmDeviceWithBackend();
@@ -592,15 +613,13 @@ export function useAuthController({
   };
 
   const handleSendResetCode = useCallback(async () => {
-    const target = (resetTarget || identifier).trim();
-    if (!target || target.length < 3) {
-      setResetFieldErrors((prev) => ({
-        ...prev,
-        target: 'Enter your email or mobile number',
-      }));
+    const target = resetTarget.trim();
+    const targetError = resetTargetError(target);
+    if (targetError) {
+      setResetFieldErrors((prev) => ({ ...prev, target: targetError }));
       return;
     }
-    if (isValidPhoneDigits(target)) {
+    if (toE164(target)) {
       setIsSendingPhoneOtp(true);
       try {
         await sendPhoneOtp(target);
@@ -630,16 +649,15 @@ export function useAuthController({
       setResetFieldErrors((prev) => ({ ...prev, target: apiErr.message }));
       toast.error(apiErr.message);
     }
-  }, [forgotPasswordMutation, identifier, resetTarget]);
+  }, [forgotPasswordMutation, resetTarget]);
 
   const handleResetSubmit = useCallback(
     async (event?: FormEvent) => {
       if (event) event.preventDefault();
-      const target = (resetTarget || identifier).trim();
+      const target = resetTarget.trim();
       const nextErrors: ResetFieldErrors = {};
-      if (!target || target.length < 3) {
-        nextErrors.target = 'Enter your email or mobile number';
-      }
+      const targetError = resetTargetError(target);
+      if (targetError) nextErrors.target = targetError;
       if (!/^\d{4,6}$/.test(resetCode.trim())) {
         nextErrors.code = 'Enter the 4–6 digit verification code';
       }
@@ -664,7 +682,7 @@ export function useAuthController({
       }
       setResetFieldErrors({});
       let firebaseIdToken: string | undefined;
-      if (isValidPhoneDigits(target)) {
+      if (toE164(target)) {
         setIsConfirmingPhoneOtp(true);
         try {
           firebaseIdToken = await confirmPhoneOtp(target, validation.data.code);
@@ -677,17 +695,23 @@ export function useAuthController({
       }
       try {
         await resetMutation({
-          identifier: target,
+          identifier: normalizeIdentifier(target),
           ...(firebaseIdToken ? { firebaseIdToken } : { code: validation.data.code }),
           newPassword: validation.data.password,
         }).unwrap();
+        setResetTarget('');
+        setResetCode('');
+        setResetPassword('');
+        setResetConfirm('');
+        setResetCodeSent(false);
+        dispatch(setPassword(''));
         setResetSuccess(true);
         toast.success('Password updated');
       } catch (error) {
         reportError(error, 'Password reset failed.');
       }
     },
-    [identifier, resetCode, resetConfirm, resetMutation, resetPassword, resetTarget]
+    [dispatch, resetCode, resetConfirm, resetMutation, resetPassword, resetTarget]
   );
 
   return {

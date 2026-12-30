@@ -282,7 +282,10 @@ export function ProfileView({
           <div className={PROFILE_STATS}>
             <button
               type="button"
-              onClick={() => setFollowModalTab('following')}
+              onClick={() => {
+                setFollowSearch('');
+                setFollowModalTab('following');
+              }}
               className={PROFILE_STAT}
             >
               <p className={PROFILE_STAT_VALUE}>
@@ -292,7 +295,10 @@ export function ProfileView({
             </button>
             <button
               type="button"
-              onClick={() => setFollowModalTab('followers')}
+              onClick={() => {
+                setFollowSearch('');
+                setFollowModalTab('followers');
+              }}
               className={PROFILE_STAT}
             >
               <p className={PROFILE_STAT_VALUE}>

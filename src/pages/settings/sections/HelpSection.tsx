@@ -2,6 +2,7 @@
  * @module pages/settings/sections/HelpSection.tsx
  * Help topics, support tickets and problem reports.
  */
+import toast from 'react-hot-toast';
 import { Search } from 'lucide-react';
 import { problemReportSchema, validateWithSchema } from '@/schemas/validationSchemas';
 import { SupportTicketDetail } from '@/pages/settings/components/SupportTicketDetail';
@@ -147,7 +148,7 @@ export function HelpSection({ panel }: { panel: SettingsPanelState }) {
                 reason: reportProblemText,
               });
               if (!check.success) {
-                showSaved(check.error);
+                toast.error(check.error);
                 return;
               }
               try {
@@ -160,7 +161,8 @@ export function HelpSection({ panel }: { panel: SettingsPanelState }) {
                 try {
                   await ctrl.submitContentReport(check.data.reason, 'bug').unwrap();
                 } catch {
-                  // fall through cleanly with confirmation notice
+                  toast.error('Could not send your report. Please try again.');
+                  return;
                 }
               }
               setReportProblemText('');

@@ -21,6 +21,7 @@ import {
   useUpdateFeedPostMutation,
 } from '@/services/api';
 import { useEngagementControls } from '@/hooks/useEngagementControls';
+import { runAction } from '@/utils/apiShapes';
 import { mapApiComments } from '@/utils/comments';
 import {
   PostLikesModal,
@@ -243,13 +244,12 @@ export function PostCard({
                     type="button"
                     onClick={async () => {
                       setMenuOpen(false);
-                      try {
-                        await updatePost({ postId: post.id, isArchived: true }).unwrap();
-                      } catch {
-                        // remove locally if offline/mock
-                      }
-                      dispatch(removePostById(post.id));
-                      toast.success('Post archived');
+                      const ok = await runAction(
+                        updatePost({ postId: post.id, isArchived: true }),
+                        'Post archived',
+                        'Could not archive this post'
+                      );
+                      if (ok) dispatch(removePostById(post.id));
                     }}
                     className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
                   >
@@ -259,13 +259,12 @@ export function PostCard({
                     type="button"
                     onClick={async () => {
                       setMenuOpen(false);
-                      try {
-                        await deletePost({ postId: post.id }).unwrap();
-                      } catch {
-                        // remove locally even if offline/mock
-                      }
-                      dispatch(removePostById(post.id));
-                      toast.success('Post deleted');
+                      const ok = await runAction(
+                        deletePost({ postId: post.id }),
+                        'Post deleted',
+                        'Could not delete this post'
+                      );
+                      if (ok) dispatch(removePostById(post.id));
                     }}
                     className="w-full rounded-lg px-3 py-2 text-left font-semibold text-[#e11d48] hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
                   >
@@ -332,13 +331,9 @@ export function PostCard({
               return;
             }
             const trimmed = check.data.caption;
-            setLocalCaption(trimmed);
-            setEditing(false);
-            try {
-              await updatePost({ postId: post.id, caption: trimmed }).unwrap();
-              toast.success('Post updated');
-            } catch {
-              toast.success('Caption updated locally');
+            if (await runAction(updatePost({ postId: post.id, caption: trimmed }), 'Post updated', 'Could not update the post')) {
+              setLocalCaption(trimmed);
+              setEditing(false);
             }
           }}
           className="mb-2 flex items-center gap-2"
@@ -580,7 +575,17 @@ export function PostCard({
                 }).unwrap();
                 void refetchComments();
               } catch {
-                // optimistic local comment stays visible
+                const others = (list: typeof localInlineComments) => list.filter((c) => c.id !== optimisticItem.id);
+                setLocalInlineComments(others);
+                if (targetParent) {
+                  setRepliesByParentId((prev) => ({
+                    ...prev,
+                    [targetParent.id]: others(prev[targetParent.id] || []),
+                  }));
+                }
+                setInlineComment((cur) => cur || text);
+                setReplyingTo(targetParent);
+                toast.error('Could not post your comment');
               }
             }}
             className="flex items-center gap-2"

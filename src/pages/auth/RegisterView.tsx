@@ -18,6 +18,7 @@ import {
 import type { useAuthController } from '@/hooks/controllers/useAuthController';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useCheckUsernameQuery } from '@/services/api';
+import { CountryCode } from '@/components/common/CountryCode';
 import { BrandMark } from '@/components/common/BrandMark';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 
@@ -136,13 +137,15 @@ export function RegisterView({ auth, isDark, onToggleTheme, onBackToLogin }: Reg
               }`}
             >
               <Smartphone className="h-5 w-5 shrink-0 text-slate-400" />
+              <CountryCode value={auth.regMobile} phoneOnly />
               <input
                 type="tel"
+                autoComplete="tel"
                 inputMode="tel"
                 maxLength={18}
                 value={auth.regMobile}
                 onChange={(e) => auth.setRegMobile(e.target.value)}
-                placeholder="Mobile Number"
+                placeholder="10-digit mobile number"
                 className="w-full bg-transparent text-sm outline-none"
               />
               <button
@@ -174,7 +177,7 @@ export function RegisterView({ auth, isDark, onToggleTheme, onBackToLogin }: Reg
                 maxLength={6}
                 value={auth.regOtp}
                 onChange={(e) => auth.setRegOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="Enter OTP"
+                placeholder="Enter 6-digit OTP"
                 className="w-full bg-transparent text-sm outline-none"
               />
             </label>
