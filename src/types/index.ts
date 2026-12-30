@@ -53,6 +53,10 @@ export interface LoginResponse {
   refreshToken: string;
   sessionId?: string;
   twoFactorRequired?: boolean;
+  requiresTwoFactor?: boolean;
+  challengeToken?: string;
+  selectionToken?: string;
+  accounts?: AuthUser[];
   user: AuthUser;
 }
 
@@ -268,6 +272,7 @@ export interface ShortItem {
   avatar: string;
   image: string;
   streamUrl?: string;
+  fallbackUrl?: string;
   discImage: string;
   caption: string;
   hashtag: string;
@@ -298,6 +303,7 @@ export interface VisionVideo {
   avatar: string;
   thumbnail: string;
   streamUrl?: string;
+  fallbackUrl?: string;
   duration: string;
   views: string;
   age: string;

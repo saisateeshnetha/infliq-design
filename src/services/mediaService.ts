@@ -4,15 +4,30 @@
  */
 import Hls from 'hls.js';
 
-export function attachHlsStream(video: HTMLVideoElement, src: string): () => void {
+export function attachHlsStream(
+  video: HTMLVideoElement,
+  src: string,
+  fallbackSrc?: string
+): () => void {
   if (Hls.isSupported() && src.endsWith('.m3u8')) {
     const hls = new Hls({ enableWorker: true });
+    let fellBack = false;
+    hls.on(Hls.Events.ERROR, (_event, data) => {
+      if (data.fatal && !fellBack && fallbackSrc) {
+        fellBack = true;
+        hls.destroy();
+        video.src = fallbackSrc;
+        void video.play().catch(() => undefined);
+      }
+    });
     hls.loadSource(src);
     hls.attachMedia(video);
     return () => hls.destroy();
   }
   if (video.canPlayType('application/vnd.apple.mpegurl')) {
     video.src = src;
+  } else if (fallbackSrc) {
+    video.src = fallbackSrc;
   }
   return () => {};
 }

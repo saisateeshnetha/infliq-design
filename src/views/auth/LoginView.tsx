@@ -3,7 +3,8 @@
  * Authentication view component (LoginView).
  */
 import type { FormEvent } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, ShieldCheck, UserCheck, X } from 'lucide-react';
+import defaultAvatar from '../../assets/default-avatar.svg';
 import heroFriends from '../../assets/hero-friends.png';
 import iconMail from '../../assets/icon-mail.svg';
 import iconKey from '../../assets/icon-key.svg';
@@ -221,6 +222,109 @@ export function LoginView({
           </div>
         </section>
       </main>
+
+      {/* ================= 2FA & MULTI-ACCOUNT MODALS ================= */}
+      {auth.challengeToken && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={auth.handleVerify2faSubmit}
+            className="animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[380px] space-y-4 rounded-[24px] bg-white p-6 text-black shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827] dark:text-white"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/20 dark:text-[#b794ff]">
+                  <ShieldCheck className="h-5 w-5" />
+                </span>
+                <div>
+                  <h2 className="text-base font-bold">Two-Factor Verification</h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Enter your 6-digit verification code
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={auth.clear2faChallenge}
+                aria-label="Cancel 2FA"
+                className="rounded-full p-1 text-slate-400 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <label className="flex h-12 items-center gap-2.5 rounded-xl border border-slate-300 px-3.5 focus-within:border-[#5f03ff] dark:border-white/15">
+              <KeyRound className="h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={8}
+                value={auth.twoFactorCode}
+                onChange={(e) => auth.setTwoFactorCode(e.target.value.trim())}
+                placeholder="123456"
+                className="w-full bg-transparent text-sm outline-none"
+                autoFocus
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={auth.isVerifying2fa}
+              className="h-11 w-full rounded-xl bg-[#5f03ff] text-sm font-semibold text-white hover:bg-[#4900cc] disabled:opacity-60 cursor-pointer"
+            >
+              {auth.isVerifying2fa ? 'Verifying...' : 'Verify & Sign in'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {auth.selectionToken && auth.loginAccounts.length > 0 && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <div className="animate-[infliq-pop-in_0.2s_ease-out] w-full max-w-[400px] space-y-4 rounded-[24px] bg-white p-6 text-black shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827] dark:text-white">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/20 dark:text-[#b794ff]">
+                  <UserCheck className="h-5 w-5" />
+                </span>
+                <div>
+                  <h2 className="text-base font-bold">Choose Account</h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Multiple accounts match your credentials
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={auth.clearAccountSelection}
+                aria-label="Cancel account selection"
+                className="rounded-full p-1 text-slate-400 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="max-h-72 space-y-2 overflow-y-auto">
+              {auth.loginAccounts.map((acc) => (
+                <button
+                  key={acc.id}
+                  type="button"
+                  disabled={auth.isSelectingAccount}
+                  onClick={() => auth.handleSelectLoginAccount(acc.id)}
+                  className="flex w-full items-center gap-3 rounded-xl border border-black/10 p-2.5 text-left transition hover:border-[#5f03ff] hover:bg-[#f2eefd]/40 disabled:opacity-60 dark:border-white/10 dark:hover:bg-white/5 cursor-pointer"
+                >
+                  <img
+                    src={acc.avatar || defaultAvatar}
+                    alt={acc.name || acc.username}
+                    className="h-10 w-10 rounded-full object-cover bg-[#f2eefd]"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{acc.name || acc.username}</p>
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                      @{acc.username}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ================= MOBILE VIEW (< md) ================= */}
       <main className="relative flex md:hidden min-h-screen flex-col justify-between overflow-hidden bg-[#140d5c]">

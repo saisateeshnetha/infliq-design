@@ -114,7 +114,9 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
 
   const isSubscribed = !!videos.subscribedCreators[v.creator];
   const isSaved = !!videos.savedVideos[v.id];
-  const upNextAll = videos.allVisionVideos.filter((item) => item.id !== v.id);
+  const upNextAll = (videos.visionVideos.length > 0 ? videos.visionVideos : videos.allVisionVideos).filter(
+    (item) => item.id !== v.id
+  );
   const upNext =
     upNextFilter === 'creator'
       ? upNextAll.filter((i) => i.creator === v.creator || i.category === v.category)
@@ -154,9 +156,9 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
           ref={playerContainerRef}
           className="relative aspect-video overflow-hidden rounded-[18px] bg-black shadow-lg"
         >
-          {v.streamUrl ? (
+          {(v.streamUrl || v.fallbackUrl) ? (
             <ReactPlayer
-              src={v.streamUrl}
+              src={v.fallbackUrl || v.streamUrl}
               playing={isPlaying}
               muted={isMuted}
               playbackRate={playbackRate}
@@ -619,17 +621,19 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
           >
             From {v.creator}
           </button>
-          <button
-            type="button"
-            onClick={() => setUpNextFilter('category')}
-            className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer ${
-              upNextFilter === 'category'
-                ? 'bg-[#efeff2] font-semibold text-black dark:bg-[#5f03ff] dark:text-white'
-                : 'bg-[#f4f4f6] text-[#4a4a4a] dark:bg-[#111827] dark:text-slate-300'
-            }`}
-          >
-            {v.category}
-          </button>
+          {v.category && v.category !== 'All' && (
+            <button
+              type="button"
+              onClick={() => setUpNextFilter('category')}
+              className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer ${
+                upNextFilter === 'category'
+                  ? 'bg-[#efeff2] font-semibold text-black dark:bg-[#5f03ff] dark:text-white'
+                  : 'bg-[#f4f4f6] text-[#4a4a4a] dark:bg-[#111827] dark:text-slate-300'
+              }`}
+            >
+              {v.category}
+            </button>
+          )}
         </div>
 
         <div className="space-y-3.5">

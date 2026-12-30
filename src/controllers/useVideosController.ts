@@ -6,6 +6,8 @@ import { useCallback, useMemo } from 'react';
 import { resolveMediaUrl } from '../lib/mediaUrl';
 import {
   useGetVideosShortsQuery,
+  useGetVisionContinueWatchingQuery,
+  useGetVisionLongVideosQuery,
   useGetVisionVideosQuery,
   useIncrementPostViewMutation,
   useSyncFollowProfileMutation,
@@ -51,6 +53,15 @@ export function useVideosController() {
       : { category: visionCategory },
     { skip: !isAuthenticated }
   );
+  const { data: longVisionData } = useGetVisionLongVideosQuery(
+    visionCategory === 'All' || visionCategory === 'For you'
+      ? undefined
+      : { category: visionCategory },
+    { skip: !isAuthenticated }
+  );
+  const { data: continueWatchingData } = useGetVisionContinueWatchingQuery(undefined, {
+    skip: !isAuthenticated,
+  });
 
   const [syncShortLike] = useSyncShortLikeMutation();
   const [syncSaveVideo] = useSyncToggleSaveVideoMutation();
@@ -62,9 +73,11 @@ export function useVideosController() {
       ? (shortsData.shorts as Array<Record<string, unknown>>).map((s) => {
           const author = (s.author as Record<string, unknown> | undefined) ?? {};
           const media = Array.isArray(s.media) ? (s.media as Array<Record<string, unknown>>) : [];
-          const rawMediaUrl = String(
-            media[0]?.hls_url || media[0]?.cdn_url || media[0]?.cdnUrl || media[0]?.url || ''
+          const rawHlsUrl = String(media[0]?.hls_url || media[0]?.hlsUrl || '');
+          const rawDirectUrl = String(
+            media[0]?.cdn_url || media[0]?.cdnUrl || media[0]?.url || ''
           );
+          const rawMediaUrl = rawHlsUrl || rawDirectUrl;
           const isVideoStream =
             String(media[0]?.media_type || media[0]?.type || '').toLowerCase() === 'video' ||
             String(media[0]?.type || '').startsWith('video') ||
@@ -87,6 +100,10 @@ export function useVideosController() {
             verified: Boolean(author.isVerified ?? false),
             image: resolveMediaUrl(thumbRaw, false),
             streamUrl: isVideoStream ? resolveMediaUrl(rawMediaUrl) : undefined,
+            fallbackUrl:
+              isVideoStream && rawDirectUrl && rawDirectUrl !== rawMediaUrl
+                ? resolveMediaUrl(rawDirectUrl)
+                : undefined,
             discImage: resolveMediaUrl(String(author.avatar || ''), true),
             caption: String(s.caption || ''),
             hashtag: String(s.caption || '').match(/#[a-zA-Z0-9_]+/g)?.join(' ') || '#INFLIQ',
@@ -105,56 +122,89 @@ export function useVideosController() {
   const currentShort = mergedShorts[currentShortIndex] || mergedShorts[0];
 
   const filteredVisionVideos = useMemo(() => {
-    const apiVision: VisionVideo[] = Array.isArray(visionData?.videos)
-      ? (visionData.videos as Array<Record<string, unknown>>).map((v) => {
-          const author = (v.author as Record<string, unknown> | undefined) ?? {};
-          const media = Array.isArray(v.media) ? (v.media as Array<Record<string, unknown>>) : [];
-          const rawStream = String(
-            media[0]?.hls_url || media[0]?.cdn_url || media[0]?.cdnUrl || media[0]?.url || ''
+    const rawVision = [
+      ...(Array.isArray(longVisionData?.videos) ? longVisionData.videos : []),
+      ...(Array.isArray(visionData?.videos) ? visionData.videos : []),
+    ];
+    const seenApiIds = new Set<string>();
+    const apiVision: VisionVideo[] = [];
+    for (const v of rawVision as Array<Record<string, unknown>>) {
+      const id = String(v.id || '');
+      if (!id || seenApiIds.has(id)) continue;
+      seenApiIds.add(id);
+      const author = (v.author as Record<string, unknown> | undefined) ?? {};
+      const media = Array.isArray(v.media) ? (v.media as Array<Record<string, unknown>>) : [];
+      const rawHls = String(
+        media[0]?.hls_url || media[0]?.hlsUrl || v.hlsUrl || v.hls_url || ''
+      );
+      const rawDirect = String(
+        media[0]?.cdn_url ||
+          media[0]?.cdnUrl ||
+          media[0]?.url ||
+          v.videoUrl ||
+          v.video_url ||
+          v.cdnUrl ||
+          v.cdn_url ||
+          ''
+      );
+      const rawStream = rawHls || rawDirect;
+      const isVideoStream =
+        String(media[0]?.media_type || media[0]?.type || '').toLowerCase() === 'video' ||
+        /\.(mp4|webm|mov|m3u8)(\?|$)/i.test(rawStream);
+      const thumbRaw = isVideoStream
+        ? String(
+            media[0]?.thumbnail_url ||
+              media[0]?.thumbnailUrl ||
+              v.thumbnailUrl ||
+              v.thumbnail_url ||
+              ''
+          )
+        : String(
+            media[0]?.thumbnail_url ||
+              media[0]?.thumbnailUrl ||
+              v.thumbnailUrl ||
+              v.thumbnail_url ||
+              media[0]?.cdn_url ||
+              media[0]?.cdnUrl ||
+              media[0]?.url ||
+              ''
           );
-          const isVideoStream =
-            String(media[0]?.media_type || media[0]?.type || '').toLowerCase() === 'video' ||
-            /\.(mp4|webm|mov|m3u8)(\?|$)/i.test(rawStream);
-          const thumbRaw = isVideoStream
-            ? String(media[0]?.thumbnail_url || media[0]?.thumbnailUrl || '')
-            : String(
-                media[0]?.thumbnail_url ||
-                  media[0]?.thumbnailUrl ||
-                  media[0]?.cdn_url ||
-                  media[0]?.cdnUrl ||
-                  media[0]?.url ||
-                  ''
-              );
-          return {
-            id: String(v.id || ''),
-            title: String(v.title || v.caption || 'Vision Video'),
-            creatorId: String(author.id || v.authorId || v.author_id || '') || undefined,
-            creator: String(author.name || author.username || 'Creator'),
-            verified: Boolean(author.isVerified ?? false),
-            avatar: resolveMediaUrl(String(author.avatar || ''), true),
-            thumbnail: resolveMediaUrl(thumbRaw, false),
-            duration: String(v.duration || '0:00'),
-            views: String(v.viewsCount ? `${v.viewsCount} views` : '0 views'),
-            age:
-              v.created_at || v.createdAt
-                ? new Date(String(v.created_at || v.createdAt)).toLocaleDateString()
-                : 'Just now',
-            category: String(v.category || 'All'),
-            description: String(v.caption || ''),
-            subscribers: String(author.followersCount ? `${author.followersCount} followers` : ''),
-            likes: String(v.likesCount ?? 0),
-            tags: Array.isArray(v.tags) ? v.tags.map(String) : [],
-            streamUrl: resolveMediaUrl(
-              String(media[0]?.hls_url || media[0]?.cdn_url || media[0]?.cdnUrl || media[0]?.url || '')
-            ),
-          };
-        })
-      : [];
+      const durSec = Number(v.durationSeconds ?? v.duration_seconds ?? media[0]?.duration_seconds ?? 0);
+      const formattedDuration =
+        v.duration
+          ? String(v.duration)
+          : durSec > 0
+            ? `${Math.floor(durSec / 60)}:${String(Math.floor(durSec % 60)).padStart(2, '0')}`
+            : '0:00';
+      const viewsNum = Number(v.viewsCount ?? v.views_count ?? 0);
+      apiVision.push({
+        id,
+        title: String(v.title || v.caption || 'Vision Video'),
+        creatorId: String(author.id || v.authorId || v.author_id || '') || undefined,
+        creator: String(author.name || author.username || 'Creator'),
+        verified: Boolean(author.isVerified ?? false),
+        avatar: resolveMediaUrl(String(author.avatar || ''), true),
+        thumbnail: resolveMediaUrl(thumbRaw, false),
+        duration: formattedDuration,
+        views: viewsNum === 1 ? '1 view' : `${viewsNum} views`,
+        age:
+          v.created_at || v.createdAt
+            ? new Date(String(v.created_at || v.createdAt)).toLocaleDateString()
+            : 'Just now',
+        category: String(v.category || 'All'),
+        description: String(v.caption || v.description || ''),
+        subscribers: String(author.followersCount ? `${author.followersCount} followers` : ''),
+        likes: String(v.likesCount ?? 0),
+        tags: Array.isArray(v.tags) ? v.tags.map(String) : [],
+        streamUrl: rawStream ? resolveMediaUrl(rawStream) : undefined,
+        fallbackUrl: rawDirect && rawDirect !== rawStream ? resolveMediaUrl(rawDirect) : undefined,
+      });
+    }
     const seen = new Set(apiVision.map((x) => x.id));
     const combined = [...apiVision, ...allVisionVideos.filter((x) => !seen.has(x.id))];
     if (visionCategory === 'All' || visionCategory === 'For you') return combined;
     return combined.filter((v) => v.category === visionCategory);
-  }, [allVisionVideos, visionCategory, visionData]);
+  }, [allVisionVideos, longVisionData, visionCategory, visionData]);
 
   const handleLikeShort = useCallback(
     (id: string) => {
@@ -219,6 +269,9 @@ export function useVideosController() {
     setVisionCategory: (cat: string) => dispatch(setVisionCategory(cat)),
     visionVideos: filteredVisionVideos,
     filteredVisionVideos,
+    continueWatchingVideos: Array.isArray(continueWatchingData?.videos)
+      ? continueWatchingData.videos
+      : [],
     allVisionVideos,
     watchingVideo,
     setWatchingVideo: handleSetWatchingVideo,

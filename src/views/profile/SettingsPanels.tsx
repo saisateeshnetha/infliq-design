@@ -31,6 +31,7 @@ import {
   useCheckUsernameQuery,
   useCreateSupportTicketMutation,
   useGetSettingsContentBundleQuery,
+  useGetSupportTicketsQuery,
   useSendTestPushNotificationMutation,
 } from '../../services/infliqApi';
 import type { useProfileSettingsController } from '../../controllers/useProfileSettingsController';
@@ -152,7 +153,11 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
   } = ctrl;
 
   const [followSearch, setFollowSearch] = useState('');
+  const [supportTicketsOpen, setSupportTicketsOpen] = useState(false);
   const [createSupportTicket] = useCreateSupportTicketMutation();
+  const { data: supportTicketsData } = useGetSupportTicketsQuery(undefined, {
+    skip: settingsSection !== 'help' || !supportTicketsOpen,
+  });
 
   const currentUsername = (userProfile.username || '').replace(/^@/, '').trim().toLowerCase();
   const trimmedFormUsername = personalForm.username.trim().replace(/^@/, '');
@@ -1253,8 +1258,42 @@ export function SettingsPanels({ ctrl, isDark, onOpenProfile }: SettingsPanelsPr
             <NavRow
               title="Your support requests"
               subtitle="View the status of reports and conversations with support"
-              onClick={() => showSaved('All support requests are up to date')}
+              expanded={supportTicketsOpen}
+              onClick={() => setSupportTicketsOpen((o) => !o)}
             />
+            {supportTicketsOpen && (
+              <div className="mt-2 space-y-2 rounded-[14px] border border-[#e5e5ea] bg-[#fafafa] p-4 dark:border-white/10 dark:bg-[#111827]">
+                {Array.isArray(supportTicketsData?.tickets) && supportTicketsData.tickets.length > 0 ? (
+                  (supportTicketsData.tickets as Array<Record<string, unknown>>).map((t) => (
+                    <div
+                      key={String(t.id)}
+                      className="rounded-xl border border-black/5 bg-white p-3 text-xs dark:border-white/10 dark:bg-[#141226]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-black dark:text-white">
+                          {String(t.subject || 'Support Ticket')}
+                        </span>
+                        <span className="rounded-full bg-[#f2eefd] px-2.5 py-0.5 text-[10px] font-semibold text-[#5f03ff] uppercase dark:bg-[#5f03ff]/20 dark:text-[#b794ff]">
+                          {String(t.status || 'open')}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-slate-600 dark:text-slate-300">
+                        {String(t.description || '')}
+                      </p>
+                      {Boolean(t.adminReply) && (
+                        <p className="mt-2 rounded-lg bg-[#f2eefd]/70 p-2 text-[11px] text-[#3c00ae] dark:bg-[#5f03ff]/15 dark:text-[#c4b5fd]">
+                          <strong>Support reply:</strong> {String(t.adminReply)}
+                        </p>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <p className="py-2 text-center text-xs text-slate-500 dark:text-slate-400">
+                    No support tickets submitted yet.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

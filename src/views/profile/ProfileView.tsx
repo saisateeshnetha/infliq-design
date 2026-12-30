@@ -8,7 +8,14 @@ import { Grid3X3, Play, Bookmark, Heart, Tag, Menu, X, Trash2, Search, Camera, P
 import defaultAvatar from '../../assets/default-avatar.svg';
 import logoSpark from '../../assets/logo-black.svg';
 import { resolveMediaUrl } from '../../lib/mediaUrl';
-import { useDeleteFeedPostMutation } from '../../services/infliqApi';
+import {
+  useCreateHighlightMutation,
+  useDeleteFeedPostMutation,
+  useDeleteHighlightMutation,
+  useGetLikedPostsQuery,
+  useGetUserHighlightsQuery,
+  useGetUserTaggedPostsQuery,
+} from '../../services/infliqApi';
 import { uploadFileToS3 } from '../../services/s3UploadService';
 import type { useProfileSettingsController } from '../../controllers/useProfileSettingsController';
 import { useAppSelector } from '../../store/hooks';
@@ -50,6 +57,19 @@ export function ProfileView({
   });
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [deleteFeedPost] = useDeleteFeedPostMutation();
+  const [createHighlight] = useCreateHighlightMutation();
+  const [deleteHighlight] = useDeleteHighlightMutation();
+  const authUser = useAppSelector((s) => s.auth.user);
+  const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
+  const { data: likedPostsData } = useGetLikedPostsQuery(undefined, {
+    skip: !isAuthenticated || profileTab !== 'liked',
+  });
+  const { data: taggedPostsData } = useGetUserTaggedPostsQuery(authUser?.id || '', {
+    skip: !isAuthenticated || !authUser?.id || profileTab !== 'tagged',
+  });
+  const { data: highlightsData } = useGetUserHighlightsQuery(authUser?.id || '', {
+    skip: !isAuthenticated || !authUser?.id,
+  });
   const feedPosts = useAppSelector((s) => s.feed.posts);
   const shorts = useAppSelector((s) => s.videos.shorts);
   const visionVideos = useAppSelector((s) => s.videos.visionVideos);
@@ -94,11 +114,27 @@ export function ProfileView({
       return [...apiSaved, ...localSaved];
     }
     if (profileTab === 'liked') {
+      const apiLiked = Array.isArray(likedPostsData?.posts)
+        ? (likedPostsData.posts as Array<Record<string, unknown>>).map((p) => ({
+            id: String(p.id || ''),
+            src: extractMediaUrl(p),
+            caption: String(p.caption || ''),
+          }))
+        : [];
+      if (apiLiked.length > 0) return apiLiked;
       return feedPosts
         .filter((p) => p.liked)
         .flatMap((p) => [{ id: p.id, src: p.images[0] || '', caption: p.caption }]);
     }
     if (profileTab === 'tagged') {
+      const apiTagged = Array.isArray(taggedPostsData?.posts)
+        ? (taggedPostsData.posts as Array<Record<string, unknown>>).map((p) => ({
+            id: String(p.id || ''),
+            src: extractMediaUrl(p),
+            caption: String(p.caption || ''),
+          }))
+        : [];
+      if (apiTagged.length > 0) return apiTagged;
       return [...userProfile.gallery].reverse().map((src) => ({ src }));
     }
     const apiOwn = myPosts
@@ -306,7 +342,14 @@ export function ProfileView({
             </span>
           </button>
 
-          {customHighlights.map((hl) => (
+          {(Array.isArray(highlightsData?.highlights) && highlightsData.highlights.length > 0
+            ? (highlightsData.highlights as Array<Record<string, unknown>>).map((h) => ({
+                id: String(h.id || ''),
+                title: String(h.title || 'Highlight'),
+                image: resolveMediaUrl(String(h.coverUrl || h.cover_url || ''), false),
+              }))
+            : customHighlights
+          ).map((hl) => (
             <button
               key={hl.id}
               type="button"
@@ -672,7 +715,7 @@ export function ProfileView({
             )}
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 const title = newHighlightTitle.trim();
                 if (!title) {
                   toast.error('Please enter a highlight name');
@@ -687,6 +730,14 @@ export function ProfileView({
                   localStorage.setItem(highlightsStorageKey, JSON.stringify(next));
                 } catch {
                   // ignore
+                }
+                try {
+                  await createHighlight({
+                    title,
+                    coverUrl: newHighlightCover || undefined,
+                  }).unwrap();
+                } catch {
+                  // keep local highlight fallback
                 }
                 setCreateHighlightOpen(false);
                 toast.success('Highlight added');
@@ -717,13 +768,18 @@ export function ProfileView({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     const next = customHighlights.filter((h) => h.id !== highlightViewer.id);
                     setCustomHighlights(next);
                     try {
                       localStorage.setItem(highlightsStorageKey, JSON.stringify(next));
                     } catch {
                       // ignore
+                    }
+                    try {
+                      await deleteHighlight(highlightViewer.id).unwrap();
+                    } catch {
+                      // ignore if local-only highlight
                     }
                     setHighlightViewer(null);
                     toast.success('Highlight removed');

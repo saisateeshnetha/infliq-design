@@ -13,6 +13,7 @@ import { resolveMediaUrl } from '../../lib/mediaUrl';
 import { FIGMA_ICONS } from '../../models/MediaModel';
 import { editCaptionSchema, validateWithSchema } from '../../schemas/validationSchemas';
 import {
+  useDeleteCommentMutation,
   useDeleteFeedPostMutation,
   useGetPostCommentsQuery,
   useLazyGetPostCommentsQuery,
@@ -230,6 +231,7 @@ function PostCard({
   const [toggleSavePost] = useSyncToggleSaveVideoMutation();
   const [syncComment] = useSyncFeedCommentMutation();
   const [syncCommentLike] = useSyncCommentLikeMutation();
+  const [deleteComment] = useDeleteCommentMutation();
   const [sharePostMutation] = useShareExplorePostMutation();
   const [updatePost] = useUpdateFeedPostMutation();
   const [deletePost] = useDeleteFeedPostMutation();
@@ -621,6 +623,23 @@ function PostCard({
                         >
                           Reply
                         </button>
+                        {(c.author === authUser?.name || c.author === authUser?.username) && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setLocalInlineComments((prev) => prev.filter((item) => item.id !== c.id));
+                              try {
+                                await deleteComment({ commentId: c.id }).unwrap();
+                                void refetchComments();
+                              } catch {
+                                // ignore if local-only comment
+                              }
+                            }}
+                            className="font-semibold text-rose-500 hover:underline cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        )}
                         {(c.replies > 0 || cReplies.length > 0) && (
                           <button
                             type="button"

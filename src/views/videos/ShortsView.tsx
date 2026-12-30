@@ -72,12 +72,12 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
     const el = videoRef.current;
     if (!el || !s?.streamUrl) return;
     if (s.streamUrl.endsWith('.m3u8')) {
-      return attachHlsStream(el, s.streamUrl);
+      return attachHlsStream(el, s.streamUrl, s.fallbackUrl);
     }
     el.src = s.streamUrl;
     void el.play().catch(() => undefined);
     return undefined;
-  }, [s?.id, s?.streamUrl]);
+  }, [s?.fallbackUrl, s?.id, s?.streamUrl]);
 
   const apiShortComments: FeedComment[] = Array.isArray(commentsData?.comments)
     ? (commentsData.comments as Array<Record<string, unknown>>).map((c) => {

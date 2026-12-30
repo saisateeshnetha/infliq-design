@@ -12,8 +12,10 @@ import {
   useRefreshTokenMutation,
   useRegisterMutation,
   useResetPasswordMutation,
+  useSelectLoginAccountMutation,
   useSendOtpMutation,
   useVerifyFirebasePhoneMutation,
+  useVerifyLogin2faMutation,
 } from '../services/infliqApi';
 import { baseApi } from '../services/baseApi';
 import {
@@ -112,6 +114,9 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
   } = useAppSelector((s) => s.auth);
 
   const [loginMutation, { isLoading: isLoggingIn }] = useLoginMutation();
+  const [verifyLogin2faMutation, { isLoading: isVerifying2fa }] = useVerifyLogin2faMutation();
+  const [selectLoginAccountMutation, { isLoading: isSelectingAccount }] =
+    useSelectLoginAccountMutation();
   const [registerMutation, { isLoading: isRegistering }] = useRegisterMutation();
   const [sendOtpMutation, { isLoading: isSendingOtp }] = useSendOtpMutation();
   const [forgotPasswordMutation, { isLoading: isSendingResetCode }] = useForgotPasswordMutation();
@@ -159,6 +164,11 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
   const [resetConfirm, setResetConfirm] = useState('');
   const [resetSuccess, setResetSuccess] = useState(false);
 
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [selectionToken, setSelectionToken] = useState<string | null>(null);
+  const [loginAccounts, setLoginAccounts] = useState<AuthUser[]>([]);
+
   const handleLoginSubmit = useCallback(
     async (event?: FormEvent) => {
       if (event) event.preventDefault();
@@ -187,6 +197,18 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
           password: validation.data.password,
           rememberMe,
         }).unwrap();
+        if (res.challengeToken && (res.twoFactorRequired || res.requiresTwoFactor || !res.accessToken)) {
+          setChallengeToken(res.challengeToken);
+          setTwoFactorCode('');
+          toast('Enter your 6-digit 2FA verification code', { icon: '🔐' });
+          return;
+        }
+        if (res.selectionToken && Array.isArray(res.accounts) && res.accounts.length > 0) {
+          setSelectionToken(res.selectionToken);
+          setLoginAccounts(res.accounts);
+          toast('Select an account to continue', { icon: '👤' });
+          return;
+        }
         dispatch(setCredentials({ ...res, rememberMe }));
         void registerFcmDeviceWithBackend();
         toast.success(`Welcome back, ${res.user.name || res.user.username}`);
@@ -208,6 +230,62 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
       }
     },
     [dispatch, identifier, loginMutation, onLoginSuccess, password, rememberMe]
+  );
+
+  const handleVerify2faSubmit = useCallback(
+    async (event?: FormEvent) => {
+      if (event) event.preventDefault();
+      if (!challengeToken || twoFactorCode.trim().length < 4) {
+        toast.error('Enter the 6-digit 2FA code');
+        return;
+      }
+      try {
+        const res = await verifyLogin2faMutation({
+          challengeToken,
+          code: twoFactorCode.trim(),
+        }).unwrap();
+        setChallengeToken(null);
+        setTwoFactorCode('');
+        dispatch(setCredentials({ ...res, rememberMe }));
+        void registerFcmDeviceWithBackend();
+        toast.success(`Welcome back, ${res.user.name || res.user.username}`);
+        onLoginSuccess?.();
+      } catch (error) {
+        const apiErr = extractApiError(error, 'Invalid 2FA code.');
+        toast.error(apiErr.message);
+      }
+    },
+    [challengeToken, dispatch, onLoginSuccess, rememberMe, twoFactorCode, verifyLogin2faMutation]
+  );
+
+  const handleSelectLoginAccount = useCallback(
+    async (userId: string) => {
+      if (!selectionToken) return;
+      try {
+        const res = await selectLoginAccountMutation({
+          selectionToken,
+          userId,
+        }).unwrap();
+        if (res.challengeToken && (res.twoFactorRequired || res.requiresTwoFactor || !res.accessToken)) {
+          setSelectionToken(null);
+          setLoginAccounts([]);
+          setChallengeToken(res.challengeToken);
+          setTwoFactorCode('');
+          toast('Enter your 6-digit 2FA verification code', { icon: '🔐' });
+          return;
+        }
+        setSelectionToken(null);
+        setLoginAccounts([]);
+        dispatch(setCredentials({ ...res, rememberMe }));
+        void registerFcmDeviceWithBackend();
+        toast.success(`Welcome back, ${res.user.name || res.user.username}`);
+        onLoginSuccess?.();
+      } catch (error) {
+        const apiErr = extractApiError(error, 'Could not select account.');
+        toast.error(apiErr.message);
+      }
+    },
+    [dispatch, onLoginSuccess, rememberMe, selectLoginAccountMutation, selectionToken]
   );
 
   const handleRefreshSession = useCallback(async () => {
@@ -582,5 +660,22 @@ export function useAuthController({ onLoginSuccess, onLogoutSuccess }: UseAuthCo
     resetSuccess,
     setResetSuccess,
     handleResetSubmit,
+    challengeToken,
+    twoFactorCode,
+    setTwoFactorCode,
+    isVerifying2fa,
+    handleVerify2faSubmit,
+    clear2faChallenge: () => {
+      setChallengeToken(null);
+      setTwoFactorCode('');
+    },
+    selectionToken,
+    loginAccounts,
+    isSelectingAccount,
+    handleSelectLoginAccount,
+    clearAccountSelection: () => {
+      setSelectionToken(null);
+      setLoginAccounts([]);
+    },
   };
 }
