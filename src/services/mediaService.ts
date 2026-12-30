@@ -32,22 +32,6 @@ export function attachHlsStream(
   return () => {};
 }
 
-export async function initVideoJsPlayer(el: HTMLElement): Promise<() => void> {
-  const mod = await import('video.js');
-  const videojs = mod.default as unknown as (
-    target: HTMLElement,
-    options: Record<string, unknown>
-  ) => { dispose?: () => void };
-  const player = videojs(el, { controls: true, fluid: true });
-  return () => player.dispose?.();
-}
-
-export async function prepareFFmpegProcessor() {
-  const { FFmpeg } = await import('@ffmpeg/ffmpeg');
-  const ffmpeg = new FFmpeg();
-  return ffmpeg;
-}
-
 export function createMediaStreamRecorder(
   stream: MediaStream,
   onComplete: (blob: Blob, objectUrl: string) => void

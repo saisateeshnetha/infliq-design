@@ -2,7 +2,7 @@
  * @module lib/tokenManager.ts
  * JWT token creation/decoding helpers and remember-me scoped session persistence.
  */
-import type { AuthSession, AuthUser } from '../types';
+import type { AuthSession, AuthUser } from '@/types';
 
 export const AUTH_STORAGE_KEY = 'infliq_auth_session';
 

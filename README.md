@@ -1,17 +1,46 @@
-# React + Vite
+# INFLIQ website
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The INFLIQ web app: feed, stories, Explore, Shorts and Vision videos, communities, Buzz, messages, notifications, profiles and settings.
 
-Currently, two official plugins are available:
+**Stack:** React 19, TypeScript, Vite, Tailwind CSS 4, Redux Toolkit with RTK Query, React Router 7, Vitest, Oxlint.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Start
 
-## React Compiler
+You need Node.js 22.12 or newer.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm install
+npm run dev        # http://localhost:5173
+```
 
-## Expanding the Oxlint configuration
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | Oxlint |
+| `npm test` | All tests once (`npm run test:watch` to keep running) |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
-# infliq-design
+Run typecheck, lint, test and build before opening a pull request.
+
+## Settings (`.env`)
+
+Every `VITE_` value ends up in the public JavaScript, so never put a secret here.
+
+| Variable | Purpose |
+| --- | --- |
+| `VITE_API_BASE_URL` | Backend address |
+| `VITE_USE_MOCK_API` | `true` answers API calls from `mockApiRouter.ts` instead of the backend |
+| `VITE_CDN_BASE_URL` | Address of stored photos and videos |
+| `VITE_WS_URL` | Realtime (Socket.IO) server |
+| `VITE_LIVEKIT_URL` | Live and call server |
+| `VITE_GOOGLE_MAPS_API_KEY` | Explore map |
+| `VITE_SENTRY_DSN` | Error reporting |
+| `VITE_FIREBASE_*` | Push notifications and phone sign-in |
+
+They are read in one place: `src/config/env.ts`.
+
+## Where things are
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the folder guide, how data flows, and how to add a page or an API call.

@@ -4,14 +4,13 @@
  */
 import type { FirebaseApp } from 'firebase/app';
 import toast from 'react-hot-toast';
-import type { PushSubscription as WebPushSubscription } from 'web-push';
-import { API_ENDPOINTS } from '../api/endpoints';
-import { httpClient } from '../lib/httpClient';
+import { API_ENDPOINTS } from '@/services/api/endpoints';
+import { httpClient } from '@/lib/httpClient';
 import {
   getFirebaseApp,
   requestFirebasePushToken,
   subscribeFirebaseForegroundMessages,
-} from '../lib/firebase';
+} from '@/lib/firebase';
 
 const FCM_TOKEN_STORAGE_KEY = 'infliq_fcm_token';
 
@@ -90,19 +89,6 @@ export async function registerBrowserPushSubscription(vapidPublicKey?: string): 
 }
 
 export { subscribeFirebaseForegroundMessages };
-
-export function buildWebPushPayload(
-  subscription: PushSubscription
-): WebPushSubscription {
-  const json = subscription.toJSON();
-  return {
-    endpoint: subscription.endpoint,
-    keys: {
-      p256dh: json.keys?.p256dh ?? '',
-      auth: json.keys?.auth ?? '',
-    },
-  };
-}
 
 export function notifyUser(message: string): void {
   toast.success(message);

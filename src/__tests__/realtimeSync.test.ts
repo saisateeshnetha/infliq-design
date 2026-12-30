@@ -4,8 +4,8 @@ import {
   emitLiveMessage,
   getRealtimeSocket,
   subscribeToRealtimeEvents,
-} from '../services/realtimeChatService';
-import { registerBrowserPushSubscription } from '../services/notificationsService';
+} from '@/services/realtimeChatService';
+import { registerBrowserPushSubscription } from '@/services/notificationsService';
 
 describe('Real-time WebSocket & Push Notifications', () => {
   it('registers Socket.IO listeners and unsubscribes cleanly', () => {

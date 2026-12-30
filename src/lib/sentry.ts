@@ -3,7 +3,7 @@
  * Sentry telemetry initialization with sensitive header/payload scrubbing and noise filtering.
  */
 import * as Sentry from '@sentry/react';
-import { ENV } from '../config/env';
+import { ENV } from '@/config/env';
 
 let initialized = false;
 

@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ROUTE_PATHS } from './routePaths';
-import { useAuthSession } from './useAuthSession';
+import { useAuthSession } from '@/hooks/useAuthSession';
 
 interface PrivateRouteProps {
   children?: ReactNode;

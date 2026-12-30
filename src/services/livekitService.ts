@@ -3,20 +3,15 @@
  * LiveKit Server WebRTC room connection, audio/video/group call tracks, and participant lifecycle.
  */
 import { ConnectionState, Room, RoomEvent } from 'livekit-client';
-import { LiveKitRoom, RoomAudioRenderer } from '@livekit/components-react';
-import { ENV } from '../config/env';
+import { ENV } from '@/config/env';
 
-export { ConnectionState, LiveKitRoom, RoomAudioRenderer };
+export { ConnectionState };
 
 export function createLiveKitRoom(): Room {
   return new Room({
     adaptiveStream: true,
     dynacast: true,
   });
-}
-
-export function getLiveKitEndpoint(): string {
-  return ENV.livekitUrl;
 }
 
 export interface LiveKitConnectOptions {

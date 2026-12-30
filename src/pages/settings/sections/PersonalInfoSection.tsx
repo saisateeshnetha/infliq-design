@@ -1,0 +1,247 @@
+/**
+ * @module pages/settings/sections/PersonalInfoSection.tsx
+ * Personal information: photo, name, username, contact details and bio.
+ */
+import { Mail, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import defaultAvatar from '@/assets/default-avatar.svg';
+import { personalProfileSchema, validateWithSchema } from '@/schemas/validationSchemas';
+import { uploadFileToS3 } from '@/services/s3UploadService';
+import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
+
+export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
+  const {
+    debouncedUsername,
+    showUsernameStatus,
+    isUsernameAvailable,
+    isUsernameUnavailable,
+    personalError,
+    setPersonalError,
+    uploadingAvatar,
+    setUploadingAvatar,
+    avatarInputRef,
+    personalForm,
+    setPersonalForm,
+    userProfile,
+    showSaved,
+    usernameCheck,
+    isCheckingUsername,
+    ctrl,
+  } = panel;
+
+  return (
+    <div className="space-y-6">
+      <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
+        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
+          Personal Information
+        </h1>
+        <p className="mt-1 text-[14px] text-[#595959] dark:text-[#9ca3af]">
+          Manage your profile and keep your personal details up to date.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#ececf1] pb-5 dark:border-white/10">
+        <div className="flex items-center gap-4">
+          <img
+            src={userProfile.avatar || defaultAvatar}
+            alt={userProfile.name || userProfile.username || 'Profile'}
+            className="h-16 w-16 shrink-0 rounded-full object-cover bg-[#f2eefd]"
+          />
+          <div>
+            <p className="text-[14.5px] font-bold text-black dark:text-white">Profile photo</p>
+            <p className="mt-0.5 text-[12px] text-[#737373] dark:text-slate-400">
+              JPG or PNG. Maximum size 5 MB.
+            </p>
+          </div>
+        </div>
+        <input
+          ref={avatarInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="hidden"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            setUploadingAvatar(true);
+            try {
+              const uploaded = await uploadFileToS3(file);
+              await ctrl.updateAvatar(uploaded.publicUrl);
+              showSaved('Profile photo updated');
+            } catch {
+              showSaved('Could not upload profile photo');
+            } finally {
+              setUploadingAvatar(false);
+              e.target.value = '';
+            }
+          }}
+        />
+        <button
+          type="button"
+          disabled={uploadingAvatar}
+          onClick={() => avatarInputRef.current?.click()}
+          className="h-[42px] rounded-full border border-[#d0d5dd] px-6 text-[13px] font-semibold text-black transition hover:border-[#5f03ff] disabled:opacity-50 dark:border-white/20 dark:text-white cursor-pointer"
+        >
+          {uploadingAvatar ? 'Uploading...' : 'Change photo'}
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-5 gap-y-4">
+        {(
+          [
+            { label: 'Name', key: 'name', placeholder: 'Enter your full name' },
+            { label: 'Username', key: 'username', placeholder: 'Choose a username' },
+            { label: 'Email', key: 'email', placeholder: 'Enter your email address', icon: Mail },
+            { label: 'Phone', key: 'phone', placeholder: 'Enter your phone number' },
+            { label: 'Location', key: 'location', placeholder: 'Add your city and country' },
+          ] as Array<{
+            label: string;
+            key: keyof typeof personalForm;
+            placeholder: string;
+            icon?: typeof Mail;
+          }>
+        ).map((field) => {
+          const isUsernameField = field.key === 'username';
+          const borderClass =
+            isUsernameField && isUsernameUnavailable
+              ? 'border-rose-500'
+              : isUsernameField && showUsernameStatus && !isCheckingUsername && isUsernameAvailable
+                ? 'border-emerald-500'
+                : 'border-[#d0d5dd] dark:border-white/15';
+          return (
+            <div key={field.key} className="min-w-0">
+              <label className="block min-w-0">
+                <span className="text-[13px] font-semibold text-black dark:text-white">
+                  {field.label}
+                </span>
+                <div
+                  className={`mt-1.5 flex h-[52px] items-center gap-2.5 rounded-[15px] border px-4 dark:bg-[#111827] ${borderClass}`}
+                >
+                  {field.icon && (
+                    <field.icon className="h-4 w-4 shrink-0 text-[#475467] dark:text-slate-400" />
+                  )}
+                  <input
+                    type="text"
+                    value={personalForm[field.key]}
+                    onChange={(e) =>
+                      setPersonalForm((p) => ({ ...p, [field.key]: e.target.value }))
+                    }
+                    placeholder={field.placeholder}
+                    className="min-w-0 w-full bg-transparent text-[13.5px] text-black outline-none placeholder:text-[#737373] dark:text-white"
+                  />
+                  {isUsernameField &&
+                    showUsernameStatus &&
+                    (isCheckingUsername ? (
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-slate-400" />
+                    ) : usernameCheck ? (
+                      isUsernameAvailable ? (
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                      ) : (
+                        <XCircle className="h-4 w-4 shrink-0 text-rose-500" />
+                      )
+                    ) : null)}
+                </div>
+              </label>
+              {isUsernameField && showUsernameStatus && !isCheckingUsername && usernameCheck && (
+                isUsernameAvailable ? (
+                  <p className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                    @{usernameCheck.username || debouncedUsername} is available
+                  </p>
+                ) : (
+                  <div className="mt-1 space-y-1.5">
+                    <p className="text-xs font-medium text-rose-600">
+                      {usernameCheck.reason ||
+                        (usernameCheck.valid === false
+                          ? usernameCheck.message || 'Invalid username format'
+                          : 'Username is already taken')}
+                    </p>
+                    {Array.isArray(usernameCheck.suggestions) &&
+                      usernameCheck.suggestions.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Try:
+                          </span>
+                          {usernameCheck.suggestions.slice(0, 4).map((suggestion) => (
+                            <button
+                              key={suggestion}
+                              type="button"
+                              onClick={() =>
+                                setPersonalForm((p) => ({ ...p, username: suggestion }))
+                              }
+                              className="rounded-full bg-[#f2eefd] px-2.5 py-0.5 text-[11px] font-semibold text-[#5f03ff] transition hover:bg-[#e5ddfb] dark:bg-[#5f03ff]/20 dark:text-[#b794ff] cursor-pointer"
+                            >
+                              {suggestion}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                  </div>
+                )
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <label className="block">
+        <div className="flex justify-between">
+          <span className="text-[13px] font-semibold text-black dark:text-white">Bio</span>
+          <span className="text-[11.5px] text-[#737373]">
+            {personalForm.bio.length}/120
+          </span>
+        </div>
+        <textarea
+          rows={4}
+          maxLength={120}
+          value={personalForm.bio}
+          onChange={(e) => setPersonalForm((p) => ({ ...p, bio: e.target.value }))}
+          placeholder="Tell people a little about yourself..."
+          className="mt-1.5 w-full rounded-[15px] border border-[#d0d5dd] bg-transparent p-4 text-[13.5px] text-black outline-none placeholder:text-[#737373] dark:border-white/15 dark:bg-[#111827] dark:text-white"
+        />
+      </label>
+
+      {personalError && (
+        <p role="alert" className="text-xs font-semibold text-[#e11d48]">
+          {personalError}
+        </p>
+      )}
+
+      <div className="flex justify-end gap-3 border-t border-[#ececf1] pt-5 dark:border-white/10">
+        <button
+          type="button"
+          onClick={() => {
+            setPersonalError('');
+            setPersonalForm({
+              name: userProfile.name || '',
+              username: (userProfile.username || '').replace(/^@/, ''),
+              email: userProfile.email || '',
+              phone: userProfile.phone || '',
+              location: userProfile.location || '',
+              bio: userProfile.bio || '',
+            });
+          }}
+          className="h-[44px] rounded-full border border-[#d0d5dd] px-8 text-[13px] font-semibold text-black dark:border-white/20 dark:text-white cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const check = validateWithSchema(personalProfileSchema, personalForm);
+            if (!check.success) {
+              setPersonalError(check.error);
+              return;
+            }
+            if (isUsernameUnavailable) {
+              setPersonalError('Please choose an available username before saving.');
+              return;
+            }
+            setPersonalError('');
+            showSaved('Personal information updated');
+          }}
+          className="h-[44px] rounded-[12px] bg-[#5f03ff] px-8 text-[13px] font-semibold text-white transition hover:bg-[#4900cc] cursor-pointer"
+        >
+          Save changes
+        </button>
+      </div>
+    </div>
+  );
+}

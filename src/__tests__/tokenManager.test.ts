@@ -6,7 +6,7 @@ import {
   isTokenValid,
   loadPersistedSession,
   savePersistedSession,
-} from '../lib/tokenManager';
+} from '@/lib/tokenManager';
 
 describe('tokenManager', () => {
   beforeEach(() => {

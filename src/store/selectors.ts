@@ -3,8 +3,8 @@
  * Memoized Redux selectors for auth, UI preferences, unread chats, and notification badges.
  */
 import { createSelector } from '@reduxjs/toolkit';
-import { THEMES } from '../models/ThemeModel';
-import type { RootState } from './index';
+import { THEMES } from '@/constants/theme';
+import type { RootState } from '.';
 
 export const selectAuthState = (state: RootState) => state.auth;
 export const selectIsAuthenticated = (state: RootState) => state.auth.isAuthenticated;

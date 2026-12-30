@@ -3,13 +3,14 @@
  * Configured Axios HTTP client with JWT auto-refresh, request tracing, regional headers, and retry backoff.
  */
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { ENV } from '../config/env';
-import { notifyComingSoon } from './comingSoon';
-import { resolveMockEndpoint } from '../services/mockApiRouter';
+import { ENV } from '@/config/env';
+import { notifyComingSoon } from '@/utils/comingSoon';
+import { resolveMockEndpoint } from '@/services/api/mockApiRouter';
 import { i18n } from './i18n';
-import { generateRequestId } from './security';
+import { generateRequestId } from '@/utils/security';
 import {
   createSignedToken,
+  decodeToken,
   isTokenValid,
   loadPersistedSession,
   savePersistedSession,
@@ -25,14 +26,38 @@ export const httpClient = axios.create({
 });
 
 let refreshPromise: Promise<string | null> | null = null;
+let refreshRejected = false;
 
-export async function refreshAccessToken(): Promise<string | null> {
+/** True when the last renewal was refused, not merely unreachable, so the session is really over. */
+export function isRefreshRejected(): boolean {
+  return refreshRejected;
+}
+
+/** Refresh tokens work once, so only one browser tab at a time may use the shared one. */
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+  return locks ? (locks.request('infliq-token-refresh', task) as Promise<T>) : task();
+}
+
+/** Renews the session. Pass the token that failed so a renewal made by another tab is reused. */
+export async function refreshAccessToken(staleToken?: string | null): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
 
-  refreshPromise = (async () => {
+  refreshPromise = withRefreshLock(async () => {
+    refreshRejected = false;
     const session = loadPersistedSession();
     if (!session.refreshToken || !isTokenValid(session.refreshToken) || !session.user) {
+      refreshRejected = true;
       return null;
+    }
+    if (
+      staleToken &&
+      session.accessToken &&
+      session.accessToken !== staleToken &&
+      isTokenValid(session.accessToken, ENV.tokenRefreshBufferMs) &&
+      decodeToken(session.accessToken)?.sub === decodeToken(staleToken)?.sub
+    ) {
+      return session.accessToken;
     }
 
     if (ENV.useMockApi) {
@@ -60,10 +85,12 @@ export async function refreshAccessToken(): Promise<string | null> {
         return res.data.accessToken;
       }
       return null;
-    } catch {
+    } catch (error) {
+      const status = axios.isAxiosError(error) ? (error.response?.status ?? 0) : 0;
+      refreshRejected = status === 400 || status === 401 || status === 403;
       return null;
     }
-  })().finally(() => {
+  }).finally(() => {
     refreshPromise = null;
   });
 
@@ -74,7 +101,7 @@ httpClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =
   const session = loadPersistedSession();
   let token = session.accessToken;
   if (token && !isTokenValid(token, ENV.tokenRefreshBufferMs)) {
-    token = (await refreshAccessToken()) ?? token;
+    token = (await refreshAccessToken(token)) ?? token;
   }
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -144,7 +171,8 @@ httpClient.interceptors.response.use(
 
     if (error.response?.status === 401 && !original._retry) {
       original._retry = true;
-      const newToken = await refreshAccessToken();
+      const failedToken = String(original.headers.Authorization ?? '').replace(/^Bearer /, '');
+      const newToken = await refreshAccessToken(failedToken);
       if (newToken) {
         original.headers.Authorization = `Bearer ${newToken}`;
         return httpClient(original);

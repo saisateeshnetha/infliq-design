@@ -10,7 +10,7 @@ import type {
   FollowRequest,
   PopularProfile,
   StoryItem,
-} from '../../types';
+} from '@/types';
 
 export interface FeedSliceState {
   stories: StoryItem[];
@@ -22,7 +22,6 @@ export interface FeedSliceState {
   activePostModalId: string | null;
   activeExtraPost: FeedPost | null;
   commentInput: string;
-  mobileFeedMode: 'cards' | 'carousel';
   likedOverrides: Record<string, boolean>;
   deletedPostIds: Record<string, boolean>;
   followedOverrides: Record<string, boolean>;
@@ -41,7 +40,6 @@ const initialState: FeedSliceState = {
   activePostModalId: null,
   activeExtraPost: null,
   commentInput: '',
-  mobileFeedMode: 'cards',
   likedOverrides: {},
   deletedPostIds: {},
   followedOverrides: {},
@@ -74,9 +72,6 @@ const feedSlice = createSlice({
     },
     setCommentInput(state, action: PayloadAction<string>) {
       state.commentInput = action.payload;
-    },
-    setMobileFeedMode(state, action: PayloadAction<'cards' | 'carousel'>) {
-      state.mobileFeedMode = action.payload;
     },
     toggleLikePost(
       state,
@@ -198,7 +193,6 @@ export const {
   setActiveStoryIndex,
   setActivePostModal,
   setCommentInput,
-  setMobileFeedMode,
   toggleLikePost,
   addCommentToPost,
   acceptRequest,

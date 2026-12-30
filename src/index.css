@@ -50,6 +50,15 @@
   --shadow-popover: 0 16px 36px rgba(0, 0, 0, 0.45);
 }
 
+html {
+  scrollbar-gutter: stable;
+  scrollbar-color: #c7c7cc transparent;
+}
+
+.dark {
+  scrollbar-color: #374151 transparent;
+}
+
 html,
 body,
 #root {

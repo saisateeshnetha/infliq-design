@@ -7,8 +7,8 @@ import {
   selectUnreadNotificationsCount,
   store,
   useAuxSessionStore,
-} from '../store';
-import { setActiveModalId, setLocale } from '../store/slices/uiSlice';
+} from '@/store';
+import { setActiveModalId, setLocale } from '@/store/slices/uiSlice';
 
 describe('global state management (Redux + Zustand + selectors)', () => {
   it('updates global UI locale and activeModalId and computes memoized badge counts', () => {

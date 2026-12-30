@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveMockEndpoint } from '../services/mockApiRouter';
+import { resolveMockEndpoint } from '@/services/api/mockApiRouter';
 
 describe('mockApiRouter', () => {
   it('authenticates valid login and rejects empty credentials', async () => {

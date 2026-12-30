@@ -7,9 +7,9 @@ import {
   clearPersistedSession,
   loadPersistedSession,
   savePersistedSession,
-} from '../../lib/tokenManager';
-import { INITIAL_AUTH_STATE } from '../../models/AuthModel';
-import type { AuthSession, AuthUser, LoginResponse } from '../../types';
+} from '@/lib/tokenManager';
+import { INITIAL_AUTH_STATE } from '@/constants/auth';
+import type { AuthSession, AuthUser, LoginResponse } from '@/types';
 
 export interface AuthSliceState extends AuthSession {
   expiresAt: number | null;
@@ -95,6 +95,15 @@ const authSlice = createSlice({
         rememberMe: state.rememberMe,
       });
     },
+    /** Takes tokens renewed by another tab; they are already saved. */
+    syncTokens(
+      state,
+      action: PayloadAction<{ accessToken: string; refreshToken: string | null; expiresAt: number | null }>
+    ) {
+      state.accessToken = action.payload.accessToken;
+      state.refreshToken = action.payload.refreshToken;
+      state.expiresAt = action.payload.expiresAt;
+    },
     updateAuthUser(state, action: PayloadAction<Partial<AuthUser>>) {
       if (state.user) {
         state.user = { ...state.user, ...action.payload };
@@ -128,6 +137,7 @@ export const {
   setAuthError,
   setCredentials,
   setRefreshedAccessToken,
+  syncTokens,
   updateAuthUser,
   clearSession,
 } = authSlice.actions;

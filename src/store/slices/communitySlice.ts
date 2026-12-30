@@ -3,7 +3,7 @@
  * Redux Toolkit state slice and reducers for the community module.
  */
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { CommunityItem } from '../../types';
+import type { CommunityItem } from '@/types';
 
 export interface CommunitySliceState {
   viewMode: 'home' | 'directory';

@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { configureStore } from '@reduxjs/toolkit';
-import authReducer from '../store/slices/authSlice';
-import communityReducer from '../store/slices/communitySlice';
-import creationReducer, { setCreationCaption, setPostKind } from '../store/slices/creationSlice';
+import authReducer from '@/store/slices/authSlice';
+import communityReducer from '@/store/slices/communitySlice';
+import creationReducer, { setCreationCaption, setPostKind } from '@/store/slices/creationSlice';
 import exploreReducer, {
   setSelectedVerifiedPin,
   setShareNote,
   toggleShareFriend,
-} from '../store/slices/exploreSlice';
-import feedReducer, { prependPost, prependStory, toggleLikePost } from '../store/slices/feedSlice';
-import messagingReducer, { appendChatMessage } from '../store/slices/messagingSlice';
-import profileReducer from '../store/slices/profileSlice';
-import uiReducer from '../store/slices/uiSlice';
-import videosReducer, { prependShort, toggleSaveVideo } from '../store/slices/videosSlice';
-import { baseApi } from '../services/baseApi';
+} from '@/store/slices/exploreSlice';
+import feedReducer, { prependPost, prependStory, toggleLikePost } from '@/store/slices/feedSlice';
+import messagingReducer, { appendChatMessage } from '@/store/slices/messagingSlice';
+import profileReducer from '@/store/slices/profileSlice';
+import uiReducer from '@/store/slices/uiSlice';
+import videosReducer, { prependShort, toggleSaveVideo } from '@/store/slices/videosSlice';
+import { baseApi } from '@/services/api/baseApi';
 
 function createTestStore() {
   return configureStore({

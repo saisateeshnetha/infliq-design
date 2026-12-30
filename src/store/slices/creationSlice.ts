@@ -8,14 +8,14 @@ import {
   NEW_POST_TYPES,
   STUDIO_FILTERS,
   STUDIO_MEDIA_GALLERY,
-} from '../../models/CreationModel';
+} from '@/constants/creation';
 import type {
   AudioTrack,
   LiveMessage,
   PostTypeOption,
   StudioFilter,
   StudioMediaItem,
-} from '../../types';
+} from '@/types';
 
 export interface CreationSliceState {
   postTypes: PostTypeOption[];

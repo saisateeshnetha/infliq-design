@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import authReducer, { clearSession, setCredentials } from '../store/slices/authSlice';
+import authReducer, { clearSession, setCredentials } from '@/store/slices/authSlice';
 import messagingReducer, {
   acceptNotification,
   appendChatMessage,
   setActiveChatId,
-} from '../store/slices/messagingSlice';
+} from '@/store/slices/messagingSlice';
 import videosReducer, {
   setVideosMode,
   setVisionCategory,
   toggleLikeShort,
   toggleSaveVideo,
-} from '../store/slices/videosSlice';
+} from '@/store/slices/videosSlice';
 import profileReducer, {
   setSelectedLanguage,
   toggleFollowAccount,
   toggleSetting,
-} from '../store/slices/profileSlice';
-import uiReducer, { setSearchQuery, toggleThemeMode } from '../store/slices/uiSlice';
+} from '@/store/slices/profileSlice';
+import uiReducer, { setSearchQuery, toggleThemeMode } from '@/store/slices/uiSlice';
 
 describe('Auth, Messaging, Videos, Profile & UI Redux slices', () => {
   it('handles setSession and clearSession in authSlice', () => {

@@ -3,17 +3,17 @@ import feedReducer, {
   acceptRequest,
   addCommentToPost,
   toggleLikePost,
-} from '../store/slices/feedSlice';
+} from '@/store/slices/feedSlice';
 import communityReducer, {
   setCountryFilter,
   toggleBookmarkDirectory,
   toggleJoinFeatured,
-} from '../store/slices/communitySlice';
+} from '@/store/slices/communitySlice';
 import exploreReducer, {
   setActiveTab,
   setBookedEventId,
   toggleShareFriend,
-} from '../store/slices/exploreSlice';
+} from '@/store/slices/exploreSlice';
 
 describe('Redux domain slices', () => {
   it('toggles likes, adds comments, and accepts friend requests in feedSlice', () => {

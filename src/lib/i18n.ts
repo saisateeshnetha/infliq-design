@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import i18n from 'i18next';
-import { applyDocumentLocale } from './localeFormatter';
+import { applyDocumentLocale } from '@/utils/localeFormatter';
 
 const STORAGE_KEY = 'infliq_language';
 

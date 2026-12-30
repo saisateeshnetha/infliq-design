@@ -12,7 +12,7 @@ import {
   onMessage,
   type MessagePayload,
 } from 'firebase/messaging';
-import { ENV } from '../config/env';
+import { ENV } from '@/config/env';
 
 let analyticsInstance: Analytics | null = null;
 let initialized = false;

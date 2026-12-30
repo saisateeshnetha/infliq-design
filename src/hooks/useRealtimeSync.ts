@@ -3,16 +3,16 @@
  * Synchronizes Socket.IO real-time messaging, notification, and feed events with Redux state.
  */
 import { useEffect } from 'react';
-import { ENV } from '../config/env';
-import { notifyUser } from '../services/notificationsService';
+import { ENV } from '@/config/env';
+import { notifyUser } from '@/services/notificationsService';
 import {
   getRealtimeSocket,
   isRealtimeEnabled,
   subscribeToRealtimeEvents,
-} from '../services/realtimeChatService';
-import { useAppDispatch } from '../store/hooks';
-import { addLiveMessage } from '../store/slices/creationSlice';
-import { appendChatMessage } from '../store/slices/messagingSlice';
+} from '@/services/realtimeChatService';
+import { useAppDispatch } from '@/store/hooks';
+import { addLiveMessage } from '@/store/slices/creationSlice';
+import { appendChatMessage } from '@/store/slices/messagingSlice';
 
 /**
  * Connects the global Socket.IO client when authenticated in live backend mode

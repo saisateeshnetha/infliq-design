@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getFirebaseApp, logFirebaseEvent } from '../lib/firebase';
+import { getFirebaseApp, logFirebaseEvent } from '@/lib/firebase';
 
 describe('firebase integration', () => {
   it('initializes Firebase app with the infliq-12e15 project config', () => {

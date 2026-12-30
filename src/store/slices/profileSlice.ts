@@ -6,7 +6,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import {
   LANGUAGES_LIST,
   SETTINGS_GROUPS,
-} from '../../models/ProfileSettingsModel';
+} from '@/constants/profileSettings';
 import type {
   FollowingAccount,
   LanguageOption,
@@ -14,7 +14,7 @@ import type {
   SettingGroup,
   SettingsToggles,
   UserProfile,
-} from '../../types';
+} from '@/types';
 
 export interface ProfileSliceState {
   userProfile: UserProfile;

@@ -6,7 +6,7 @@ import {
   registerSchema,
   resetPasswordSchema,
   validateWithSchema,
-} from '../schemas/validationSchemas';
+} from '@/schemas/validationSchemas';
 
 describe('validationSchemas', () => {
   it('validates login credentials', () => {

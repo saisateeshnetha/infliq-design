@@ -19,13 +19,3 @@ declare module '*.svg?raw' {
   const content: string;
   export default content;
 }
-
-declare module 'web-push' {
-  export interface PushSubscription {
-    endpoint: string;
-    keys: {
-      p256dh: string;
-      auth: string;
-    };
-  }
-}

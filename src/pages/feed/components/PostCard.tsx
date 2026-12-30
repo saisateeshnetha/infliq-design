@@ -1,0 +1,680 @@
+/**
+ * @module pages/feed/components/PostCard.tsx
+ * One post in the feed: author, media, reactions, comments and owner menu.
+ */
+import { useState } from 'react';
+import toast from 'react-hot-toast';
+import { MoreVertical, Heart, MapPin, BarChart3, X } from 'lucide-react';
+import defaultAvatar from '@/assets/default-avatar.svg';
+import { FIGMA_ICONS } from '@/constants/media';
+import { editCaptionSchema, validateWithSchema } from '@/schemas/validationSchemas';
+import {
+  useDeleteCommentMutation,
+  useDeleteFeedPostMutation,
+  useGetPostCommentsQuery,
+  useLazyGetPostCommentsQuery,
+  useShareExplorePostMutation,
+  useSubmitContentReportMutation,
+  useSyncCommentLikeMutation,
+  useSyncFeedCommentMutation,
+  useSyncToggleSaveVideoMutation,
+  useUpdateFeedPostMutation,
+} from '@/services/api';
+import { useEngagementControls } from '@/hooks/useEngagementControls';
+import { mapApiComments } from '@/utils/comments';
+import {
+  PostLikesModal,
+  PostViewStats,
+  ReactionPicker,
+  type Reaction,
+} from './PostExtras';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { removePostById } from '@/store/slices/feedSlice';
+import type { FeedPost } from '@/types';
+import { EngagementBar } from '@/components/engagement/EngagementBar';
+import { EngagementControlItems } from '@/components/engagement/EngagementControlItems';
+import { FigmaIcon } from '@/components/common/FigmaIcon';
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+import { PostMediaGrid } from './PostMedia';
+
+export function PostCard({
+  post,
+  onOpenPostModal,
+  onToggleLike,
+  onOpenProfile,
+  onSharePost,
+  onSelectHashtag,
+}: {
+  post: FeedPost;
+  onOpenPostModal: (post: FeedPost) => void;
+  onToggleLike: (postId: string) => void;
+  onOpenProfile?: (userId: string, username?: string) => void;
+  onSharePost?: (post: FeedPost) => void;
+  onSelectHashtag?: (tag: string) => void;
+}) {
+  const dispatch = useAppDispatch();
+  const authUser = useAppSelector((s) => s.auth.user);
+  const [savedOverride, setSavedOverride] = useState<boolean | null>(null);
+  const savedPost = savedOverride ?? Boolean(post.saved);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [doubleTapHeart, setDoubleTapHeart] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editCaption, setEditCaption] = useState(post.caption);
+  const [localCaption, setLocalCaption] = useState<string | null>(null);
+  const { controls, toggle: toggleControl } = useEngagementControls(post);
+  const commentsOff = controls.commentsDisabled;
+  const [insightsOpen, setInsightsOpen] = useState(false);
+  const [likesOpen, setLikesOpen] = useState(false);
+  const [reaction, setReaction] = useState<Reaction | null>(null);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [inlineComment, setInlineComment] = useState('');
+  const [localInlineComments, setLocalInlineComments] = useState<FeedPost['comments']>([]);
+  const [replyingTo, setReplyingTo] = useState<{ id: string; author: string } | null>(null);
+  const [likedComments, setLikedComments] = useState<Record<string, boolean>>({});
+  const [expandedReplies, setExpandedReplies] = useState<Record<string, boolean>>({});
+  const [repliesByParentId, setRepliesByParentId] = useState<
+    Record<string, NonNullable<FeedPost['comments']>>
+  >({});
+  const { data: postCommentsData, refetch: refetchComments } = useGetPostCommentsQuery(
+    { postId: post.id, sort: 'newest' },
+    { skip: !commentsOpen }
+  );
+  const [fetchReplies] = useLazyGetPostCommentsQuery();
+  const [toggleSavePost] = useSyncToggleSaveVideoMutation();
+  const [syncComment] = useSyncFeedCommentMutation();
+  const [syncCommentLike] = useSyncCommentLikeMutation();
+  const [deleteComment] = useDeleteCommentMutation();
+  const [sharePostMutation] = useShareExplorePostMutation();
+  const [updatePost] = useUpdateFeedPostMutation();
+  const [deletePost] = useDeleteFeedPostMutation();
+  const [reportPost] = useSubmitContentReportMutation();
+
+  const toggleCommentLike = (cid: string) => {
+    const nextLiked = !likedComments[cid];
+    setLikedComments((prev) => ({ ...prev, [cid]: nextLiked }));
+    void syncCommentLike({ commentId: cid, unlike: !nextLiked });
+  };
+
+  const toggleReplies = async (parentId: string) => {
+    const nextOpen = !expandedReplies[parentId];
+    setExpandedReplies((prev) => ({ ...prev, [parentId]: nextOpen }));
+    if (nextOpen && !repliesByParentId[parentId]) {
+      try {
+        const res = await fetchReplies({ postId: post.id, parentId, sort: 'newest' }).unwrap();
+        const mapped = mapApiComments(res?.comments);
+        setRepliesByParentId((prev) => ({ ...prev, [parentId]: mapped }));
+      } catch {
+        // ignore reply fetch errors
+      }
+    }
+  };
+
+  const apiComments: FeedPost['comments'] = mapApiComments(postCommentsData?.comments);
+  const apiCommentSigs = new Set(apiComments.map((c) => `${c.author}:${c.text}`));
+  const displayedComments = [
+    ...localInlineComments.filter((c) => !apiCommentSigs.has(`${c.author}:${c.text}`)),
+    ...apiComments,
+    ...(post.comments || []).filter((c) => !apiCommentSigs.has(`${c.author}:${c.text}`)),
+  ];
+
+  const isOwnPost =
+    Boolean(authUser?.id && post.authorId === authUser.id) ||
+    post.author === authUser?.name ||
+    post.author === authUser?.username;
+  const displayedCaption = localCaption ?? post.caption;
+
+  return (
+    <article className="-mx-3 bg-white px-6 dark:bg-[#0b0f1a] sm:mx-0 sm:rounded-[25px] sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] sm:px-[18px] sm:pt-[13px] sm:pb-[14px] sm:dark:bg-[#111827] dark:shadow-none">
+      {/* Author Row */}
+      <div className="mb-3.5 flex items-center justify-between sm:mb-4">
+        <button
+          type="button"
+          onClick={() => post.authorId && onOpenProfile?.(post.authorId, post.author)}
+          className="flex items-center gap-[9px] text-left cursor-pointer hover:opacity-80"
+        >
+          <img
+            src={post.avatar || defaultAvatar}
+            alt={post.author}
+            onError={(e) => {
+              e.currentTarget.src = defaultAvatar;
+            }}
+            className="h-10 w-10 sm:h-[50px] sm:w-[50px] rounded-full object-cover bg-[#f2eefd] dark:bg-[#1e293b]"
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-[18px]">
+              <span className="truncate text-[13px] font-black text-black dark:text-[#f8fafc]">
+                {post.author}
+              </span>
+              {post.verified && <VerifiedBadge size={17} />}
+            </div>
+            {post.location && (
+              <p className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#737373] dark:text-slate-400">
+                <MapPin className="h-3 w-3 shrink-0" />
+                <span className="truncate max-w-[180px]">{post.location}</span>
+              </p>
+            )}
+          </div>
+        </button>
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label="Post options"
+            className={`inline-flex h-[47px] items-center justify-center gap-1 rounded-full px-3.5 text-xs font-semibold transition cursor-pointer ${
+              savedPost
+                ? 'bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff]'
+                : 'w-[47px] bg-[#f2f2f2] text-black hover:bg-black/10 dark:bg-[#1e293b] dark:text-[#f8fafc]'
+            }`}
+          >
+            <MoreVertical className="h-[18px] w-[18px] shrink-0" strokeWidth={2.75} />
+            {savedPost && <span>Saved</span>}
+          </button>
+          {menuOpen && (
+            <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-[52px] z-20 w-52 rounded-[14px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#111827]">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !savedPost;
+                  setSavedOverride(next);
+                  void toggleSavePost({ videoId: post.id, unsave: !next });
+                  toast.success(next ? 'Post saved' : 'Removed from saved');
+                  setMenuOpen(false);
+                }}
+                className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+              >
+                {savedPost ? 'Unsave post' : 'Save post'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(`${window.location.origin}/feed?post=${encodeURIComponent(post.id)}`);
+                  toast.success('Post link copied');
+                  setMenuOpen(false);
+                }}
+                className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+              >
+                Copy link
+              </button>
+              {(isOwnPost || !controls.hideLikeCount) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setLikesOpen(true);
+                  }}
+                  className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                >
+                  View likes
+                </button>
+              )}
+              <ReactionPicker postId={post.id} current={reaction} onChange={setReaction} />
+              {isOwnPost && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditCaption(displayedCaption);
+                      setEditing(true);
+                      setMenuOpen(false);
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    Edit caption
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setInsightsOpen(true);
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    View insights
+                  </button>
+                  <EngagementControlItems
+                    controls={controls}
+                    onToggle={(key) => {
+                      setMenuOpen(false);
+                      void toggleControl(key);
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setMenuOpen(false);
+                      try {
+                        await updatePost({ postId: post.id, isArchived: true }).unwrap();
+                      } catch {
+                        // remove locally if offline/mock
+                      }
+                      dispatch(removePostById(post.id));
+                      toast.success('Post archived');
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    Archive post
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setMenuOpen(false);
+                      try {
+                        await deletePost({ postId: post.id }).unwrap();
+                      } catch {
+                        // remove locally even if offline/mock
+                      }
+                      dispatch(removePostById(post.id));
+                      toast.success('Post deleted');
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left font-semibold text-[#e11d48] hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
+                  >
+                    Delete post
+                  </button>
+                </>
+              )}
+              {!isOwnPost && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setMenuOpen(false);
+                    try {
+                      await reportPost({
+                        targetType: 'post',
+                        targetId: post.id,
+                        reason: 'User reported post from feed',
+                      }).unwrap();
+                    } catch {
+                      // ignore
+                    }
+                    toast.success('Post reported');
+                  }}
+                  className="w-full rounded-lg px-3 py-2 text-left font-semibold text-[#e11d48] hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
+                >
+                  Report post
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="relative">
+        <PostMediaGrid
+          post={post}
+          onOpenPostModal={onOpenPostModal}
+          onDoubleTapLike={() => {
+            if (!post.liked) {
+              onToggleLike(post.id);
+            }
+            setDoubleTapHeart(true);
+            window.setTimeout(() => setDoubleTapHeart(false), 700);
+          }}
+        />
+        {doubleTapHeart && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <FigmaIcon
+              src={FIGMA_ICONS.fingerLoveActive}
+              mode="mask"
+              className="h-20 w-16 text-[#ff049f] drop-shadow-[0_8px_24px_rgba(255,4,159,0.55)] animate-[infliq-pop-in_0.22s_ease-out]"
+            />
+          </div>
+        )}
+      </div>
+
+      {editing ? (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const check = validateWithSchema(editCaptionSchema, { caption: editCaption });
+            if (!check.success) {
+              toast.error(check.error);
+              return;
+            }
+            const trimmed = check.data.caption;
+            setLocalCaption(trimmed);
+            setEditing(false);
+            try {
+              await updatePost({ postId: post.id, caption: trimmed }).unwrap();
+              toast.success('Post updated');
+            } catch {
+              toast.success('Caption updated locally');
+            }
+          }}
+          className="mb-2 flex items-center gap-2"
+        >
+          <input
+            type="text"
+            value={editCaption}
+            onChange={(e) => setEditCaption(e.target.value)}
+            className="flex-1 rounded-xl border border-[#5f03ff] bg-transparent px-3 py-1.5 text-sm outline-none dark:text-white"
+          />
+          <button
+            type="submit"
+            className="rounded-xl bg-[#5f03ff] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditing(false)}
+            className="rounded-xl border border-black/15 px-3 py-1.5 text-xs font-semibold dark:border-white/20 cursor-pointer"
+          >
+            Cancel
+          </button>
+        </form>
+      ) : (
+        <p className="text-[16px] leading-[21px] whitespace-pre-line text-black dark:text-[#f8fafc]">
+          {displayedCaption}
+        </p>
+      )}
+      <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1">
+        {post.hashtags.map((tag) => (
+          <button
+            key={tag}
+            type="button"
+            onClick={() => onSelectHashtag?.(tag)}
+            className="text-[16px] leading-[21px] font-medium text-[#5f03ff] hover:underline dark:text-[#a78bfa] cursor-pointer"
+          >
+            {tag}
+          </button>
+        ))}
+      </div>
+
+      <div className="-mx-6 mt-4 border-t border-[#e2e2e2] px-6 pt-3 sm:-mx-[18px] sm:px-[18px] dark:border-white/5">
+        <EngagementBar
+          likes={post.likes}
+          hideLikes={controls.hideLikeCount}
+          hideShares={controls.hideShareCount}
+          hideComments={commentsOff}
+          liked={post.liked}
+          saved={savedPost}
+          commentsCount={post.commentsCount + localInlineComments.length}
+          reposts={post.reposts}
+          shares={post.shares}
+          onLike={() => onToggleLike(post.id)}
+          onComment={() => {
+            if (commentsOff) {
+              toast('Commenting is turned off for this post');
+              return;
+            }
+            setCommentsOpen((o) => !o);
+          }}
+          onRepost={() => {
+            void sharePostMutation({ pinId: post.id, channel: 'in_app', note: 'Reposted' });
+            toast.success('Reposted');
+          }}
+          onShare={() => onSharePost?.(post)}
+          onSave={() => {
+            const next = !savedPost;
+            setSavedOverride(next);
+            void toggleSavePost({ videoId: post.id, unsave: !next });
+            toast.success(next ? 'Post saved' : 'Removed from saved');
+          }}
+        />
+      </div>
+
+      {commentsOpen && !commentsOff && (
+        <div className="mt-3 space-y-2.5 border-t border-black/5 pt-3 dark:border-white/10">
+          {displayedComments.slice(0, 6).map((c) => {
+            const cLiked = !!likedComments[c.id];
+            const cReplies = repliesByParentId[c.id] || [];
+            const isExpanded = !!expandedReplies[c.id];
+            return (
+              <div key={c.id} className="space-y-1.5">
+                <div className="flex items-start justify-between gap-2 text-xs">
+                  <div className="flex items-start gap-2.5">
+                    <img
+                      src={c.avatar || defaultAvatar}
+                      alt={c.author}
+                      className="h-6 w-6 shrink-0 rounded-full object-cover bg-[#f2eefd]"
+                    />
+                    <div>
+                      <p className="text-[#222] dark:text-slate-200">
+                        <span className="font-bold text-black dark:text-white">{c.author}</span>{' '}
+                        {c.text}
+                      </p>
+                      <div className="mt-0.5 flex items-center gap-3 text-[11px] text-[#777] dark:text-slate-400">
+                        <span>{c.time}</span>
+                        <button
+                          type="button"
+                          onClick={() => setReplyingTo({ id: c.id, author: c.author })}
+                          className="font-semibold hover:text-[#5f03ff] cursor-pointer"
+                        >
+                          Reply
+                        </button>
+                        {(c.author === authUser?.name || c.author === authUser?.username) && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setLocalInlineComments((prev) => prev.filter((item) => item.id !== c.id));
+                              try {
+                                await deleteComment({ commentId: c.id }).unwrap();
+                                void refetchComments();
+                              } catch {
+                                // ignore if local-only comment
+                              }
+                            }}
+                            className="font-semibold text-rose-500 hover:underline cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        )}
+                        {(c.replies > 0 || cReplies.length > 0) && (
+                          <button
+                            type="button"
+                            onClick={() => void toggleReplies(c.id)}
+                            className="font-semibold text-[#5f03ff] hover:underline cursor-pointer"
+                          >
+                            {isExpanded
+                              ? 'Hide replies'
+                              : `View replies (${c.replies || cReplies.length})`}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleCommentLike(c.id)}
+                    aria-label="Like comment"
+                    className="flex shrink-0 items-center gap-1 text-[11px] text-[#777] hover:text-rose-500 cursor-pointer"
+                  >
+                    <Heart
+                      className={`h-3.5 w-3.5 ${cLiked ? 'fill-rose-500 text-rose-500' : ''}`}
+                    />
+                    {(c.likes + (cLiked ? 1 : 0)) > 0 && (
+                      <span>{c.likes + (cLiked ? 1 : 0)}</span>
+                    )}
+                  </button>
+                </div>
+
+                {isExpanded && cReplies.length > 0 && (
+                  <div className="ml-8 space-y-1.5 border-l border-black/10 pl-3 dark:border-white/15">
+                    {cReplies.map((r) => {
+                      const rLiked = !!likedComments[r.id];
+                      return (
+                        <div key={r.id} className="flex items-start justify-between gap-2 text-xs">
+                          <div className="flex items-start gap-2">
+                            <img
+                              src={r.avatar || defaultAvatar}
+                              alt={r.author}
+                              className="h-5 w-5 shrink-0 rounded-full object-cover bg-[#f2eefd]"
+                            />
+                            <div>
+                              <p className="text-[#222] dark:text-slate-200">
+                                <span className="font-bold text-black dark:text-white">
+                                  {r.author}
+                                </span>{' '}
+                                {r.text}
+                              </p>
+                              <span className="text-[10.5px] text-[#777] dark:text-slate-400">
+                                {r.time}
+                              </span>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => toggleCommentLike(r.id)}
+                            aria-label="Like reply"
+                            className="flex shrink-0 items-center gap-1 text-[11px] text-[#777] hover:text-rose-500 cursor-pointer"
+                          >
+                            <Heart
+                              className={`h-3 w-3 ${rLiked ? 'fill-rose-500 text-rose-500' : ''}`}
+                            />
+                            {(r.likes + (rLiked ? 1 : 0)) > 0 && (
+                              <span>{r.likes + (rLiked ? 1 : 0)}</span>
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {replyingTo && (
+            <div className="flex items-center justify-between rounded-lg bg-[#f4f0ff] px-3 py-1 text-[11px] text-[#5f03ff] dark:bg-[#5f03ff]/20 dark:text-[#c4b5fd]">
+              <span>Replying to {replyingTo.author}</span>
+              <button
+                type="button"
+                onClick={() => setReplyingTo(null)}
+                className="font-semibold hover:underline cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const text = inlineComment.trim();
+              if (!text) return;
+              const targetParent = replyingTo;
+              const optimisticItem = {
+                id: `ic-${Date.now()}`,
+                author: authUser?.name || authUser?.username || 'You',
+                avatar: authUser?.avatar || defaultAvatar,
+                time: 'Just now',
+                text,
+                likes: 0,
+                replies: 0,
+              };
+              if (targetParent) {
+                setRepliesByParentId((prev) => ({
+                  ...prev,
+                  [targetParent.id]: [...(prev[targetParent.id] || []), optimisticItem],
+                }));
+                setExpandedReplies((prev) => ({ ...prev, [targetParent.id]: true }));
+              } else {
+                setLocalInlineComments((prev) => [optimisticItem, ...prev]);
+              }
+              setInlineComment('');
+              setReplyingTo(null);
+              try {
+                await syncComment({
+                  postId: post.id,
+                  text,
+                  parentId: targetParent?.id,
+                }).unwrap();
+                void refetchComments();
+              } catch {
+                // optimistic local comment stays visible
+              }
+            }}
+            className="flex items-center gap-2"
+          >
+            <input
+              type="text"
+              value={inlineComment}
+              onChange={(e) => setInlineComment(e.target.value)}
+              placeholder={replyingTo ? `Reply to ${replyingTo.author}...` : 'Write a comment...'}
+              className="flex-1 rounded-full border border-[#e5e5ea] bg-[#f8f8fb] px-3.5 py-1.5 text-xs outline-none focus:border-[#5f03ff] dark:border-white/15 dark:bg-[#141226] dark:text-white"
+            />
+            <button
+              type="submit"
+              className="rounded-full bg-[#5f03ff] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#4900cc] cursor-pointer"
+            >
+              Send
+            </button>
+          </form>
+        </div>
+      )}
+      {likesOpen && (
+        <PostLikesModal
+          postId={post.id}
+          onClose={() => setLikesOpen(false)}
+          onOpenProfile={onOpenProfile}
+        />
+      )}
+      {insightsOpen && (
+        <div
+          onClick={() => setInsightsOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-[infliq-pop-in_0.18s_ease-out] w-full max-w-[420px] max-h-[calc(100dvh-32px)] overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff]">
+                  <BarChart3 className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-base font-bold text-black dark:text-white">Post Insights</h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {post.timeAgo || 'Recent post'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInsightsOpen(false)}
+                aria-label="Close insights"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-black dark:bg-white/10 dark:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {displayedCaption && (
+              <p className="mb-4 line-clamp-2 rounded-2xl bg-[#f7f7fa] px-3.5 py-2.5 text-xs text-slate-600 dark:bg-[#141226] dark:text-slate-300">
+                {displayedCaption}
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-black/5 bg-[#fafafa] p-3.5 dark:border-white/10 dark:bg-[#141226]">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Likes</p>
+                <p className="mt-1 text-xl font-bold text-black dark:text-white">{post.likes}</p>
+              </div>
+              <div className="rounded-2xl border border-black/5 bg-[#fafafa] p-3.5 dark:border-white/10 dark:bg-[#141226]">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Comments</p>
+                <p className="mt-1 text-xl font-bold text-black dark:text-white">{post.commentsCount}</p>
+              </div>
+              <div className="rounded-2xl border border-black/5 bg-[#fafafa] p-3.5 dark:border-white/10 dark:bg-[#141226]">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Reposts</p>
+                <p className="mt-1 text-xl font-bold text-black dark:text-white">{post.reposts}</p>
+              </div>
+              <div className="rounded-2xl border border-black/5 bg-[#fafafa] p-3.5 dark:border-white/10 dark:bg-[#141226]">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Shares</p>
+                <p className="mt-1 text-xl font-bold text-black dark:text-white">{post.shares}</p>
+              </div>
+            </div>
+
+            <PostViewStats postId={post.id} />
+
+            <div className="mt-4 flex items-center justify-between rounded-2xl bg-[#f2eefd]/70 px-4 py-3 text-xs dark:bg-[#5f03ff]/15">
+              <span className="font-medium text-slate-700 dark:text-slate-200">Total Interactions</span>
+              <span className="font-bold text-[#5f03ff] dark:text-[#b794ff]">
+                {post.likes + post.commentsCount + post.reposts + post.shares}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+    </article>
+  );
+}

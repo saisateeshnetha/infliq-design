@@ -3,9 +3,9 @@
  * Redux Toolkit state slice and reducers for the ui module.
  */
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { ROUTES } from '../../models/NavigationModel';
-import { loadSavedTheme, saveTheme, THEMES } from '../../models/ThemeModel';
-import type { RouteId, ThemeMode } from '../../types';
+import { ROUTES } from '@/constants/navigation';
+import { loadSavedTheme, saveTheme, THEMES } from '@/constants/theme';
+import type { RouteId, ThemeMode } from '@/types';
 
 export interface UiSliceState {
   route: RouteId;

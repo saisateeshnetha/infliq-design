@@ -9,7 +9,7 @@ import type {
   HashtagTrend,
   ShareFriend,
   VerifiedPin,
-} from '../../types';
+} from '@/types';
 
 export interface ExploreSliceState {
   activeTab: ExploreTabId;

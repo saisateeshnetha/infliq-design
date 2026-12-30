@@ -4,14 +4,14 @@ import {
   isSafeUrl,
   maskEmail,
   sanitizePlainText,
-} from '../lib/security';
+} from '@/utils/security';
 import {
   AUTH_STORAGE_KEY,
   clearPersistedSession,
   createSignedToken,
   loadPersistedSession,
   savePersistedSession,
-} from '../lib/tokenManager';
+} from '@/lib/tokenManager';
 
 describe('security utilities', () => {
   it('sanitizes control characters and enforces max length', () => {

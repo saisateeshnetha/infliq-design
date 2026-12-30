@@ -3,8 +3,8 @@
  * Redux Toolkit state slice and reducers for the videos module.
  */
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { VISION_CATEGORIES } from '../../models/VideosModel';
-import type { ShortItem, VisionVideo } from '../../types';
+import { VISION_CATEGORIES } from '@/constants/videos';
+import type { ShortItem, VisionVideo } from '@/types';
 
 export interface VideosSliceState {
   mode: 'shorts' | 'vision';

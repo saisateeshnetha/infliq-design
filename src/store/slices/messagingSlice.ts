@@ -3,7 +3,7 @@
  * Redux Toolkit state slice and reducers for the messaging module.
  */
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { ChatThread, NotificationItem } from '../../types';
+import type { ChatThread, NotificationItem } from '@/types';
 
 export interface MessagingSliceState {
   chats: ChatThread[];

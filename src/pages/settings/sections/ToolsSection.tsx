@@ -1,0 +1,126 @@
+/**
+ * @module pages/settings/sections/ToolsSection.tsx
+ * Activity, saved posts and account type.
+ */
+import { ToolsExtrasPanel } from '@/pages/settings/components/ToolsExtrasPanel';
+import { NavRow } from '@/pages/settings/components/SettingsRows';
+import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
+
+export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
+  const {
+    toolsSubPanel,
+    setToolsSubPanel,
+    accountTypeChoice,
+    setAccountTypeChoice,
+    userProfile,
+    showSaved,
+    ctrl,
+  } = panel;
+
+  return (
+    <div className="space-y-5">
+      <div className="border-b border-[#ececf1] pb-4 dark:border-white/10">
+        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-black dark:text-white">
+          Tools
+        </h1>
+        <p className="mt-1 text-[13px] text-[#737373] dark:text-slate-400">
+          Manage your activity, information and connected experiences.
+        </p>
+      </div>
+
+      <h2 className="text-[16px] font-bold text-black dark:text-white">Your account tools</h2>
+
+      <div>
+        <NavRow
+          title="Your activity"
+          subtitle={`${ctrl.myPosts.length} published posts · ${ctrl.followingList.length} following`}
+          expanded={toolsSubPanel === 'activity'}
+          onClick={() => setToolsSubPanel((p) => (p === 'activity' ? null : 'activity'))}
+        />
+        {toolsSubPanel === 'activity' && (
+          <div className="my-2 rounded-[14px] bg-[#f7f7fa] p-4 text-xs text-[#444] dark:bg-[#111827] dark:text-slate-300">
+            Posts created: <span className="font-bold">{ctrl.myPosts.length}</span> · Saved items:{' '}
+            <span className="font-bold">{ctrl.savedPosts.length}</span> · Followers:{' '}
+            <span className="font-bold">{userProfile.stats.followers}</span>
+          </div>
+        )}
+        <NavRow
+          title="Saved and archived content"
+          subtitle={`${ctrl.savedPosts.length} saved · ${ctrl.archivedPosts.length} archived`}
+          expanded={toolsSubPanel === 'saved'}
+          onClick={() => setToolsSubPanel((p) => (p === 'saved' ? null : 'saved'))}
+        />
+        {toolsSubPanel === 'saved' && (
+          <div className="my-2 rounded-[14px] bg-[#f7f7fa] p-4 text-xs text-[#444] dark:bg-[#111827] dark:text-slate-300">
+            {ctrl.savedPosts.length === 0 && ctrl.archivedPosts.length === 0
+              ? 'No saved or archived posts yet. Bookmark or archive posts from the Feed to access them here.'
+              : `You have ${ctrl.savedPosts.length} saved post(s) and ${ctrl.archivedPosts.length} archived post(s) synced with your account.`}
+          </div>
+        )}
+        <NavRow
+          title="Download your information"
+          subtitle="Request a copy of the information linked to your account"
+          onClick={async () => {
+            try {
+              await ctrl.requestDataExport().unwrap();
+              showSaved('Data export requested');
+            } catch {
+              showSaved('Data export request failed');
+            }
+          }}
+        />
+        <NavRow
+          title="Account type and creator tools"
+          subtitle={`Current: ${accountTypeChoice} account`}
+          expanded={toolsSubPanel === 'account-type'}
+          onClick={() => setToolsSubPanel((p) => (p === 'account-type' ? null : 'account-type'))}
+        />
+        {toolsSubPanel === 'account-type' && (
+          <div className="my-2 flex flex-wrap gap-2 rounded-[14px] bg-[#f7f7fa] p-4 dark:bg-[#111827]">
+            {(['personal', 'creator', 'business'] as const).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={async () => {
+                  setAccountTypeChoice(kind);
+                  try {
+                    await ctrl.updateAccountType(kind).unwrap();
+                    showSaved(`Switched to ${kind} account`);
+                  } catch {
+                    showSaved('Could not update account type');
+                  }
+                }}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize cursor-pointer ${
+                  accountTypeChoice === kind
+                    ? 'bg-[#5f03ff] text-white'
+                    : 'bg-white text-black border border-black/10 dark:bg-[#141226] dark:text-white dark:border-white/15'
+                }`}
+              >
+                {kind}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <ToolsExtrasPanel isVerified={Boolean(ctrl.verificationStatus?.isVerified)} />
+
+      <h2 className="pt-4 text-[16px] font-bold text-black dark:text-white">
+        Account management
+      </h2>
+      <NavRow
+        title="Deactivation or deletion"
+        subtitle="Temporarily deactivate your account or permanently delete it"
+        danger
+        onClick={async () => {
+          try {
+            await ctrl.deactivateAccount('User requested deactivation').unwrap();
+            showSaved('Account deactivation submitted');
+          } catch {
+            showSaved('Account deactivation failed');
+          }
+        }}
+      />
+    </div>
+  );
+}

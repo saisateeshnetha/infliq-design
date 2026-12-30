@@ -2,7 +2,7 @@
  * @module routes/routePaths.ts
  * Canonical URL path constants mapped to application route identifiers.
  */
-import type { RouteId } from '../types';
+import type { RouteId } from '@/types';
 
 export const ROUTE_PATHS: Record<RouteId, string> = {
   splash: '/splash',

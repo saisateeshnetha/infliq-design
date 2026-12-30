@@ -1,13 +1,9 @@
 /**
  * @module services/realtimeChatService.ts
- * Socket.IO and Stream Chat real-time messaging transport service.
+ * Socket.IO real-time messaging transport service.
  */
 import { io, type Socket } from 'socket.io-client';
-import { StreamChat } from 'stream-chat';
-import { Chat as StreamChatProvider } from 'stream-chat-react';
-import { ENV } from '../config/env';
-
-export { StreamChatProvider };
+import { ENV } from '@/config/env';
 
 let socketInstance: Socket | null = null;
 
@@ -55,8 +51,4 @@ export function subscribeToRealtimeEvents(handlers: {
     if (handlers.onNotification) socket.off('notification:new', handlers.onNotification);
     if (handlers.onTyping) socket.off('chat:typing', handlers.onTyping);
   };
-}
-
-export function createStreamChatClient(apiKey = 'infliq-demo-key'): StreamChat {
-  return StreamChat.getInstance(apiKey);
 }

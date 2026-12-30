@@ -58,6 +58,8 @@ export interface LoginResponse {
   selectionToken?: string;
   accounts?: AuthUser[];
   user: AuthUser;
+  /** With no tokens: the phone number is verified but has no account yet, so the person must sign up. */
+  isNewUser?: boolean;
 }
 
 export interface OtpSendRequest {
@@ -79,13 +81,17 @@ export interface RegisterRequest {
   phone?: string;
   mobile?: string;
   otp?: string;
+  /** Returned by /api/auth/otp/verify after an email code is checked. */
+  verificationToken?: string;
   password: string;
 }
 
 export interface ResetPasswordRequest {
   identifier?: string;
   target?: string;
-  code: string;
+  code?: string;
+  /** Used instead of code when the number was verified by Firebase SMS. */
+  firebaseIdToken?: string;
   newPassword: string;
   password?: string;
 }
@@ -143,7 +149,14 @@ export interface FeedComment {
 
 export type PostLayoutType = 'five-bento' | 'four-hero' | 'three-split' | 'four-wide-bottom';
 
-export interface FeedPost {
+/** Owner settings the API returns on every post, short and Vision video. */
+export interface EngagementControls {
+  hideLikeCount?: boolean;
+  hideShareCount?: boolean;
+  commentsDisabled?: boolean;
+}
+
+export interface FeedPost extends EngagementControls {
   id: string;
   authorId?: string;
   author: string;
@@ -230,6 +243,8 @@ export interface ExplorePin {
   description: string;
   facts?: EventFact[];
   gatesOpen?: string;
+  /** True for /api/events records, which support booking and cancellation. */
+  isEvent?: boolean;
 }
 
 export interface VerifiedPin {
@@ -255,6 +270,7 @@ export interface HashtagTrend {
   views: string;
   growth: string;
   color: string;
+  following?: boolean;
 }
 
 export interface ShareFriend {
@@ -264,7 +280,7 @@ export interface ShareFriend {
   avatar: string;
 }
 
-export interface ShortItem {
+export interface ShortItem extends EngagementControls {
   id: string;
   creatorId?: string;
   creator: string;
@@ -293,7 +309,7 @@ export interface ShortComment {
   replies: number;
 }
 
-export interface VisionVideo {
+export interface VisionVideo extends EngagementControls {
   id: string;
   title: string;
   creatorId?: string;
@@ -304,6 +320,9 @@ export interface VisionVideo {
   thumbnail: string;
   streamUrl?: string;
   fallbackUrl?: string;
+  /** The upload never finished processing, so there is nothing to play. */
+  failed?: boolean;
+  /** Empty when the length is not known. */
   duration: string;
   views: string;
   age: string;
@@ -314,6 +333,7 @@ export interface VisionVideo {
 }
 
 export interface CommunityItem {
+  isPrivate?: boolean;
   id: string;
   name: string;
   country: string;
@@ -354,6 +374,7 @@ export interface AudioTrack {
   bpm: string;
   duration: string;
   cover: string;
+  audioUrl?: string;
 }
 
 export interface LiveMessage {
@@ -382,8 +403,15 @@ export interface ChatThread {
 
 export interface NotificationItem {
   id: string;
-  group: 'Today' | 'Yesterday';
+  group: 'Today' | 'Yesterday' | 'Earlier';
   type: 'request' | 'activity';
+  actorId?: string;
+  actorUsername?: string;
+  /** True when the entry exists in /api/notifications and can be marked read or deleted. */
+  fromApi?: boolean;
+  createdAt?: number;
+  /** Post to open on tap, for likes, comments, comment likes and replies. */
+  postId?: string;
   name: string;
   time: string;
   text: string;
