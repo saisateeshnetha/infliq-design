@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { X, MapPin, ArrowLeft, Share2, MessageCircle, Search, MoreVertical, ShieldBan, VolumeX, Flag, Link2, Sparkles, Star, UserX } from 'lucide-react';
 import tabPosts from '@/assets/figma/icons/profile-posts.svg';
 import tabShorts from '@/assets/figma/icons/profile-shorts.svg';
-import { asList, pick, runAction, toEngagementControls, toPerson, formatTimeAgo, type ApiRecord } from '@/utils/apiShapes';
+import { asList, pick, runAction, toEngagementControls, toPerson, formatTimeAgo, type ApiRecord, runOrUndo } from '@/utils/apiShapes';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import {
   useBlockUserMutation,
@@ -171,6 +171,15 @@ export function PublicProfileModal({
   const isCloseFriend = asList(closeFriendsData?.closeFriends).some((r) => toPerson(r).id === userId);
   const isRestricted = asList(restrictedData?.restricted).some((r) => toPerson(r).id === userId);
 
+  const setFollowing = (id: string, next: boolean) => {
+    setFollowingOverride((prev) => ({ ...prev, [id]: next }));
+    void runOrUndo(
+      syncFollow({ profileId: id, unfollow: !next }),
+      () => setFollowingOverride((prev) => ({ ...prev, [id]: !next })),
+      next ? 'Could not follow this profile' : 'Could not unfollow this profile'
+    );
+  };
+
   const handleToggleFollow = () => {
     if (requested && !isFollowing) {
       void runAction(
@@ -192,9 +201,7 @@ export function PublicProfileModal({
       });
       return;
     }
-    const next = !isFollowing;
-    setFollowingOverride((prev) => ({ ...prev, [userId]: next }));
-    void syncFollow({ profileId: userId, unfollow: !next });
+    setFollowing(userId, !isFollowing);
   };
 
   const drawerUsers = (
@@ -700,11 +707,7 @@ export function PublicProfileModal({
                           {!rowIsSelf && uid && (
                             <button
                               type="button"
-                              onClick={() => {
-                                const next = !rowFollowing;
-                                setFollowingOverride((prev) => ({ ...prev, [uid]: next }));
-                                void syncFollow({ profileId: uid, unfollow: !next });
-                              }}
+                              onClick={() => setFollowing(uid, !rowFollowing)}
                               className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
                                 rowFollowing
                                   ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-white/10 dark:text-white'

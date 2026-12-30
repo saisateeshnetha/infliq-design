@@ -3,7 +3,7 @@
  * Controller hook managing Community state, live API hydration, and join/leave/bookmark actions.
  */
 import { useCallback, useMemo } from 'react';
-import { runAction } from '@/utils/apiShapes';
+import { runAction, runOrUndo } from '@/utils/apiShapes';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import {
   useBookmarkCommunityMutation,
@@ -20,7 +20,6 @@ import {
   setCommunitySearchTerm,
   setCommunityViewMode,
   setCountryFilter,
-  toggleBookmarkDirectory,
   toggleJoinDirectory,
   toggleJoinFeatured,
 } from '@/store/slices/communitySlice';
@@ -54,6 +53,8 @@ function mapApiCommunity(
     joined: Boolean(raw.isMember ?? raw.joined ?? joinedIds.has(id)),
     bookmarked: Boolean(raw.bookmarked ?? false) || bookmarkedSet.has(id),
     description: String(raw.description || ''),
+    category: String(raw.category || ''),
+    membersCount: count === undefined ? undefined : Number(count),
     isPrivate: Boolean(raw.isPrivate ?? raw.is_private ?? raw.visibility === 'private'),
   };
 }
@@ -145,7 +146,11 @@ export function useCommunityController() {
         return;
       }
       dispatch(toggleJoinFeatured(id));
-      void syncJoin({ communityId: id, leave: Boolean(target?.joined) });
+      void runOrUndo(
+        syncJoin({ communityId: id, leave: Boolean(target?.joined) }),
+        () => dispatch(toggleJoinFeatured(id)),
+        target?.joined ? 'Could not leave this community' : 'Could not join this community'
+      );
     },
     [dispatch, mergedFeatured, requestJoin, syncJoin]
   );
@@ -158,7 +163,11 @@ export function useCommunityController() {
         return;
       }
       dispatch(toggleJoinDirectory(id));
-      void syncJoin({ communityId: id, leave: Boolean(target?.joined) });
+      void runOrUndo(
+        syncJoin({ communityId: id, leave: Boolean(target?.joined) }),
+        () => dispatch(toggleJoinDirectory(id)),
+        target?.joined ? 'Could not leave this community' : 'Could not join this community'
+      );
     },
     [dispatch, mergedDirectory, requestJoin, syncJoin]
   );
@@ -166,10 +175,14 @@ export function useCommunityController() {
   const handleBookmarkDirectory = useCallback(
     (id: string) => {
       const target = mergedDirectory.find((c) => c.id === id);
-      dispatch(toggleBookmarkDirectory(id));
-      void bookmarkCommunity({ communityId: id, remove: Boolean(target?.bookmarked) });
+      // The bookmark list is read again after a save, so the heart always shows what the server has.
+      void runAction(
+        bookmarkCommunity({ communityId: id, remove: Boolean(target?.bookmarked) }),
+        '',
+        'Could not update this bookmark'
+      );
     },
-    [bookmarkCommunity, dispatch, mergedDirectory]
+    [bookmarkCommunity, mergedDirectory]
   );
 
   return {

@@ -28,7 +28,7 @@ import type { useProfileSettingsController } from '@/hooks/controllers/useProfil
 import { BrandMark } from '@/components/common/BrandMark';
 import { ConfirmDialog } from '@/components/common';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
-import { formatDate } from '@/utils/apiShapes';
+import { formatDate, errorMessage } from '@/utils/apiShapes';
 import { UnreadDot } from '@/components/notifications/UnreadDot';
 import { SettingsPanels } from './SettingsPanels';
 
@@ -229,8 +229,8 @@ export function SettingsLayoutView({
               await ctrl.deleteAccount('User requested deletion').unwrap();
               toast.success('Account deletion scheduled (30-day grace period)');
               onLogout?.();
-            } catch {
-              toast.error('Unable to schedule account deletion');
+            } catch (error) {
+              toast.error(errorMessage(error, 'Unable to schedule account deletion'));
             }
           }}
         />

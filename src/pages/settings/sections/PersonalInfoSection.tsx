@@ -3,6 +3,7 @@
  * Personal information: photo, name, username, contact details and bio.
  */
 import toast from 'react-hot-toast';
+import { errorMessage } from '@/utils/apiShapes';
 import { CountryCode } from '@/components/common/CountryCode';
 import { Mail, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
@@ -68,8 +69,8 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
               const uploaded = await uploadFileToS3(file);
               await ctrl.updateAvatar(uploaded.publicUrl);
               showSaved('Profile photo updated');
-            } catch {
-              toast.error('Could not upload profile photo');
+            } catch (error) {
+              toast.error(errorMessage(error, 'Could not upload profile photo'));
             } finally {
               setUploadingAvatar(false);
               e.target.value = '';

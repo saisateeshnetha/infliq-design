@@ -245,8 +245,13 @@ export function useMessagingController() {
 
   const handleAcceptNotification = useCallback(
     (id: string) => {
-      dispatch(acceptNotification(id));
-      void respondNotifMutation({ notificationId: id, accept: true });
+      void runAction(
+        respondNotifMutation({ notificationId: id, accept: true }),
+        '',
+        'Could not accept this request'
+      ).then((ok) => {
+        if (ok) dispatch(acceptNotification(id));
+      });
     },
     [dispatch, respondNotifMutation]
   );

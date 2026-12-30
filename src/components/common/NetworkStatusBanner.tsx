@@ -52,7 +52,7 @@ export function NetworkStatusBanner() {
       }`}
     >
       {isOnline ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
-      <span>{isOnline ? 'Back online' : 'You are offline — changes will sync when reconnected'}</span>
+      <span>{isOnline ? 'Back online' : "You are offline. Changes can't be saved right now."}</span>
     </div>
   );
 }

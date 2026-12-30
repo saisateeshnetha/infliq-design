@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { ToolsExtrasPanel } from '@/pages/settings/components/ToolsExtrasPanel';
 import { NavRow } from '@/pages/settings/components/SettingsRows';
 import { useGetDataExportsQuery } from '@/services/api';
-import { asList, formatDate, pick } from '@/utils/apiShapes';
+import { asList, formatDate, pick, errorMessage } from '@/utils/apiShapes';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
 export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
@@ -77,8 +77,8 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
             try {
               await ctrl.requestDataExport().unwrap();
               showSaved('Data export requested');
-            } catch {
-              toast.error('Data export request failed');
+            } catch (error) {
+              toast.error(errorMessage(error, 'Data export request failed'));
             }
           }}
         />
@@ -109,8 +109,8 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
                   try {
                     await ctrl.updateAccountType(kind).unwrap();
                     showSaved(`Switched to ${kind} account`);
-                  } catch {
-                    toast.error('Could not update account type');
+                  } catch (error) {
+                    toast.error(errorMessage(error, 'Could not update account type'));
                   }
                 }}
                 className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize cursor-pointer ${
@@ -139,8 +139,8 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
           try {
             await ctrl.deactivateAccount('User requested deactivation').unwrap();
             showSaved('Account deactivation submitted');
-          } catch {
-            toast.error('Account deactivation failed');
+          } catch (error) {
+            toast.error(errorMessage(error, 'Account deactivation failed'));
           }
         }}
       />

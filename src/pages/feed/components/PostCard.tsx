@@ -21,7 +21,7 @@ import {
   useUpdateFeedPostMutation,
 } from '@/services/api';
 import { useEngagementControls } from '@/hooks/useEngagementControls';
-import { runAction } from '@/utils/apiShapes';
+import { runAction, runOrUndo } from '@/utils/apiShapes';
 import { mapApiComments } from '@/utils/comments';
 import {
   PostLikesModal,
@@ -93,7 +93,21 @@ export function PostCard({
   const toggleCommentLike = (cid: string) => {
     const nextLiked = !likedComments[cid];
     setLikedComments((prev) => ({ ...prev, [cid]: nextLiked }));
-    void syncCommentLike({ commentId: cid, unlike: !nextLiked });
+    void runOrUndo(
+      syncCommentLike({ commentId: cid, unlike: !nextLiked }),
+      () => setLikedComments((prev) => ({ ...prev, [cid]: !nextLiked })),
+      'Could not update your like'
+    );
+  };
+
+  const savePost = (next: boolean) => {
+    setSavedOverride(next);
+    void runOrUndo(
+      toggleSavePost({ videoId: post.id, unsave: !next }),
+      () => setSavedOverride(!next),
+      'Could not update saved posts',
+      next ? 'Post saved' : 'Removed from saved'
+    );
   };
 
   const toggleReplies = async (parentId: string) => {
@@ -175,10 +189,7 @@ export function PostCard({
               <button
                 type="button"
                 onClick={() => {
-                  const next = !savedPost;
-                  setSavedOverride(next);
-                  void toggleSavePost({ videoId: post.id, unsave: !next });
-                  toast.success(next ? 'Post saved' : 'Removed from saved');
+                  savePost(!savedPost);
                   setMenuOpen(false);
                 }}
                 className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
@@ -396,16 +407,14 @@ export function PostCard({
             setCommentsOpen((o) => !o);
           }}
           onRepost={() => {
-            void sharePostMutation({ pinId: post.id, channel: 'in_app', note: 'Reposted' });
-            toast.success('Reposted');
+            void runAction(
+              sharePostMutation({ pinId: post.id, channel: 'in_app', note: 'Reposted' }),
+              'Reposted',
+              'Could not repost'
+            );
           }}
           onShare={() => onSharePost?.(post)}
-          onSave={() => {
-            const next = !savedPost;
-            setSavedOverride(next);
-            void toggleSavePost({ videoId: post.id, unsave: !next });
-            toast.success(next ? 'Post saved' : 'Removed from saved');
-          }}
+          onSave={() => savePost(!savedPost)}
         />
       </div>
 

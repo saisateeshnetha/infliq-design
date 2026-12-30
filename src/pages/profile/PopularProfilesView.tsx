@@ -7,7 +7,7 @@ import { ArrowLeft, Search, Users } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
-import { asList, toPerson } from '@/utils/apiShapes';
+import { asList, toPerson, runOrUndo } from '@/utils/apiShapes';
 import {
   useGetFollowingListQuery,
   useGetUsersDirectoryQuery,
@@ -61,7 +61,11 @@ export function PopularProfilesView({
     }
     const wasFollowing = isFollowing(id);
     setFollowOverrides((prev) => ({ ...prev, [id]: !wasFollowing }));
-    void syncFollow({ profileId: id, unfollow: wasFollowing });
+    void runOrUndo(
+      syncFollow({ profileId: id, unfollow: wasFollowing }),
+      () => setFollowOverrides((prev) => ({ ...prev, [id]: wasFollowing })),
+      wasFollowing ? 'Could not unfollow this profile' : 'Could not follow this profile'
+    );
   };
 
   const searchedProfiles: PopularProfile[] = Array.isArray(searchData?.users)

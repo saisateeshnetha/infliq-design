@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import toast from 'react-hot-toast';
-import { runAction } from '@/utils/apiShapes';
+import { runAction, errorMessage } from '@/utils/apiShapes';
 import { usePublishVisionVideoMutation } from '@/services/api';
 import { uploadFileToS3, uploadLongVideo } from '@/services/s3UploadService';
 import { INPUT_CLASS, ModalShell, PRIMARY_BTN } from '@/components/common/ui';
@@ -66,8 +66,8 @@ export function VisionUploadModal({ onClose }: { onClose: () => void }) {
         'Could not publish video'
       );
       if (ok) onClose();
-    } catch {
-      if (!controller.signal.aborted) toast.error('Upload failed. Please try again.');
+    } catch (error) {
+      if (!controller.signal.aborted) toast.error(errorMessage(error, 'Upload failed. Please try again.'));
     } finally {
       setProgress(null);
     }

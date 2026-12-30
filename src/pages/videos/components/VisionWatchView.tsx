@@ -24,7 +24,7 @@ import defaultAvatar from '@/assets/default-avatar.svg';
 import { useEngagementControls } from '@/hooks/useEngagementControls';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import { mapApiComments } from '@/utils/comments';
-import { asList, pick, toEngagementControls, type ApiRecord } from '@/utils/apiShapes';
+import { asList, pick, toEngagementControls, type ApiRecord, errorMessage, runOrUndo } from '@/utils/apiShapes';
 import { EngagementControlItems } from '@/components/engagement/EngagementControlItems';
 import { FIGMA_ICONS } from '@/constants/media';
 import {
@@ -403,7 +403,11 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
               onClick={() => {
                 const nextLiked = !likedVideo;
                 setLikedVideo(nextLiked);
-                void syncFeedLike({ postId: v.id, unlike: !nextLiked });
+                void runOrUndo(
+                  syncFeedLike({ postId: v.id, unlike: !nextLiked }),
+                  () => setLikedVideo(!nextLiked),
+                  'Could not update your like'
+                );
               }}
               className={`inline-flex h-[38px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition cursor-pointer ${
                 likedVideo
@@ -577,10 +581,10 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                 ]);
                 void syncComment({ postId: v.id, text: val })
                   .unwrap()
-                  .catch(() => {
+                  .catch((error: unknown) => {
                     setLocalComments((prev) => prev.filter((c) => c.id !== id));
                     setCommentText((cur) => cur || val);
-                    toast.error('Could not post your comment');
+                    toast.error(errorMessage(error, 'Could not post your comment'));
                   });
                 setCommentText('');
               }}

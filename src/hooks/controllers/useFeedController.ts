@@ -30,7 +30,8 @@ import {
   toggleFollowProfile,
   toggleLikePost,
 } from '@/store/slices/feedSlice';
-import { toEngagementControls, formatTimeAgo, runAction } from '@/utils/apiShapes';
+import toast from 'react-hot-toast';
+import { toEngagementControls, formatTimeAgo, runAction, runOrUndo, errorMessage } from '@/utils/apiShapes';
 import type { BuzzItem, FeedPost, FollowRequest, PopularProfile, StoryItem } from '@/types';
 
 export function mapApiPost(raw: Record<string, unknown>): FeedPost {
@@ -458,7 +459,10 @@ export function useFeedController() {
             }));
           }
         })
-        .catch(() => undefined);
+        .catch((error: unknown) => {
+          dispatch(toggleLikePost({ postId, wasLiked: !wasLiked }));
+          toast.error(errorMessage(error, 'Could not update your like'));
+        });
     },
     [dispatch, mergedPosts, syncFeedLike]
   );
@@ -489,23 +493,37 @@ export function useFeedController() {
       const target = mergedPopularProfiles.find((p) => p.id === profileId);
       const wasFollowing = Boolean(target?.following);
       dispatch(toggleFollowProfile({ profileId, wasFollowing }));
-      void syncFollowProfile({ profileId, unfollow: wasFollowing });
+      void runOrUndo(
+        syncFollowProfile({ profileId, unfollow: wasFollowing }),
+        () => dispatch(toggleFollowProfile({ profileId, wasFollowing: !wasFollowing })),
+        wasFollowing ? 'Could not unfollow this profile' : 'Could not follow this profile'
+      );
     },
     [dispatch, mergedPopularProfiles, syncFollowProfile]
   );
 
   const handleAcceptRequest = useCallback(
     (id: string) => {
-      dispatch(acceptRequest(id));
-      void respondNotification({ notificationId: id, accept: true });
+      void runAction(
+        respondNotification({ notificationId: id, accept: true }),
+        '',
+        'Could not accept this request'
+      ).then((ok) => {
+        if (ok) dispatch(acceptRequest(id));
+      });
     },
     [dispatch, respondNotification]
   );
 
   const handleDeclineRequest = useCallback(
     (id: string) => {
-      dispatch(declineRequest(id));
-      void respondNotification({ notificationId: id, accept: false });
+      void runAction(
+        respondNotification({ notificationId: id, accept: false }),
+        '',
+        'Could not decline this request'
+      ).then((ok) => {
+        if (ok) dispatch(declineRequest(id));
+      });
     },
     [dispatch, respondNotification]
   );

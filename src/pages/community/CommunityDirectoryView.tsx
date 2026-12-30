@@ -5,7 +5,6 @@
 import { useState } from 'react';
 import {
   ArrowLeft,
-  MapPin,
   Search,
   Star,
   Calendar,
@@ -27,6 +26,7 @@ import type { CommunityItem } from '@/types';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { UnreadDot } from '@/components/notifications/UnreadDot';
+import { CommunityDetailsModal } from '@/pages/community/components/CommunityDetailsModal';
 import { CommunityMembersModal } from '@/pages/community/components/CommunityMembersModal';
 
 function CategoryBadge({ item }: { item: CommunityItem }) {
@@ -91,13 +91,14 @@ export function CommunityDirectoryView({
 }: CommunityDirectoryViewProps) {
   const authUser = useAppSelector((s) => s.auth.user);
   const [membersTarget, setMembersTarget] = useState<{ id: string; name: string } | null>(null);
+  const [detailsId, setDetailsId] = useState<string | null>(null);
+  const details = community.directory.find((c) => c.id === detailsId);
   const [quickFilter, setQuickFilter] = useState<'default' | 'joined' | 'bookmarked'>('default');
   const visibleDirectory = community.filteredDirectory.filter((c) => {
     if (quickFilter === 'joined') return c.joined;
     if (quickFilter === 'bookmarked') return c.bookmarked;
     return true;
   });
-  const regions = ['All Regions', 'San Francisco Bay Area', 'INDIA', 'USA', 'UK', 'AUS', 'CHINA', 'JAPAN'];
 
   return (
     <div className="min-h-screen bg-[#f9fafb] text-black transition-colors dark:bg-[#0b0f1a] dark:text-[#f8fafc]">
@@ -116,22 +117,7 @@ export function CommunityDirectoryView({
         </div>
 
         {/* Center Segmented Pill Filter */}
-        <div className="flex flex-wrap items-center divide-x divide-[#e4e4ec] rounded-[12px] border border-[#d0d5dd] bg-white px-2 py-1.5 shadow-xs dark:divide-white/10 dark:border-white/15 dark:bg-[#111827]">
-          <div className="flex items-center gap-2 px-3 py-1">
-            <select
-              value={community.countryFilter}
-              onChange={(e) => community.setCountryFilter(e.target.value)}
-              className="bg-transparent text-[13px] font-medium text-black outline-none dark:bg-[#111827] dark:text-white cursor-pointer"
-            >
-              {regions.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-            <MapPin className="h-4 w-4 text-[#737373]" />
-          </div>
-
+        <div className="flex min-w-0 max-w-full items-center divide-x divide-[#e4e4ec] rounded-[12px] border border-[#d0d5dd] bg-white px-2 py-1.5 shadow-xs dark:divide-white/10 dark:border-white/15 dark:bg-[#111827]">
           <button
             type="button"
             onClick={() =>
@@ -139,7 +125,7 @@ export function CommunityDirectoryView({
                 f === 'default' ? 'joined' : f === 'joined' ? 'bookmarked' : 'default'
               )
             }
-            className="hidden sm:flex items-center gap-2 px-3 py-1 text-[13px] font-medium text-[#737373] transition hover:text-black dark:text-slate-300 dark:hover:text-white cursor-pointer"
+            className="flex shrink-0 items-center gap-2 px-3 py-1 text-[13px] font-medium text-[#737373] transition hover:text-black dark:text-slate-300 dark:hover:text-white cursor-pointer"
           >
             <span>
               {quickFilter === 'joined'
@@ -155,18 +141,18 @@ export function CommunityDirectoryView({
             />
           </button>
 
-          <div className="hidden md:flex items-center gap-2 px-3 py-1 text-[13px] text-[#737373] dark:text-slate-300">
-            <Calendar className="h-4 w-4" />
+          <div className="flex min-w-0 items-center gap-2 px-3 py-1 text-[13px] text-[#737373] max-sm:border-e-0 dark:text-slate-300">
+            <Calendar className="h-4 w-4 shrink-0" />
             <input
               type="text"
               value={community.searchTerm}
               onChange={(e) => community.setSearchTerm(e.target.value)}
               placeholder="Search groups..."
-              className="w-28 bg-transparent text-[13px] text-black outline-none placeholder:text-[#737373] dark:text-white"
+              className="w-28 min-w-0 bg-transparent text-[13px] text-black outline-none placeholder:text-[#737373] dark:text-white"
             />
           </div>
 
-          <div className="px-2.5 py-1 text-black dark:text-white">
+          <div className="hidden px-2.5 py-1 text-black sm:block dark:text-white">
             <Search className="h-4 w-4" />
           </div>
         </div>
@@ -206,7 +192,7 @@ export function CommunityDirectoryView({
               No communities match your filter
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Try switching regions or clearing the search box.
+              Try another filter or clear the search box.
             </p>
           </div>
         ) : (
@@ -217,13 +203,20 @@ export function CommunityDirectoryView({
               className="overflow-hidden rounded-[22px] border border-[#e5e5ea] bg-white p-3.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-[#111827]"
             >
               <div className="relative h-[163px] overflow-hidden rounded-[16px] bg-gradient-to-br from-[#5f03ff]/15 to-[#3b82f6]/15 dark:from-[#5f03ff]/20 dark:to-[#16132b]">
-                {c.image ? (
-                  <img src={c.image} alt={c.name} className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center">
-                    <Orbit className="h-8 w-8 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setDetailsId(c.id)}
+                  aria-label={`About ${c.name}`}
+                  className="block h-full w-full cursor-pointer"
+                >
+                  {c.image ? (
+                    <img src={c.image} alt={c.name} className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center">
+                      <Orbit className="h-8 w-8 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
+                    </span>
+                  )}
+                </button>
                 <button
                   type="button"
                   onClick={() => community.toggleBookmarkDirectory(c.id)}
@@ -247,7 +240,13 @@ export function CommunityDirectoryView({
               <div className="mt-3 flex items-end justify-between gap-2 pt-1">
                 <div className="min-w-0">
                   <h2 className="truncate text-[14.5px] font-bold text-black dark:text-white">
-                    {c.name}
+                    <button
+                      type="button"
+                      onClick={() => setDetailsId(c.id)}
+                      className="max-w-full truncate hover:text-[#5f03ff] dark:hover:text-[#b794ff] cursor-pointer"
+                    >
+                      {c.name}
+                    </button>
                   </h2>
                   <p className="mt-1.5 text-[11px] font-semibold tracking-wide text-[#5f03ff] uppercase dark:text-[#b794ff]">
                     {c.country}
@@ -302,6 +301,18 @@ export function CommunityDirectoryView({
         </div>
         )}
       </div>
+
+      {details && (
+        <CommunityDetailsModal
+          community={details}
+          onClose={() => setDetailsId(null)}
+          onToggleJoin={() => community.toggleJoinDirectory(details.id)}
+          onShowMembers={() => {
+            setDetailsId(null);
+            setMembersTarget({ id: details.id, name: details.name });
+          }}
+        />
+      )}
 
       {membersTarget && (
         <CommunityMembersModal

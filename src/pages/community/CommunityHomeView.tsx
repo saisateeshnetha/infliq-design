@@ -5,9 +5,12 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { MoreVertical, Orbit, Plus, X } from 'lucide-react';
+import { errorMessage } from '@/utils/apiShapes';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import type { useCommunityController } from '@/hooks/controllers/useCommunityController';
 import { EmptyState } from '@/components/common';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { CommunityDetailsModal } from '@/pages/community/components/CommunityDetailsModal';
 import { CommunityMembersModal } from '@/pages/community/components/CommunityMembersModal';
 import { DebatesSection } from '@/pages/community/components/DebatesSection';
 
@@ -28,6 +31,9 @@ export function CommunityHomeView({
   const [newCategory, setNewCategory] = useState('Creators');
   const [newDesc, setNewDesc] = useState('');
   const [membersTarget, setMembersTarget] = useState<{ id: string; name: string } | null>(null);
+  const [detailsId, setDetailsId] = useState<string | null>(null);
+  const details = community.featured.find((c) => c.id === detailsId);
+  useEscapeKey(() => setCreateOpen(false), createOpen);
 
   return (
     <div className="mx-auto w-full max-w-[776px] space-y-[14px] px-3 py-4 sm:px-5 xl:max-w-none xl:px-0 xl:pt-[2px]">
@@ -44,16 +50,20 @@ export function CommunityHomeView({
           className="rounded-[25px] bg-white px-[18px] pt-[18px] pb-[35px] shadow-[0_0_4px_rgba(0,0,0,0.15)] dark:bg-[#111827] dark:shadow-none"
         >
           <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setDetailsId(group.id)}
+              className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
+            >
               {group.iconSrc ? (
-                <img src={group.iconSrc} alt="" className="h-[49px] w-[49px] rounded-full object-contain" />
+                <img src={group.iconSrc} alt="" className="h-[49px] w-[49px] shrink-0 rounded-full object-contain" />
               ) : (
-                <span className="inline-flex h-[49px] w-[49px] items-center justify-center rounded-full bg-[#b8dffd] text-[#1d4ed8]">
+                <span className="inline-flex h-[49px] w-[49px] shrink-0 items-center justify-center rounded-full bg-[#b8dffd] text-[#1d4ed8]">
                   <Orbit className="h-5 w-5" />
                 </span>
               )}
               <h2 className="text-[14px] font-extrabold text-black dark:text-[#f8fafc]">{group.name}</h2>
-            </div>
+            </button>
             <div className="relative">
               <button
                 type="button"
@@ -103,7 +113,11 @@ export function CommunityHomeView({
             </div>
           </div>
 
-          <div className="h-[187px] overflow-hidden rounded-[21px] bg-gradient-to-br from-[#5f03ff]/15 to-[#3b82f6]/15 dark:from-[#5f03ff]/20 dark:to-[#16132b]">
+          <button
+            type="button"
+            onClick={() => setDetailsId(group.id)}
+            aria-label={`About ${group.name}`}
+            className="block h-[187px] w-full cursor-pointer overflow-hidden rounded-[21px] bg-gradient-to-br from-[#5f03ff]/15 to-[#3b82f6]/15 dark:from-[#5f03ff]/20 dark:to-[#16132b]">
             {group.image ? (
               <img
                 src={group.image}
@@ -115,7 +129,7 @@ export function CommunityHomeView({
                 <Orbit className="h-10 w-10 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
               </div>
             )}
-          </div>
+          </button>
 
           <p className="mt-[15px] text-[16px] leading-[21px] text-black dark:text-[#f8fafc]">
             {group.description}
@@ -227,8 +241,8 @@ export function CommunityHomeView({
                   setNewCategory('Creators');
                   setNewDesc('');
                   setCreateOpen(false);
-                } catch {
-                  toast.error('Unable to create community');
+                } catch (error) {
+                  toast.error(errorMessage(error, 'Unable to create community'));
                 }
               }}
               className="space-y-3.5"
@@ -239,6 +253,7 @@ export function CommunityHomeView({
                 </span>
                 <input
                   type="text"
+                  maxLength={120}
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="e.g. Indie Filmmakers"
@@ -285,6 +300,18 @@ export function CommunityHomeView({
             </form>
           </div>
         </div>
+      )}
+
+      {details && (
+        <CommunityDetailsModal
+          community={details}
+          onClose={() => setDetailsId(null)}
+          onToggleJoin={() => community.toggleJoinFeatured(details.id)}
+          onShowMembers={() => {
+            setDetailsId(null);
+            setMembersTarget({ id: details.id, name: details.name });
+          }}
+        />
       )}
 
       {membersTarget && (

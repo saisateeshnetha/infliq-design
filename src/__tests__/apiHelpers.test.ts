@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { groupForDate, notificationPostId } from '@/hooks/controllers/useMessagingController';
 import { parseUnreadCount } from '@/hooks/useNotificationStream';
-import { asList, errorMessage, formatDate, formatDuration, formatTimeAgo, isCommentsDisabledError, pick, runAction, toEngagementControls, toPerson, toPlainText } from '@/utils/apiShapes';
+import { asList, errorMessage, formatDate, formatDuration, formatTimeAgo, isCommentsDisabledError, pick, runAction, toEngagementControls, toPerson, toPlainText, runOrUndo, NO_CONNECTION_MESSAGE } from '@/utils/apiShapes';
+import { normalizeApiError } from '@/utils/errorHandler';
 
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
@@ -92,5 +93,25 @@ describe('text helpers', () => {
   it('turns stored HTML into text without markup', () => {
     expect(toPlainText('Plain < text')).toBe('Plain < text');
     expect(toPlainText('<p>One</p><p>Two<script>x</script></p>')).not.toContain('<');
+  });
+});
+
+describe('no connection', () => {
+  const fails = (error: unknown) => ({ unwrap: () => Promise.reject(error) });
+
+  it('says there is no connection instead of a general failure', () => {
+    expect(errorMessage({ status: 'FETCH_ERROR', error: 'x' }, 'bad')).toBe(NO_CONNECTION_MESSAGE);
+    expect(errorMessage({ isAxiosError: true, code: 'ERR_NETWORK' }, 'bad')).toBe(NO_CONNECTION_MESSAGE);
+    expect(errorMessage(new TypeError('Failed to fetch'), 'bad')).toBe(NO_CONNECTION_MESSAGE);
+    expect(errorMessage({ status: 500, data: {} }, 'bad')).toBe('bad');
+    expect(normalizeApiError({ status: 'FETCH_ERROR' }).message).toBe(NO_CONNECTION_MESSAGE);
+  });
+
+  it('puts the old value back only when the change was not saved', async () => {
+    const undo = vi.fn();
+    await runOrUndo({ unwrap: async () => ({}) }, undo, 'bad');
+    expect(undo).not.toHaveBeenCalled();
+    await runOrUndo(fails({ status: 'FETCH_ERROR' }), undo, 'bad');
+    expect(undo).toHaveBeenCalledOnce();
   });
 });

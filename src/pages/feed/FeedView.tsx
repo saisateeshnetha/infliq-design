@@ -9,7 +9,7 @@ import { Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { useGetGhostNotesFeedQuery, useGetVerifiedFeedQuery, useSyncFeedLikeMutation } from '@/services/api';
 import { mapApiPost } from '@/hooks/controllers/useFeedController';
-import { asList } from '@/utils/apiShapes';
+import { asList, runOrUndo } from '@/utils/apiShapes';
 import { useAppSelector } from '@/store/hooks';
 import type { FeedPost, StoryItem } from '@/types';
 import { EmptyState } from '@/components/common';
@@ -91,7 +91,11 @@ export function FeedView({
     }
     const liked = Boolean(visiblePosts.find((p) => p.id === postId)?.liked);
     setChannelLikes((prev) => ({ ...prev, [postId]: !liked }));
-    void syncChannelLike({ postId, unlike: liked });
+    void runOrUndo(
+      syncChannelLike({ postId, unlike: liked }),
+      () => setChannelLikes((prev) => ({ ...prev, [postId]: liked })),
+      'Could not update your like'
+    );
   };
 
   const loading = channel === 'home' ? isLoading : channelFeed.isFetching;

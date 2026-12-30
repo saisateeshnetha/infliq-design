@@ -2,7 +2,7 @@
  * @module pages/feed/components/StoryViewerModal.tsx
  * Feed, stories, and buzz view component (StoryViewerModal).
  */
-import { runAction } from '@/utils/apiShapes';
+import { runAction, errorMessage, runOrUndo } from '@/utils/apiShapes';
 import { useCallback, useEffect, useState } from 'react';
 import Stories from 'react-insta-stories';
 import { motion } from 'framer-motion';
@@ -381,9 +381,9 @@ export function StoryViewerModal({
                 try {
                   await addStoryComment({ storyId: currentSlideId, body: text }).unwrap();
                   toast.success('Reply sent');
-                } catch {
+                } catch (error) {
                   setReplyText(text);
-                  toast.error('Could not send reply');
+                  toast.error(errorMessage(error, 'Could not send reply'));
                 }
               }}
               onClick={(e) => e.stopPropagation()}
@@ -403,7 +403,11 @@ export function StoryViewerModal({
                 onClick={() => {
                   const nextLiked = !likedStories[currentSlideId];
                   setLikedStories((prev) => ({ ...prev, [currentSlideId]: nextLiked }));
-                  void syncStoryLike({ postId: currentSlideId, unlike: !nextLiked });
+                  void runOrUndo(
+                    syncStoryLike({ postId: currentSlideId, unlike: !nextLiked }),
+                    () => setLikedStories((prev) => ({ ...prev, [currentSlideId]: !nextLiked })),
+                    'Could not update your like'
+                  );
                 }}
                 aria-label="Like story"
                 className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition hover:scale-110 cursor-pointer"

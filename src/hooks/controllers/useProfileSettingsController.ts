@@ -40,7 +40,7 @@ import {
   useUpdateSecuritySettingsMutation,
   useUpdateSocialPrivacyMutation,
 } from '@/services/api';
-import { runAction } from '@/utils/apiShapes';
+import { runAction, runOrUndo, errorMessage } from '@/utils/apiShapes';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   hydrateProfileFromApi,
@@ -257,6 +257,7 @@ export function useProfileSettingsController() {
     (key: string) => {
       const nextVal = !state.toggles[key];
       dispatch(toggleSetting(key));
+      const undo = () => dispatch(toggleSetting(key));
 
       if (key === 'twoFactor' || key === 'loginAlerts') {
         void updateSecurity({
@@ -271,9 +272,9 @@ export function useProfileSettingsController() {
                 : `Login alerts ${nextVal ? 'enabled' : 'disabled'}`
             );
           })
-          .catch(() => {
-            dispatch(toggleSetting(key));
-            toast.error('Could not update security setting');
+          .catch((error: unknown) => {
+            undo();
+            toast.error(errorMessage(error, 'Could not update security setting'));
           });
       } else if (
         key === 'pushAll' ||
@@ -290,7 +291,7 @@ export function useProfileSettingsController() {
         key === 'emailDigest' ||
         key === 'emailNotifications'
       ) {
-        void updateNotifications({
+        const request = updateNotifications({
           pauseAll: key === 'pauseAllNotifs' ? nextVal : key === 'pushAll' ? !nextVal : Boolean(state.toggles.pauseAllNotifs),
           pushLikesComments:
             key === 'pushLikesComments' || key === 'likesNotif' || key === 'commentsNotif'
@@ -310,19 +311,21 @@ export function useProfileSettingsController() {
               ? nextVal
               : Boolean(state.toggles.emailNotifications ?? state.toggles.emailDigest),
         });
+        void runOrUndo(request, undo, 'Could not update notification setting');
       } else if (
         key === 'privateAccount' ||
         key === 'activityStatus' ||
         key === 'showActivityStatus' ||
         key === 'connectContacts'
       ) {
-        void updatePrivacy({
+        const request = updatePrivacy({
           privateAccount: key === 'privateAccount' ? nextVal : Boolean(state.toggles.privateAccount),
           showActivityStatus:
             key === 'showActivityStatus' || key === 'activityStatus'
               ? nextVal
               : Boolean(state.toggles.showActivityStatus ?? state.toggles.activityStatus),
         });
+        void runOrUndo(request, undo, 'Could not update privacy setting');
       } else if (
         key === 'reduceMotion' ||
         key === 'highContrast' ||
@@ -332,7 +335,7 @@ export function useProfileSettingsController() {
         key === 'autoplayVideos' ||
         key === 'imageDescriptions'
       ) {
-        void updateAccessibility({
+        const request = updateAccessibility({
           reduceMotion: key === 'reduceMotion' ? nextVal : Boolean(state.toggles.reduceMotion),
           increaseContrast:
             key === 'increaseContrast' || key === 'highContrast'
@@ -346,6 +349,7 @@ export function useProfileSettingsController() {
           imageDescriptions:
             key === 'imageDescriptions' ? nextVal : Boolean(state.toggles.imageDescriptions),
         });
+        void runOrUndo(request, undo, 'Could not update accessibility setting');
       }
     },
     [dispatch, state.toggles, updateAccessibility, updateNotifications, updatePrivacy, updateSecurity]
@@ -357,7 +361,7 @@ export function useProfileSettingsController() {
       void i18n.changeLanguage(lang);
       void updateLanguage({ appLanguage: lang })
         .unwrap()
-        .catch(() => undefined);
+        .catch(() => toast.error('Language changed on this device, but not saved to your account'));
     },
     [dispatch, updateLanguage]
   );
@@ -434,7 +438,11 @@ export function useProfileSettingsController() {
     (id: string) => {
       const target = mergedFollowingList.find((a) => a.id === id);
       dispatch(toggleFollowAccount(id));
-      void syncFollowProfile({ profileId: id, unfollow: Boolean(target?.following) });
+      void runOrUndo(
+        syncFollowProfile({ profileId: id, unfollow: Boolean(target?.following) }),
+        () => dispatch(toggleFollowAccount(id)),
+        target?.following ? 'Could not unfollow this profile' : 'Could not follow this profile'
+      );
     },
     [dispatch, mergedFollowingList, syncFollowProfile]
   );

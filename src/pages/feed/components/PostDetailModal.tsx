@@ -2,6 +2,7 @@
  * @module pages/feed/components/PostDetailModal.tsx
  * Feed, stories, and buzz view component (PostDetailModal).
  */
+import { runOrUndo } from '@/utils/apiShapes';
 import { mapApiComments } from '@/utils/comments';
 import { useEffect, useRef, useState } from 'react';
 import Lightbox from 'yet-another-react-lightbox';
@@ -92,7 +93,11 @@ export function PostDetailModal({
   const toggleCommentLike = (cid: string) => {
     const nextLiked = !likedComments[cid];
     setLikedComments((prev) => ({ ...prev, [cid]: nextLiked }));
-    void syncCommentLike({ commentId: cid, unlike: !nextLiked });
+    void runOrUndo(
+      syncCommentLike({ commentId: cid, unlike: !nextLiked }),
+      () => setLikedComments((prev) => ({ ...prev, [cid]: !nextLiked })),
+      'Could not update your like'
+    );
   };
 
   const apiComments: NonNullable<FeedPost['comments']> = mapApiComments(apiCommentsData?.comments);

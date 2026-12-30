@@ -3,6 +3,7 @@
  * Verification request.
  */
 import toast from 'react-hot-toast';
+import { errorMessage } from '@/utils/apiShapes';
 import { FIGMA_ICONS } from '@/constants/media';
 import { validateWithSchema, verificationRequestSchema } from '@/schemas/validationSchemas';
 import { uploadFileToS3 } from '@/services/s3UploadService';
@@ -157,8 +158,8 @@ export function VerifiedSection({ panel }: { panel: SettingsPanelState }) {
                   setVerDocUrl(uploaded.publicUrl);
                   setVerDocName(file.name);
                   showSaved('Proof document uploaded');
-                } catch {
-                  toast.error('Proof upload failed');
+                } catch (error) {
+                  toast.error(errorMessage(error, 'Proof upload failed'));
                 } finally {
                   setUploadingProof(false);
                   e.target.value = '';
@@ -227,8 +228,8 @@ export function VerifiedSection({ panel }: { panel: SettingsPanelState }) {
                 setVerDocUrl('');
                 setVerDocName('');
                 showSaved('Verification request submitted');
-              } catch {
-                toast.error('Verification request failed');
+              } catch (error) {
+                toast.error(errorMessage(error, 'Verification request failed'));
               }
             }}
             className="h-[44px] rounded-[12px] bg-[#5f03ff] px-7 text-[13px] font-semibold text-white hover:bg-[#4900cc] disabled:opacity-60 cursor-pointer"

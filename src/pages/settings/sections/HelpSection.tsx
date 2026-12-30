@@ -4,6 +4,7 @@
  */
 import toast from 'react-hot-toast';
 import { Search } from 'lucide-react';
+import { errorMessage } from '@/utils/apiShapes';
 import { problemReportSchema, validateWithSchema } from '@/schemas/validationSchemas';
 import { SupportTicketDetail } from '@/pages/settings/components/SupportTicketDetail';
 import { NavRow } from '@/pages/settings/components/SettingsRows';
@@ -160,8 +161,8 @@ export function HelpSection({ panel }: { panel: SettingsPanelState }) {
               } catch {
                 try {
                   await ctrl.submitContentReport(check.data.reason, 'bug').unwrap();
-                } catch {
-                  toast.error('Could not send your report. Please try again.');
+                } catch (error) {
+                  toast.error(errorMessage(error, 'Could not send your report. Please try again.'));
                   return;
                 }
               }

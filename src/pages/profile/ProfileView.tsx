@@ -27,7 +27,7 @@ import { useAppSelector } from '@/store/hooks';
 import { EmptyState } from '@/components/common';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { UnreadDot } from '@/components/notifications/UnreadDot';
-import { asList, runAction, toEngagementControls, formatTimeAgo } from '@/utils/apiShapes';
+import { asList, runAction, toEngagementControls, formatTimeAgo, errorMessage } from '@/utils/apiShapes';
 import { mapApiPost } from '@/hooks/controllers/useFeedController';
 import { HighlightEditModal, type HighlightItem } from '@/pages/profile/components/HighlightEditModal';
 import {
@@ -245,8 +245,8 @@ export function ProfileView({
                 const { publicUrl } = await uploadFileToS3(file);
                 await profileCtrl.updateAvatar(publicUrl);
                 toast.success('Profile photo updated');
-              } catch {
-                toast.error('Unable to update profile photo');
+              } catch (error) {
+                toast.error(errorMessage(error, 'Unable to update profile photo'));
               } finally {
                 setUploadingAvatar(false);
               }

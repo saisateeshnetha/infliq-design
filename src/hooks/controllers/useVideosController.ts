@@ -26,7 +26,7 @@ import {
   toggleSaveVideo,
   toggleSubscribe,
 } from '@/store/slices/videosSlice';
-import { formatTimeAgo, runAction, toEngagementControls } from '@/utils/apiShapes';
+import { formatTimeAgo, runAction, toEngagementControls, runOrUndo } from '@/utils/apiShapes';
 import type { VisionVideo } from '@/types';
 
 export function useVideosController() {
@@ -238,7 +238,11 @@ export function useVideosController() {
     (id: string) => {
       const alreadySaved = Boolean(savedVideos[id]);
       dispatch(toggleSaveVideo(id));
-      void syncSaveVideo({ videoId: id, unsave: alreadySaved });
+      void runOrUndo(
+        syncSaveVideo({ videoId: id, unsave: alreadySaved }),
+        () => dispatch(toggleSaveVideo(id)),
+        'Could not update saved videos'
+      );
     },
     [dispatch, savedVideos, syncSaveVideo]
   );
@@ -248,7 +252,13 @@ export function useVideosController() {
       const alreadyFollowing = Boolean(followedCreators[creator]);
       const creatorId = mergedShorts.find((s) => s.creator === creator)?.creatorId;
       dispatch(toggleFollowCreator(creator));
-      if (creatorId) void syncFollowProfile({ profileId: creatorId, unfollow: alreadyFollowing });
+      if (creatorId) {
+        void runOrUndo(
+          syncFollowProfile({ profileId: creatorId, unfollow: alreadyFollowing }),
+          () => dispatch(toggleFollowCreator(creator)),
+          'Could not update this creator'
+        );
+      }
     },
     [dispatch, followedCreators, mergedShorts, syncFollowProfile]
   );
@@ -260,7 +270,13 @@ export function useVideosController() {
         (v) => v?.creator === creator
       )?.creatorId;
       dispatch(toggleSubscribe(creator));
-      if (creatorId) void syncFollowProfile({ profileId: creatorId, unfollow: alreadySubscribed });
+      if (creatorId) {
+        void runOrUndo(
+          syncFollowProfile({ profileId: creatorId, unfollow: alreadySubscribed }),
+          () => dispatch(toggleSubscribe(creator)),
+          'Could not update this creator'
+        );
+      }
     },
     [dispatch, filteredVisionVideos, subscribedCreators, syncFollowProfile, watchingVideo]
   );

@@ -109,6 +109,10 @@ function CreateDebate({ onClose }: { onClose: () => void }) {
             toast.error('Add a question of at least 5 characters and 2 to 4 options');
             return;
           }
+          if (new Set(filled.map((o) => o.toLowerCase())).size < filled.length) {
+            toast.error('Each option must be different');
+            return;
+          }
           const ok = await runAction(
             createDebate({ topic: title.trim(), options: filled }),
             'Debate started',

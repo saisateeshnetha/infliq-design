@@ -78,7 +78,18 @@ export function formatTimeAgo(value: unknown, now = Date.now()): string {
   return d.toLocaleDateString();
 }
 
+export const NO_CONNECTION_MESSAGE = 'No connection. Please try again.';
+
+/** True when the request never got an answer, so nothing is known to be saved on the server. */
+export function isConnectionError(error: unknown): boolean {
+  if (error instanceof TypeError) return /fetch|load failed/i.test(error.message);
+  const e = error as { status?: unknown; isAxiosError?: boolean; response?: unknown; code?: string } | undefined;
+  if (e?.isAxiosError) return !e.response && e.code !== 'ERR_CANCELED';
+  return e?.status === 'FETCH_ERROR' || e?.status === 'TIMEOUT_ERROR';
+}
+
 export function errorMessage(error: unknown, fallback: string): string {
+  if (isConnectionError(error)) return NO_CONNECTION_MESSAGE;
   const data = (error as { data?: { message?: unknown; error?: unknown } } | undefined)?.data;
   const msg = data?.message ?? data?.error;
   return typeof msg === 'string' && msg ? msg : fallback;
@@ -98,6 +109,16 @@ export async function runAction(
     toast.error(errorMessage(error, failure));
     return false;
   }
+}
+
+/** For a change the screen already shows: puts the old value back and says why when it is not saved. */
+export async function runOrUndo(
+  request: { unwrap: () => Promise<unknown> },
+  undo: () => void,
+  failure: string,
+  success = ''
+): Promise<void> {
+  if (!(await runAction(request, success, failure))) undo();
 }
 
 export function formatDuration(totalSeconds: number): string {

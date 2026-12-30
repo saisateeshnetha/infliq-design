@@ -2,6 +2,7 @@
  * @module pages/videos/components/ShortsView.tsx
  * Shorts and Vision video hub view component (ShortsView).
  */
+import { errorMessage, runOrUndo } from '@/utils/apiShapes';
 import { mapApiComments } from '@/utils/comments';
 import { useEffect, useRef, useState, type FormEvent, type WheelEvent } from 'react';
 import { motion } from 'framer-motion';
@@ -175,8 +176,12 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
   const handleRepostShort = () => {
     const next = !repostedShorts[s.id];
     setRepostedShorts((prev) => ({ ...prev, [s.id]: next }));
-    void syncRepostShort({ postId: s.id, undo: !next });
-    toast.success(next ? 'Short reposted' : 'Repost removed');
+    void runOrUndo(
+      syncRepostShort({ postId: s.id, undo: !next }),
+      () => setRepostedShorts((prev) => ({ ...prev, [s.id]: !next })),
+      'Could not update your repost',
+      next ? 'Short reposted' : 'Repost removed'
+    );
   };
 
   const handleShareShort = () => {
@@ -206,10 +211,10 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
     ]);
     void syncComment({ postId: s.id, text: val })
       .unwrap()
-      .catch(() => {
+      .catch((error: unknown) => {
         setLocalComments((prev) => prev.filter((c) => c.id !== id));
         setCommentText((cur) => cur || val);
-        toast.error('Could not post your comment');
+        toast.error(errorMessage(error, 'Could not post your comment'));
       });
     setCommentText('');
   };
@@ -255,8 +260,12 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
                 onClick={() => {
                   const next = !savedShorts[s.id];
                   setSavedShorts((prev) => ({ ...prev, [s.id]: next }));
-                  void toggleSaveShort({ videoId: s.id, unsave: !next });
-                  toast.success(next ? 'Short saved' : 'Removed from saved');
+                  void runOrUndo(
+                    toggleSaveShort({ videoId: s.id, unsave: !next }),
+                    () => setSavedShorts((prev) => ({ ...prev, [s.id]: !next })),
+                    'Could not update saved shorts',
+                    next ? 'Short saved' : 'Removed from saved'
+                  );
                   setShortMenuOpen(false);
                 }}
                 className="w-full rounded-lg px-3 py-2 text-left hover:bg-white/10 cursor-pointer"
@@ -589,7 +598,11 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
                       onClick={() => {
                         const nextLiked = !likedComments[c.id];
                         setLikedComments((prev) => ({ ...prev, [c.id]: nextLiked }));
-                        void syncCommentLike({ commentId: c.id, unlike: !nextLiked });
+                        void runOrUndo(
+                          syncCommentLike({ commentId: c.id, unlike: !nextLiked }),
+                          () => setLikedComments((prev) => ({ ...prev, [c.id]: !nextLiked })),
+                          'Could not update your like'
+                        );
                       }}
                       aria-label="Like comment"
                       className={`cursor-pointer transition hover:text-[#ff049f] ${

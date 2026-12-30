@@ -355,6 +355,8 @@ export interface CommunityItem {
   badgeBg?: string;
   members: string[];
   extraCount: string;
+  category?: string;
+  membersCount?: number;
   joined: boolean;
   bookmarked: boolean;
 }

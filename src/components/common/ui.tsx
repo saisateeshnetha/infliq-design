@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 import type { ApiPerson } from '@/utils/apiShapes';
 
 export const INPUT_CLASS =
@@ -24,6 +25,7 @@ export function ModalShell({
   onClose: () => void;
   children: ReactNode;
 }) {
+  useEscapeKey(onClose);
   return (
     <div
       onClick={onClose}

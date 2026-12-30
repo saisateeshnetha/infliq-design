@@ -3,7 +3,7 @@
  * Controller hook managing Explore state, live API hydration, and share/book actions.
  */
 import { useCallback, useMemo } from 'react';
-import { runAction, toEngagementControls } from '@/utils/apiShapes';
+import { runAction, toEngagementControls, runOrUndo } from '@/utils/apiShapes';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import {
   useBookEventMutation,
@@ -239,7 +239,13 @@ export function useExploreController() {
       const isEvent = mergedPulsePins.find((p) => p.id === targetId)?.isEvent;
       dispatch(setBookedEventId(eventId));
       if (!isEvent) {
-        if (eventId) void bookEventMutation({ eventId });
+        if (eventId) {
+          void runOrUndo(
+            bookEventMutation({ eventId }),
+            () => dispatch(setBookedEventId(null)),
+            'Could not book this event'
+          );
+        }
         return;
       }
       void runAction(
@@ -253,9 +259,18 @@ export function useExploreController() {
     [bookApiEvent, bookEventMutation, bookedEventId, dispatch, mergedPulsePins]
   );
 
-  const sendShare = useCallback(() => {
-    dispatch(markShareSent(true));
+  const sendShare = useCallback(async () => {
     if (selectedVerifiedPin) {
+      const shared = await runAction(
+        sharePostMutation({
+          pinId: selectedVerifiedPin.id,
+          friendIds: selectedFriends,
+          note: shareNote,
+        }),
+        '',
+        'Could not share this post'
+      );
+      if (!shared) return;
       const shareText = `Shared ${selectedVerifiedPin.author}'s post${shareNote.trim() ? `: "${shareNote.trim()}"` : ''}`;
       selectedFriends.forEach((friendId) => {
         const friend = mergedShareFriends.find((f) => f.id === friendId);
@@ -271,12 +286,8 @@ export function useExploreController() {
           dispatch(appendChatMessage({ chatId: friend.id, text: shareText }));
         }
       });
-      void sharePostMutation({
-        pinId: selectedVerifiedPin.id,
-        friendIds: selectedFriends,
-        note: shareNote,
-      });
     }
+    dispatch(markShareSent(true));
     setTimeout(() => dispatch(markShareSent(false)), 2200);
   }, [
     chats,

@@ -4,13 +4,13 @@
  */
 import { useMemo, useState } from 'react';
 import { Bookmark, Heart } from 'lucide-react';
-import toast from 'react-hot-toast';
 import Lightbox from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';
 import {
   useSyncFeedLikeMutation,
   useSyncToggleSaveVideoMutation,
 } from '@/services/api';
+import { runOrUndo } from '@/utils/apiShapes';
 import type { BuzzItem } from '@/types';
 import { EmptyState } from '@/components/common';
 
@@ -129,7 +129,11 @@ export function BuzzView({ buzzItems }: BuzzViewProps) {
                     e.stopPropagation();
                     const next = !liked;
                     setLikedIds((prev) => ({ ...prev, [item.id]: next }));
-                    void syncFeedLike({ postId: item.id, unlike: !next });
+                    void runOrUndo(
+                      syncFeedLike({ postId: item.id, unlike: !next }),
+                      () => setLikedIds((prev) => ({ ...prev, [item.id]: !next })),
+                      'Could not update your like'
+                    );
                   }}
                   aria-label="Like buzz"
                   className={`inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs transition cursor-pointer ${
@@ -144,8 +148,12 @@ export function BuzzView({ buzzItems }: BuzzViewProps) {
                     e.stopPropagation();
                     const next = !saved;
                     setSavedIds((prev) => ({ ...prev, [item.id]: next }));
-                    void syncToggleSave({ videoId: item.id, unsave: !next });
-                    toast.success(next ? 'Saved from Buzz' : 'Removed from saved');
+                    void runOrUndo(
+                      syncToggleSave({ videoId: item.id, unsave: !next }),
+                      () => setSavedIds((prev) => ({ ...prev, [item.id]: !next })),
+                      'Could not update saved posts',
+                      next ? 'Saved from Buzz' : 'Removed from saved'
+                    );
                   }}
                   aria-label="Save buzz"
                   className={`inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs transition cursor-pointer ${

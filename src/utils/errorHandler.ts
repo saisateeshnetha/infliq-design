@@ -5,6 +5,7 @@
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { Sentry } from '@/lib/sentry';
+import { NO_CONNECTION_MESSAGE, isConnectionError } from '@/utils/apiShapes';
 
 export interface AppApiError {
   status: number;
@@ -13,6 +14,9 @@ export interface AppApiError {
 }
 
 export function normalizeApiError(error: unknown, fallback = 'Something went wrong.'): AppApiError {
+  if (isConnectionError(error)) {
+    return { status: 0, message: NO_CONNECTION_MESSAGE, code: 'NO_CONNECTION' };
+  }
   if (axios.isAxiosError(error)) {
     const status = error.response?.status ?? 500;
     const data = error.response?.data as
