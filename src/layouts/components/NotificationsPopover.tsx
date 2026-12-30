@@ -31,7 +31,7 @@ export function NotificationsPopover({
   onViewAll,
   onClose,
 }: NotificationsPopoverProps) {
-  const recent = notifications.slice(0, 15);
+  const recent = notifications.filter((n) => !n.own).slice(0, 15);
   const badgeCount = unreadCount ?? notifications.filter((n) => n.isRead === false).length;
 
   return (

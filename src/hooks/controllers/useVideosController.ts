@@ -10,7 +10,6 @@ import {
   useGetVisionLongVideosQuery,
   useGetVisionVideosQuery,
   useIncrementPostViewMutation,
-  useSyncFollowProfileMutation,
   useSyncShortLikeMutation,
   useSyncToggleSaveVideoMutation,
 } from '@/services/api';
@@ -22,9 +21,7 @@ import {
   setVisionCategory,
   setWatchingVideo,
   toggleAutoplay,
-  toggleFollowCreator,
   toggleSaveVideo,
-  toggleSubscribe,
 } from '@/store/slices/videosSlice';
 import { formatTimeAgo, runAction, toEngagementControls, runOrUndo } from '@/utils/apiShapes';
 import { toPostAudio } from '@/utils/postAudio';
@@ -41,8 +38,6 @@ export function useVideosController() {
     visionVideos: allVisionVideos,
     categories,
     watchingVideo,
-    followedCreators,
-    subscribedCreators,
     savedVideos,
     autoplay,
   } = useAppSelector((s) => s.videos);
@@ -68,7 +63,6 @@ export function useVideosController() {
   /** What the viewer last chose, until the server's list says the same. */
   const [likeChoices, setLikeChoices] = useState<Record<string, boolean>>({});
   const [syncSaveVideo] = useSyncToggleSaveVideoMutation();
-  const [syncFollowProfile] = useSyncFollowProfileMutation();
   const [incrementPostView] = useIncrementPostViewMutation();
 
   const mergedShorts = useMemo(() => {
@@ -250,40 +244,6 @@ export function useVideosController() {
     [dispatch, savedVideos, syncSaveVideo]
   );
 
-  const handleFollowCreator = useCallback(
-    (creator: string) => {
-      const alreadyFollowing = Boolean(followedCreators[creator]);
-      const creatorId = mergedShorts.find((s) => s.creator === creator)?.creatorId;
-      dispatch(toggleFollowCreator(creator));
-      if (creatorId) {
-        void runOrUndo(
-          syncFollowProfile({ profileId: creatorId, unfollow: alreadyFollowing }),
-          () => dispatch(toggleFollowCreator(creator)),
-          'Could not update this creator'
-        );
-      }
-    },
-    [dispatch, followedCreators, mergedShorts, syncFollowProfile]
-  );
-
-  const handleSubscribe = useCallback(
-    (creator: string) => {
-      const alreadySubscribed = Boolean(subscribedCreators[creator]);
-      const creatorId = [watchingVideo, ...filteredVisionVideos].find(
-        (v) => v?.creator === creator
-      )?.creatorId;
-      dispatch(toggleSubscribe(creator));
-      if (creatorId) {
-        void runOrUndo(
-          syncFollowProfile({ profileId: creatorId, unfollow: alreadySubscribed }),
-          () => dispatch(toggleSubscribe(creator)),
-          'Could not update this creator'
-        );
-      }
-    },
-    [dispatch, filteredVisionVideos, subscribedCreators, syncFollowProfile, watchingVideo]
-  );
-
   const handleSetWatchingVideo = useCallback(
     (video: VisionVideo | null) => {
       dispatch(setWatchingVideo(video));
@@ -303,8 +263,6 @@ export function useVideosController() {
     nextShort: () => dispatch(nextShort(mergedShorts.length)),
     prevShort: () => dispatch(prevShort(mergedShorts.length)),
     toggleLikeShort: handleLikeShort,
-    followedCreators,
-    toggleFollowCreator: handleFollowCreator,
     categories,
     visionCategories: categories,
     visionCategory,
@@ -317,8 +275,6 @@ export function useVideosController() {
     allVisionVideos,
     watchingVideo,
     setWatchingVideo: handleSetWatchingVideo,
-    subscribedCreators,
-    toggleSubscribe: handleSubscribe,
     savedVideos,
     toggleSaveVideo: handleToggleSaveVideo,
     autoplay,

@@ -2,6 +2,7 @@
  * @module app/useAppController.ts
  * Joins the page controllers and holds what several pages share: open pop-ups, search, titles and navigation.
  */
+import { isConnectionError, NO_CONNECTION_MESSAGE } from '@/utils/apiShapes';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -88,8 +89,8 @@ export function useAppController() {
       ]);
       if (!post?.id) throw new Error('missing post');
       openPost(mapApiPost({ ...post, ...counts, viewerHasLiked: counts?.isLiked }));
-    } catch {
-      toast.error('This post is no longer available');
+    } catch (error) {
+      toast.error(isConnectionError(error) ? NO_CONNECTION_MESSAGE : 'This post is no longer available');
     }
   };
   /** Opens a post pop-up; `collection` is the list its previous/next arrows move through. */

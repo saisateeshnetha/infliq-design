@@ -127,11 +127,6 @@ const profileSlice = createSlice({
     setSelectedLanguage(state, action: PayloadAction<string>) {
       state.selectedLanguage = action.payload;
     },
-    toggleFollowAccount(state, action: PayloadAction<string>) {
-      state.followingList = state.followingList.map((a) =>
-        a.id === action.payload ? { ...a, following: !a.following } : a
-      );
-    },
     hydrateProfileFromApi(
       state,
       action: PayloadAction<{
@@ -187,7 +182,6 @@ export const {
   setSavedNotice,
   toggleSetting,
   setSelectedLanguage,
-  toggleFollowAccount,
   hydrateProfileFromApi,
   hydrateTogglesFromApi,
 } = profileSlice.actions;

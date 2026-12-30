@@ -15,8 +15,8 @@ import {
   useGetStoriesQuery,
   useRespondNotificationMutation,
   useSyncFeedLikeMutation,
-  useSyncFollowProfileMutation,
 } from '@/services/api';
+import { useFollow } from '@/hooks/useFollow';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   acceptRequest,
@@ -24,11 +24,10 @@ import {
   setActivePostModal,
   setActiveStoryIndex,
   setCommentInput,
-  toggleFollowProfile,
   toggleLikePost,
 } from '@/store/slices/feedSlice';
 import toast from 'react-hot-toast';
-import { toEngagementControls, formatTimeAgo, runAction, runOrUndo, errorMessage } from '@/utils/apiShapes';
+import { toEngagementControls, formatTimeAgo, runAction, errorMessage } from '@/utils/apiShapes';
 import { toPostAudio } from '@/utils/postAudio';
 import type { BuzzItem, FeedPost, FollowRequest, PopularProfile, StoryItem } from '@/types';
 
@@ -145,7 +144,7 @@ export function useFeedController() {
   });
 
   const [syncFeedLike] = useSyncFeedLikeMutation();
-  const [syncFollowProfile] = useSyncFollowProfileMutation();
+  const { isFollowing, setFollowing } = useFollow();
   const [respondNotification] = useRespondNotificationMutation();
   const [fetchPostMetrics] = useGetPostMetricsMutation();
   const [metricsByPostId, setMetricsByPostId] = useState<
@@ -470,19 +469,11 @@ export function useFeedController() {
     [dispatch, mergedPosts, syncFeedLike]
   );
 
-  const handleToggleFollow = useCallback(
-    (profileId: string) => {
-      const target = mergedPopularProfiles.find((p) => p.id === profileId);
-      const wasFollowing = Boolean(target?.following);
-      dispatch(toggleFollowProfile({ profileId, wasFollowing }));
-      void runOrUndo(
-        syncFollowProfile({ profileId, unfollow: wasFollowing }),
-        () => dispatch(toggleFollowProfile({ profileId, wasFollowing: !wasFollowing })),
-        wasFollowing ? 'Could not unfollow this profile' : 'Could not follow this profile'
-      );
-    },
-    [dispatch, mergedPopularProfiles, syncFollowProfile]
-  );
+  const handleToggleFollow = (profileId: string) =>
+    setFollowing(
+      profileId,
+      !isFollowing(profileId, mergedPopularProfiles.some((p) => p.id === profileId && p.following))
+    );
 
   const handleAcceptRequest = useCallback(
     (id: string) => {

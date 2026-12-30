@@ -435,6 +435,8 @@ export interface NotificationItem {
   type: 'request' | 'activity';
   actorId?: string;
   actorUsername?: string;
+  /** The user's own like or comment: history for the Activity tab, not news. */
+  own?: boolean;
   /** True when the entry exists in /api/notifications and can be marked read or deleted. */
   fromApi?: boolean;
   createdAt?: number;

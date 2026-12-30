@@ -31,7 +31,6 @@ import {
   useRevokeSessionMutation,
   useSubmitContentReportMutation,
   useSubmitVerificationRequestMutation,
-  useSyncFollowProfileMutation,
   useUpdateAccessibilityPreferencesMutation,
   useUpdateAccountTypeMutation,
   useUpdateLanguagePreferenceMutation,
@@ -41,6 +40,7 @@ import {
   useUpdateSocialPrivacyMutation,
 } from '@/services/api';
 import { runAction, runOrUndo, errorMessage } from '@/utils/apiShapes';
+import { useFollow } from '@/hooks/useFollow';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   hydrateProfileFromApi,
@@ -51,7 +51,6 @@ import {
   setSavedNotice,
   setSelectedLanguage,
   setSettingsSection,
-  toggleFollowAccount,
   toggleSetting,
 } from '@/store/slices/profileSlice';
 import { normalizeIdentifier } from '@/utils/phone';
@@ -115,7 +114,7 @@ export function useProfileSettingsController() {
   const [deleteAccount] = useDeleteProfileAccountMutation();
   const [cancelAccountDeletion] = useCancelAccountDeletionMutation();
   const [submitContentReport] = useSubmitContentReportMutation();
-  const [syncFollowProfile] = useSyncFollowProfileMutation();
+  const { isFollowing, setFollowing } = useFollow();
 
   useEffect(() => {
     if (!meData) return;
@@ -434,18 +433,13 @@ export function useProfileSettingsController() {
     [archivedPostsData]
   );
 
-  const handleToggleFollowAccount = useCallback(
-    (id: string) => {
-      const target = mergedFollowingList.find((a) => a.id === id);
-      dispatch(toggleFollowAccount(id));
-      void runOrUndo(
-        syncFollowProfile({ profileId: id, unfollow: Boolean(target?.following) }),
-        () => dispatch(toggleFollowAccount(id)),
-        target?.following ? 'Could not unfollow this profile' : 'Could not follow this profile'
-      );
-    },
-    [dispatch, mergedFollowingList, syncFollowProfile]
-  );
+  const showFollowing = <T extends { id: string; following: boolean }>(list: T[]) =>
+    list.map((account) => ({ ...account, following: isFollowing(account.id, account.following) }));
+  const handleToggleFollowAccount = (id: string) =>
+    setFollowing(
+      id,
+      !isFollowing(id, [...mergedFollowingList, ...mergedFollowersList].some((a) => a.id === id && a.following))
+    );
 
   const whoCanTag = String(privData?.privacy?.whoCanTag || 'everyone').replace('following', 'followers');
   const savedTextSize = (prefData?.preferences as { accessibility?: { textSize?: string } } | undefined)
@@ -472,7 +466,7 @@ export function useProfileSettingsController() {
     myPosts,
     savedPosts,
     archivedPosts,
-    followersList: mergedFollowersList,
+    followersList: showFollowing(mergedFollowersList),
     outgoingRequestsList,
     cancelFollowRequest: (userId: string) =>
       runAction(cancelFollowRequest(userId), 'Follow request cancelled', 'Could not cancel the request'),
@@ -504,7 +498,7 @@ export function useProfileSettingsController() {
     toggleSetting: handleToggleSetting,
     selectedLanguage: state.selectedLanguage,
     setSelectedLanguage: handleSelectLanguage,
-    followingList: mergedFollowingList,
+    followingList: showFollowing(mergedFollowingList),
     toggleFollowAccount: handleToggleFollowAccount,
     sessions: sessionsData?.sessions ?? secData?.sessions ?? [],
     verificationStatus: verificationData,

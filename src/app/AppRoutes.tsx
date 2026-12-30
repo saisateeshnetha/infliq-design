@@ -305,7 +305,6 @@ export function AppRoutes({ app }: { app: AppController }) {
                 <PopularProfilesView
                   profiles={feed.popularProfiles}
                   onBack={() => nav.navigate(ROUTES.FEED)}
-                  onToggleFollow={feed.toggleFollowProfile}
                   onOpenProfile={openUserProfile}
                 />
               }

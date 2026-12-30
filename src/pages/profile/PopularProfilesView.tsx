@@ -2,19 +2,17 @@
  * @module pages/profile/PopularProfilesView.tsx
  * Full-page directory of popular creator profiles and live user search (/api/users/search).
  */
+import { useFollow } from '@/hooks/useFollow';
 import { useState } from 'react';
 import { ArrowLeft, Search, Users } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
-import { asList, toPerson, runOrUndo } from '@/utils/apiShapes';
+import { asList, toPerson } from '@/utils/apiShapes';
 import {
-  useGetFollowingListQuery,
   useGetUsersDirectoryQuery,
   useSearchUsersQuery,
-  useSyncFollowProfileMutation,
 } from '@/services/api';
-import { useAppSelector } from '@/store/hooks';
 import { SMALL_BTN } from '@/components/common/ui';
 import type { PopularProfile } from '@/types';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
@@ -24,14 +22,12 @@ const DIRECTORY_PAGE = 24;
 interface PopularProfilesViewProps {
   profiles: PopularProfile[];
   onBack: () => void;
-  onToggleFollow: (profileId: string) => void;
   onOpenProfile: (userId: string, username?: string) => void;
 }
 
 export function PopularProfilesView({
   profiles,
   onBack,
-  onToggleFollow,
   onOpenProfile,
 }: PopularProfilesViewProps) {
   const [query, setQuery] = useState('');
@@ -41,32 +37,12 @@ export function PopularProfilesView({
     skip: debouncedQuery.length < 1,
   });
 
-  const myId = useAppSelector((s) => s.auth.user?.id) ?? '';
   const [limit, setLimit] = useState(DIRECTORY_PAGE);
-  const [followOverrides, setFollowOverrides] = useState<Record<string, boolean>>({});
-  const [syncFollow] = useSyncFollowProfileMutation();
-  const { data: followingData } = useGetFollowingListQuery(myId, { skip: !myId });
+  const { isFollowing, isFollowPending, setFollowing } = useFollow();
   const { data: directoryData, isFetching: directoryLoading } = useGetUsersDirectoryQuery({
     limit,
     excludeSelf: true,
   });
-  const followingIds = new Set(asList(followingData?.following).map((f) => toPerson(f).id));
-  const isFollowing = (id: string) =>
-    followOverrides[id] ??
-    (profiles.find((p) => p.id === id)?.following || followingIds.has(id));
-  const toggleFollow = (id: string) => {
-    if (profiles.some((p) => p.id === id)) {
-      onToggleFollow(id);
-      return;
-    }
-    const wasFollowing = isFollowing(id);
-    setFollowOverrides((prev) => ({ ...prev, [id]: !wasFollowing }));
-    void runOrUndo(
-      syncFollow({ profileId: id, unfollow: wasFollowing }),
-      () => setFollowOverrides((prev) => ({ ...prev, [id]: wasFollowing })),
-      wasFollowing ? 'Could not unfollow this profile' : 'Could not follow this profile'
-    );
-  };
 
   const searchedProfiles: PopularProfile[] = Array.isArray(searchData?.users)
     ? searchData.users.map((u) => {
@@ -98,7 +74,7 @@ export function PopularProfilesView({
     }));
   const visibleProfiles = (
     debouncedQuery.length >= 1 ? searchedProfiles : [...profiles, ...directoryProfiles]
-  ).map((p) => ({ ...p, following: isFollowing(p.id) }));
+  ).map((p) => ({ ...p, following: isFollowing(p.id, p.following) }));
   const hasMore = !debouncedQuery && directoryUsers.length < Number(directoryData?.total ?? 0);
 
   return (
@@ -178,8 +154,9 @@ export function PopularProfilesView({
               </button>
               <button
                 type="button"
-                onClick={() => toggleFollow(prof.id)}
-                className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                onClick={() => setFollowing(prof.id, !prof.following)}
+                disabled={isFollowPending(prof.id)}
+                className={`disabled:opacity-60 shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
                   prof.following
                     ? 'border border-black/15 bg-black/5 text-slate-800 dark:border-white/15 dark:bg-white/10 dark:text-slate-200'
                     : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'

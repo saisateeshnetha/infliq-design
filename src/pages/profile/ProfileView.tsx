@@ -2,6 +2,7 @@
  * @module pages/profile/ProfileView.tsx
  * User profile and settings view component (ProfileView).
  */
+import { useFollow } from '@/hooks/useFollow';
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Menu, X, Trash2, Search, Camera, Plus, Sparkles, Bell, Pencil } from 'lucide-react';
@@ -91,6 +92,7 @@ export function ProfileView({
   const [createHighlight] = useCreateHighlightMutation();
   const [deleteHighlight] = useDeleteHighlightMutation();
   const authUser = useAppSelector((s) => s.auth.user);
+  const { isFollowPending } = useFollow();
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
   const { data: likedPostsData } = useGetLikedPostsQuery(undefined, {
     skip: !isAuthenticated || profileTab !== 'liked',
@@ -518,6 +520,7 @@ export function ProfileView({
                 liked: Boolean(raw?.viewerHasLiked ?? raw?.isLiked ?? shortItem?.liked ?? false),
                 commentsCount: Number(raw?.commentsCount ?? shortItem?.comments ?? 0),
                 reposts: Number(raw?.repostsCount ?? shortItem?.reposts ?? 0),
+                reposted: Boolean(raw?.isReposted ?? shortItem?.reposted),
                 shares: Number(raw?.sharesCount ?? shortItem?.shares ?? 0),
                 ...toEngagementControls(raw ?? { ...shortItem }),
                 comments: [],
@@ -691,7 +694,8 @@ export function ProfileView({
                       <button
                         type="button"
                         onClick={() => toggleFollowAccount(acc.id)}
-                        className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        disabled={isFollowPending(acc.id)}
+                        className={`disabled:opacity-60 shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
                           acc.following
                             ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-white/10 dark:text-white'
                             : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'

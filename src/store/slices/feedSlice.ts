@@ -24,6 +24,7 @@ export interface FeedSliceState {
   likedOverrides: Record<string, boolean>;
   deletedPostIds: Record<string, boolean>;
   followedOverrides: Record<string, boolean>;
+  followPending: Record<string, boolean>;
   acceptedRequestIds: Record<string, boolean>;
   declinedRequestIds: Record<string, boolean>;
   repostOverrides: Record<string, boolean>;
@@ -42,6 +43,7 @@ const initialState: FeedSliceState = {
   likedOverrides: {},
   deletedPostIds: {},
   followedOverrides: {},
+  followPending: {},
   acceptedRequestIds: {},
   declinedRequestIds: {},
   repostOverrides: {},
@@ -117,25 +119,11 @@ const feedSlice = createSlice({
       state.declinedRequestIds[action.payload] = true;
       state.requests = state.requests.filter((r) => r.id !== action.payload);
     },
-    toggleFollowProfile(
-      state,
-      action: PayloadAction<string | { profileId: string; wasFollowing?: boolean }>
-    ) {
-      const profileId =
-        typeof action.payload === 'string' ? action.payload : action.payload.profileId;
-      const localProf = state.popularProfiles.find((p) => p.id === profileId);
-      const currentFollowing =
-        state.followedOverrides[profileId] ??
-        (localProf
-          ? Boolean(localProf.following)
-          : typeof action.payload === 'string'
-            ? false
-            : Boolean(action.payload.wasFollowing));
-      const nextFollowing = !currentFollowing;
-      state.followedOverrides[profileId] = nextFollowing;
-      state.popularProfiles = state.popularProfiles.map((p) =>
-        p.id === profileId ? { ...p, following: nextFollowing } : p
-      );
+    setFollowed(state, action: PayloadAction<{ profileId: string; following: boolean }>) {
+      state.followedOverrides[action.payload.profileId] = action.payload.following;
+    },
+    setFollowPending(state, action: PayloadAction<{ profileId: string; pending: boolean }>) {
+      state.followPending[action.payload.profileId] = action.payload.pending;
     },
     prependPost(state, action: PayloadAction<FeedPost>) {
       if (!state.posts.some((p) => p.id === action.payload.id)) {
@@ -165,7 +153,8 @@ export const {
   setReposted,
   acceptRequest,
   declineRequest,
-  toggleFollowProfile,
+  setFollowed,
+  setFollowPending,
   prependPost,
   removePostById,
   prependStory,

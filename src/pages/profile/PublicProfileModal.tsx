@@ -2,12 +2,13 @@
  * @module pages/profile/PublicProfileModal.tsx
  * Public user profile modal showing bio, followers/following lists, posts/shorts tabs, and follow/unfollow.
  */
+import { useFollow } from '@/hooks/useFollow';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { X, MapPin, ArrowLeft, Share2, MessageCircle, Search, MoreVertical, ShieldBan, VolumeX, Flag, Link2, Sparkles, Star, UserX } from 'lucide-react';
 import tabPosts from '@/assets/figma/icons/profile-posts.svg';
 import tabShorts from '@/assets/figma/icons/profile-shorts.svg';
-import { asList, pick, runAction, toEngagementControls, toPerson, formatTimeAgo, type ApiRecord, runOrUndo } from '@/utils/apiShapes';
+import { asList, pick, runAction, toEngagementControls, toPerson, formatTimeAgo, type ApiRecord } from '@/utils/apiShapes';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import {
   useBlockUserMutation,
@@ -24,7 +25,6 @@ import {
   useGetOutgoingRequestsQuery,
   useSendFollowRequestMutation,
   useSubmitContentReportMutation,
-  useSyncFollowProfileMutation,
   useToggleCloseFriendMutation,
   useToggleRestrictUserMutation,
 } from '@/services/api';
@@ -80,7 +80,7 @@ export function PublicProfileModal({
   onMessageUser,
 }: PublicProfileModalProps) {
   const authUser = useAppSelector((s) => s.auth.user);
-  const [followingOverride, setFollowingOverride] = useState<Record<string, boolean>>({});
+  const { isFollowing: isFollowed, isFollowPending, setFollowing } = useFollow();
   const [activeTab, setActiveTab] = useState<'posts' | 'shorts'>('posts');
   const [followDrawer, setFollowDrawer] = useState<'followers' | 'following' | null>(null);
   const [drawerSearch, setDrawerSearch] = useState('');
@@ -97,16 +97,12 @@ export function PublicProfileModal({
     { authorId: userId || '' },
     { skip: !userId }
   );
-  const { data: myFollowingData } = useGetFollowingListQuery(authUser?.id || '', {
-    skip: !authUser?.id,
-  });
   const { data: targetFollowersData } = useGetFollowersListQuery(userId || '', {
     skip: !userId || followDrawer !== 'followers',
   });
   const { data: targetFollowingData } = useGetFollowingListQuery(userId || '', {
     skip: !userId || followDrawer !== 'following',
   });
-  const [syncFollow] = useSyncFollowProfileMutation();
   const [blockUser] = useBlockUserMutation();
   const [muteUser] = useMuteUserMutation();
   const [submitReport] = useSubmitContentReportMutation();
@@ -138,6 +134,7 @@ export function PublicProfileModal({
         viewerHasLiked: fp.liked,
         commentsCount: fp.commentsCount,
         repostsCount: fp.reposts,
+        isReposted: fp.reposted,
         sharesCount: fp.shares,
         ...toEngagementControls({ ...fp }),
         media: fp.images.map((url) => ({ url })),
@@ -151,16 +148,8 @@ export function PublicProfileModal({
     stories: asList(h.stories).map(mapApiPost),
   }));
 
-  const myFollowingIds = new Set(
-    (Array.isArray(myFollowingData?.following) ? myFollowingData.following : []).map((u) =>
-      String((u as Record<string, unknown>).id || '')
-    )
-  );
   const isSelf = Boolean(authUser?.id && authUser.id === userId);
-  const isFollowing =
-    userId in followingOverride
-      ? followingOverride[userId]
-      : myFollowingIds.has(userId) || Boolean((user as Record<string, unknown> | undefined)?.isFollowing);
+  const isFollowing = isFollowed(userId, Boolean((user as Record<string, unknown> | undefined)?.isFollowing));
 
   const isPrivate = Boolean((user as Record<string, unknown> | undefined)?.isPrivate);
   const requested =
@@ -170,15 +159,6 @@ export function PublicProfileModal({
     );
   const isCloseFriend = asList(closeFriendsData?.closeFriends).some((r) => toPerson(r).id === userId);
   const isRestricted = asList(restrictedData?.restricted).some((r) => toPerson(r).id === userId);
-
-  const setFollowing = (id: string, next: boolean) => {
-    setFollowingOverride((prev) => ({ ...prev, [id]: next }));
-    void runOrUndo(
-      syncFollow({ profileId: id, unfollow: !next }),
-      () => setFollowingOverride((prev) => ({ ...prev, [id]: !next })),
-      next ? 'Could not follow this profile' : 'Could not unfollow this profile'
-    );
-  };
 
   const handleToggleFollow = () => {
     if (requested && !isFollowing) {
@@ -263,6 +243,7 @@ export function PublicProfileModal({
       liked: Boolean(raw.viewerHasLiked ?? raw.isLiked ?? false),
       commentsCount: Number(raw.commentsCount ?? 0),
       reposts: Number(raw.repostsCount ?? 0),
+      reposted: Boolean(raw.isReposted),
       shares: Number(raw.sharesCount ?? 0),
       ...toEngagementControls(raw),
       comments: [],
@@ -541,7 +522,7 @@ export function PublicProfileModal({
                 <button
                   type="button"
                   onClick={handleToggleFollow}
-                  disabled={requesting || cancelling}
+                  disabled={requesting || cancelling || isFollowPending(userId)}
                   title={requested && !isFollowing ? 'Cancel request' : undefined}
                   className={`${PROFILE_ACTION} ${
                     isFollowing
@@ -669,10 +650,7 @@ export function PublicProfileModal({
                       const rowUsername = String(u.username || 'user');
                       const rowVerified = Boolean(u.isVerified ?? u.verified);
                       const rowIsSelf = Boolean(authUser?.id && uid === authUser.id);
-                      const rowFollowing =
-                        uid in followingOverride
-                          ? followingOverride[uid]
-                          : myFollowingIds.has(uid);
+                      const rowFollowing = isFollowed(uid);
                       return (
                         <div key={uid} className="flex items-center justify-between gap-3 py-2.5">
                           <button
@@ -706,7 +684,8 @@ export function PublicProfileModal({
                             <button
                               type="button"
                               onClick={() => setFollowing(uid, !rowFollowing)}
-                              className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                              disabled={isFollowPending(uid)}
+                              className={`disabled:opacity-60 shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
                                 rowFollowing
                                   ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-white/10 dark:text-white'
                                   : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'

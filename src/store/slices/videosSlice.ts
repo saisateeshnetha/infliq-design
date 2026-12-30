@@ -14,8 +14,6 @@ export interface VideosSliceState {
   visionVideos: VisionVideo[];
   categories: string[];
   watchingVideo: VisionVideo | null;
-  followedCreators: Record<string, boolean>;
-  subscribedCreators: Record<string, boolean>;
   savedVideos: Record<string, boolean>;
   autoplay: boolean;
 }
@@ -28,8 +26,6 @@ const initialState: VideosSliceState = {
   visionVideos: [],
   categories: VISION_CATEGORIES,
   watchingVideo: null,
-  followedCreators: {},
-  subscribedCreators: {},
   savedVideos: {},
   autoplay: true,
 };
@@ -58,19 +54,11 @@ const videosSlice = createSlice({
           : s
       );
     },
-    toggleFollowCreator(state, action: PayloadAction<string>) {
-      const creator = action.payload;
-      state.followedCreators[creator] = !state.followedCreators[creator];
-    },
     setVisionCategory(state, action: PayloadAction<string>) {
       state.visionCategory = action.payload;
     },
     setWatchingVideo(state, action: PayloadAction<VisionVideo | null>) {
       state.watchingVideo = action.payload;
-    },
-    toggleSubscribe(state, action: PayloadAction<string>) {
-      const creator = action.payload;
-      state.subscribedCreators[creator] = !state.subscribedCreators[creator];
     },
     toggleSaveVideo(state, action: PayloadAction<string>) {
       const id = action.payload;
@@ -99,10 +87,8 @@ export const {
   nextShort,
   prevShort,
   toggleLikeShort,
-  toggleFollowCreator,
   setVisionCategory,
   setWatchingVideo,
-  toggleSubscribe,
   toggleSaveVideo,
   toggleAutoplay,
   prependShort,

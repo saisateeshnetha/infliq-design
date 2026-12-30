@@ -2,6 +2,7 @@
  * @module pages/settings/sections/FollowingListSection.tsx
  * Following, followers and sent requests.
  */
+import { useFollow } from '@/hooks/useFollow';
 import { Search } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { FIGMA_ICONS } from '@/constants/media';
@@ -24,6 +25,7 @@ export function FollowingListSection({ panel }: { panel: SettingsPanelState }) {
     toggleFollowAccount,
     onOpenProfile,
   } = panel;
+  const { isFollowPending } = useFollow();
   const isRequests = followTab === 'Requests';
 
   return (
@@ -148,7 +150,8 @@ export function FollowingListSection({ panel }: { panel: SettingsPanelState }) {
                 onClick={() =>
                   isRequests ? void ctrl.cancelFollowRequest(acc.id) : toggleFollowAccount(acc.id)
                 }
-                className={`h-[40px] rounded-full px-6 sm:px-8 text-[13px] font-semibold cursor-pointer ${
+                disabled={isFollowPending(acc.id)}
+                className={`h-[40px] rounded-full px-6 sm:px-8 text-[13px] font-semibold disabled:opacity-60 cursor-pointer ${
                   acc.following || isRequests
                     ? 'border border-[#d0d5dd] text-black dark:border-white/20 dark:text-white'
                     : 'bg-[#5f03ff] text-white'

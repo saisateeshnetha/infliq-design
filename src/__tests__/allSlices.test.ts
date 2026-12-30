@@ -13,7 +13,6 @@ import videosReducer, {
 } from '@/store/slices/videosSlice';
 import profileReducer, {
   setSelectedLanguage,
-  toggleFollowAccount,
   toggleSetting,
 } from '@/store/slices/profileSlice';
 import uiReducer, { setSearchQuery, toggleThemeMode } from '@/store/slices/uiSlice';
@@ -128,8 +127,6 @@ describe('Auth, Messaging, Videos, Profile & UI Redux slices', () => {
     expect(pToggle.toggles.reduceMotion).toBe(!pInit.toggles.reduceMotion);
     const pLang = profileReducer(pToggle, setSelectedLanguage('Spanish'));
     expect(pLang.selectedLanguage).toBe('Spanish');
-    const pFollow = profileReducer(pLang, toggleFollowAccount('f-1'));
-    expect(pFollow.followingList[0]!.following).toBe(false);
 
     const uInit = uiReducer(undefined, { type: '@@INIT' });
     const uDark = uiReducer(uInit, toggleThemeMode());

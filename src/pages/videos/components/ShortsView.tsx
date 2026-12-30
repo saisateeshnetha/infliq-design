@@ -2,6 +2,7 @@
  * @module pages/videos/components/ShortsView.tsx
  * Shorts and Vision video hub view component (ShortsView).
  */
+import { useFollow } from '@/hooks/useFollow';
 import { runOrUndo, runAction } from '@/utils/apiShapes';
 import { commentLike, mapApiComments } from '@/utils/comments';
 import { useRepost } from '@/hooks/useRepost';
@@ -44,6 +45,7 @@ interface ShortsViewProps {
 export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
   const dispatch = useAppDispatch();
   const authUser = useAppSelector((s) => s.auth.user);
+  const { isFollowing, isFollowPending, setFollowing } = useFollow();
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [shortMenuOpen, setShortMenuOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
@@ -146,7 +148,8 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
   }
 
   const isOwnShort = s.creator === authUser?.name || s.creator === authUser?.username;
-  const isFollowing = !!videos.followedCreators[s.creator];
+  const creatorId = s.creatorId ?? '';
+  const following = isFollowing(creatorId);
 
   const handleTogglePlay = () => {
     const el = videoRef.current;
@@ -399,10 +402,11 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
             {!isOwnShort && (
               <button
                 type="button"
-                onClick={() => videos.toggleFollowCreator(s.creator)}
-                className="ml-1 rounded-full bg-[#5f03ff] px-3 py-1 text-xs font-semibold text-white cursor-pointer"
+                onClick={() => setFollowing(creatorId, !following)}
+                disabled={!creatorId || isFollowPending(creatorId)}
+                className="ml-1 rounded-full bg-[#5f03ff] px-3 py-1 text-xs font-semibold text-white disabled:opacity-60 cursor-pointer"
               >
-                {isFollowing ? 'Following' : '+ Follow'}
+                {following ? 'Following' : '+ Follow'}
               </button>
             )}
           </div>
@@ -444,14 +448,15 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
           {!isOwnShort && (
             <button
               type="button"
-              onClick={() => videos.toggleFollowCreator(s.creator)}
-              className={`rounded-full px-4 py-1 text-[12px] font-semibold transition cursor-pointer ${
-                isFollowing
+              onClick={() => setFollowing(creatorId, !following)}
+                disabled={!creatorId || isFollowPending(creatorId)}
+              className={`rounded-full px-4 py-1 text-[12px] font-semibold transition disabled:opacity-60 cursor-pointer ${
+                following
                   ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-[#111827] dark:text-white'
                   : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'
               }`}
             >
-              {isFollowing ? 'Following' : '+ Follow'}
+              {following ? 'Following' : '+ Follow'}
             </button>
           )}
         </div>

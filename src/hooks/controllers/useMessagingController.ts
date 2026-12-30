@@ -174,7 +174,9 @@ export function useMessagingController() {
           id: `like-${obj.id || obj.post_id || i}`,
           ...historyFields(obj.created_at),
           name: 'Activity',
-          text: String(obj.caption || 'You liked a post'),
+          text: obj.caption ? `You liked: ${String(obj.caption)}` : 'You liked a post',
+          own: true,
+          postId: String(obj.post_id ?? obj.postId ?? obj.id ?? '') || undefined,
           avatar: resolveMediaUrl('', true),
           type: 'activity' as const,
         };
@@ -186,6 +188,8 @@ export function useMessagingController() {
           ...historyFields(obj.created_at),
           name: 'Comment',
           text: obj.body || obj.text ? `You commented: ${String(obj.body || obj.text)}` : 'You commented on a post',
+          own: true,
+          postId: String(obj.post_id ?? obj.postId ?? '') || undefined,
           avatar: resolveMediaUrl('', true),
           type: 'activity' as const,
         };

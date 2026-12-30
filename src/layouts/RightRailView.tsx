@@ -2,6 +2,7 @@
  * @module layouts/RightRailView.tsx
  * Shared application shell and layout component (RightRailView).
  */
+import { useFollow } from '@/hooks/useFollow';
 import { Plus, X } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { FIGMA_ICONS, MEDIA } from '@/constants/media';
@@ -93,6 +94,7 @@ export function RightRailView({
   onViewAllRequests,
   onViewAllProfiles,
 }: RightRailViewProps) {
+  const { isFollowPending } = useFollow();
   const pendingCount = requests.filter((r) => !r.accepted && r.status !== 'accepted').length;
   const visibleRequests = requests.slice(0, 3);
 
@@ -198,7 +200,8 @@ export function RightRailView({
               <button
                 type="button"
                 onClick={() => onToggleFollow(prof.id)}
-                className={`inline-flex h-[29px] min-w-[68px] shrink-0 items-center justify-center gap-px rounded-full px-[7px] text-[12px] font-bold transition cursor-pointer ${
+                disabled={isFollowPending(prof.id)}
+                className={`disabled:opacity-60 inline-flex h-[29px] min-w-[68px] shrink-0 items-center justify-center gap-px rounded-full px-[7px] text-[12px] font-bold transition cursor-pointer ${
                   prof.following
                     ? 'border border-black/15 bg-black/5 text-slate-800 dark:border-white/15 dark:bg-[#111827] dark:text-slate-200'
                     : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'

@@ -2,6 +2,7 @@
  * @module pages/videos/components/VisionWatchView.tsx
  * Shorts and Vision video hub view component (VisionWatchView).
  */
+import { useFollow } from '@/hooks/useFollow';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactPlayer from 'react-player';
 import toast from 'react-hot-toast';
@@ -56,6 +57,7 @@ function formatTime(totalSeconds: number): string {
 
 export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps) {
   const authUser = useAppSelector((s) => s.auth.user);
+  const { isFollowing, isFollowPending, setFollowing } = useFollow();
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -135,7 +137,8 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
 
   if (!v) return null;
 
-  const isSubscribed = !!videos.subscribedCreators[v.creator];
+  const creatorId = v.creatorId ?? '';
+  const isSubscribed = isFollowing(creatorId);
   const isSaved = !!videos.savedVideos[v.id];
   const isOwnVideo = v.creator === authUser?.name || v.creator === authUser?.username;
   const upNextAll = (videos.visionVideos.length > 0 ? videos.visionVideos : videos.allVisionVideos).filter(
@@ -384,7 +387,8 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
             </button>
             <button
               type="button"
-              onClick={() => videos.toggleSubscribe(v.creator)}
+              onClick={() => setFollowing(creatorId, !isSubscribed)}
+              disabled={!creatorId || isFollowPending(creatorId)}
               className={`ml-3 h-[38px] rounded-full px-7 text-[13px] font-semibold transition cursor-pointer ${
                 isSubscribed
                   ? 'bg-[#efefef] text-black dark:bg-[#111827] dark:text-white'

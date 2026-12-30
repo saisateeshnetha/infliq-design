@@ -47,7 +47,7 @@ export function NotificationsAllView({
       ? activeList.filter((n) => n.type === 'request')
       : filterTab === 'activity'
         ? activeList.filter((n) => n.type !== 'request')
-        : activeList;
+        : activeList.filter((n) => !n.own);
 
   const unread = unreadCount ?? activeList.filter((n) => n.isRead === false).length;
 
