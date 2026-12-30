@@ -1,15 +1,12 @@
 /**
  * @module pages/feed/FeedView.tsx
- * Home feed: story row, feed tabs and the list of posts.
+ * Home feed: story row and the list of posts.
  */
 import { useRef, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { formatDistanceToNow } from 'date-fns';
 import { Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
-import { useGetGhostNotesFeedQuery, useGetVerifiedFeedQuery, useSyncFeedLikeMutation } from '@/services/api';
-import { mapApiPost } from '@/hooks/controllers/useFeedController';
-import { asList, runOrUndo } from '@/utils/apiShapes';
 import { useAppSelector } from '@/store/hooks';
 import type { FeedPost, StoryItem } from '@/types';
 import { EmptyState } from '@/components/common';
@@ -70,46 +67,16 @@ export function FeedView({
     storiesScrollRef.current?.scrollBy({ left: 260, behavior: 'smooth' });
   };
 
-  const [channel, setChannel] = useState<'home' | 'verified' | 'ghost'>('home');
-  const [channelLikes, setChannelLikes] = useState<Record<string, boolean>>({});
-  const verifiedFeed = useGetVerifiedFeedQuery(undefined, { skip: channel !== 'verified' });
-  const ghostFeed = useGetGhostNotesFeedQuery(undefined, { skip: channel !== 'ghost' });
-  const channelFeed = channel === 'verified' ? verifiedFeed : ghostFeed;
-  const visiblePosts =
-    channel === 'home'
-      ? posts
-      : asList(channelFeed.data?.posts).map((raw) => {
-          const p = mapApiPost(raw);
-          const liked = channelLikes[p.id] ?? p.liked;
-          return { ...p, liked, likes: p.likes + Number(liked) - Number(p.liked) };
-        });
-  const [syncChannelLike] = useSyncFeedLikeMutation();
-  const handleToggleLike = (postId: string) => {
-    if (channel === 'home') {
-      onToggleLike(postId);
-      return;
-    }
-    const liked = Boolean(visiblePosts.find((p) => p.id === postId)?.liked);
-    setChannelLikes((prev) => ({ ...prev, [postId]: !liked }));
-    void runOrUndo(
-      syncChannelLike({ postId, unlike: liked }),
-      () => setChannelLikes((prev) => ({ ...prev, [postId]: liked })),
-      'Could not update your like'
-    );
-  };
-
-  const loading = channel === 'home' ? isLoading : channelFeed.isFetching;
-  const failed = channel === 'home' ? isError : channelFeed.isError;
-  const emptyState = loading
+  const emptyState = isLoading
     ? { title: 'Loading…' }
-    : failed
+    : isError
       ? {
           title: 'Could not load this feed',
           description: 'Check your connection and try again.',
           actionLabel: 'Try again',
-          onAction: channel === 'home' ? onRetry : () => void channelFeed.refetch(),
+          onAction: onRetry,
         }
-      : channel === 'home' && searchQuery
+      : searchQuery
         ? {
             title: `No posts match “${searchQuery}”`,
             actionLabel: 'Clear search',
@@ -117,10 +84,7 @@ export function FeedView({
           }
         : {
             title: 'No posts yet',
-            description:
-              channel === 'home'
-                ? 'Follow creators or create your first post to see updates in your feed.'
-                : 'New posts in this feed will appear here.',
+            description: 'Follow creators or create your first post to see updates in your feed.',
           };
 
   return (
@@ -233,42 +197,17 @@ export function FeedView({
         </button>
       </section>
 
-      <div role="tablist" aria-label="Feed" className="mb-5 flex gap-2 max-sm:px-[11px]">
-        {(
-          [
-            ['home', 'For you'],
-            ['verified', 'Verified'],
-            ['ghost', 'Ghost notes'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={channel === id}
-            onClick={() => setChannel(id)}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              channel === id
-                ? 'bg-[#5f03ff] text-white'
-                : 'bg-[#f2f2f4] text-[#4a4a4a] hover:bg-black/10 dark:bg-[#111827] dark:text-slate-300'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       {/* Main Feed Stream */}
       <div className="space-y-6 sm:space-y-[33px]">
-        {visiblePosts.length === 0 ? (
+        {posts.length === 0 ? (
           <EmptyState {...emptyState} />
         ) : (
-          visiblePosts.map((post) => (
+          posts.map((post) => (
             <PostCard
               key={post.id}
               post={post}
               onOpenPostModal={onOpenPostModal}
-              onToggleLike={handleToggleLike}
+              onToggleLike={onToggleLike}
               onOpenProfile={onOpenProfile}
               onSharePost={onSharePost}
               onSelectHashtag={onSelectHashtag}
