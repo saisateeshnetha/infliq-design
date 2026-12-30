@@ -2,9 +2,9 @@
  * @module components/common/ui.tsx
  * Small building blocks shared by the account, community, and creation screens.
  */
+import { Overlay } from '@/components/common/Overlay';
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
-import { useEscapeKey } from '@/hooks/useEscapeKey';
 import type { ApiPerson } from '@/utils/apiShapes';
 
 export const INPUT_CLASS =
@@ -25,16 +25,9 @@ export function ModalShell({
   onClose: () => void;
   children: ReactNode;
 }) {
-  useEscapeKey(onClose);
   return (
-    <div
-      onClick={onClose}
-      className="animate-[infliq-fade-in_0.16s_ease-out] fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
-    >
+    <Overlay label={title} onClose={onClose}>
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
         onClick={(e) => e.stopPropagation()}
         className="animate-[infliq-pop-in_0.2s_ease-out] flex max-h-[88vh] w-full max-w-[480px] flex-col rounded-[24px] bg-white p-5 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]"
       >
@@ -51,7 +44,7 @@ export function ModalShell({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto pr-1">{children}</div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 

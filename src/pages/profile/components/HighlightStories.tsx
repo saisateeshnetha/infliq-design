@@ -75,7 +75,7 @@ export function HighlightStoryPicker({
 }
 
 const ARROW =
-  'absolute top-1/2 z-10 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 cursor-pointer';
+  'absolute top-1/2 z-10 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/60 text-white hover:bg-black/80 cursor-pointer';
 
 export function HighlightSlides({
   title,

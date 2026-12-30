@@ -2,6 +2,7 @@
  * @module pages/profile/PublicProfileModal.tsx
  * Public user profile modal showing bio, followers/following lists, posts/shorts tabs, and follow/unfollow.
  */
+import { Overlay } from '@/components/common/Overlay';
 import { useFollow } from '@/hooks/useFollow';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
@@ -776,10 +777,7 @@ export function PublicProfileModal({
       )}
 
       {activeHighlight && (
-        <div
-          onClick={() => setActiveHighlight(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
-        >
+        <Overlay label={activeHighlight.title} onClose={() => setActiveHighlight(null)} className="bg-black/75">
           <div
             onClick={(e) => e.stopPropagation()}
             className="animate-[infliq-pop-in_0.16s_ease-out] w-full max-w-[380px] max-h-[calc(100dvh-32px)] overflow-y-auto rounded-[28px] bg-[#141226] text-white shadow-2xl border border-white/15"
@@ -804,7 +802,7 @@ export function PublicProfileModal({
               stories={activeHighlight.stories}
             />
           </div>
-        </div>
+        </Overlay>
       )}
     </div>
   );

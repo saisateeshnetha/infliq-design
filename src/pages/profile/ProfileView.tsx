@@ -2,6 +2,7 @@
  * @module pages/profile/ProfileView.tsx
  * User profile and settings view component (ProfileView).
  */
+import { Overlay } from '@/components/common/Overlay';
 import { useFollow } from '@/hooks/useFollow';
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -577,10 +578,7 @@ export function ProfileView({
 
       {/* Followers / Following List Modal */}
       {followModalTab && (
-        <div
-          onClick={() => setFollowModalTab(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
-        >
+        <Overlay label="Followers and following" onClose={() => setFollowModalTab(null)}>
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-[460px] max-h-[80vh] overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]"
@@ -709,15 +707,12 @@ export function ProfileView({
               );
             })()}
           </div>
-        </div>
+        </Overlay>
       )}
 
       {/* Create Highlight Modal */}
       {createHighlightOpen && (
-        <div
-          onClick={() => setCreateHighlightOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
-        >
+        <Overlay label="New highlight" onClose={() => setCreateHighlightOpen(false)}>
           <div
             onClick={(e) => e.stopPropagation()}
             className="animate-[infliq-pop-in_0.16s_ease-out] w-full max-w-[420px] max-h-[calc(100dvh-32px)] overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl dark:border dark:border-white/15 dark:bg-[#111827]"
@@ -801,7 +796,7 @@ export function ProfileView({
               Add Highlight
             </button>
           </div>
-        </div>
+        </Overlay>
       )}
 
       {editingHighlight && (
@@ -810,10 +805,7 @@ export function ProfileView({
 
       {/* Highlight Viewer Modal */}
       {highlightViewer && (
-        <div
-          onClick={() => setHighlightViewer(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
-        >
+        <Overlay label={highlightViewer.title} onClose={() => setHighlightViewer(null)} className="bg-black/75">
           <div
             onClick={(e) => e.stopPropagation()}
             className="animate-[infliq-pop-in_0.16s_ease-out] w-full max-w-[380px] max-h-[calc(100dvh-32px)] overflow-y-auto rounded-[28px] border border-white/15 bg-[#141226] text-white shadow-2xl"
@@ -881,7 +873,7 @@ export function ProfileView({
               stories={highlightViewer.stories}
             />
           </div>
-        </div>
+        </Overlay>
       )}
     </div>
   );
