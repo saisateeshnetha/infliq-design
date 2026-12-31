@@ -32,7 +32,7 @@ import { CommunityMembersModal } from '@/pages/community/components/CommunityMem
 function CategoryBadge({ item }: { item: CommunityItem }) {
   if (item.iconSrc && item.fullIcon) {
     return (
-      <div className="flex h-[86px] w-[86px] items-center justify-center rounded-full border-[3px] border-white bg-white dark:border-[#111827]">
+      <div className="flex h-[81px] w-[81px] items-center justify-center rounded-full border-[3px] border-white bg-white dark:border-[#111827]">
         <CommunityPicture src={item.iconSrc} className="h-full w-full rounded-full object-cover" />
       </div>
     );
@@ -41,7 +41,7 @@ function CategoryBadge({ item }: { item: CommunityItem }) {
   if (item.iconSrc) {
     return (
       <div
-        className={`flex h-[86px] w-[86px] items-center justify-center rounded-full border-[3px] border-white dark:border-[#111827] ${
+        className={`flex h-[81px] w-[81px] items-center justify-center rounded-full border-[3px] border-white dark:border-[#111827] ${
           item.badgeBg || 'bg-white dark:bg-[#1e293b]'
         }`}
       >
@@ -53,7 +53,7 @@ function CategoryBadge({ item }: { item: CommunityItem }) {
   const lucideCls = 'h-8 w-8';
   return (
     <div
-      className={`flex h-[86px] w-[86px] items-center justify-center rounded-full border-[3px] border-white dark:border-[#111827] ${
+      className={`flex h-[81px] w-[81px] items-center justify-center rounded-full border-[3px] border-white dark:border-[#111827] ${
         item.badgeBg || 'bg-[#f2eefd] text-[#5f03ff] dark:bg-[#1e293b] dark:text-[#a78bfa]'
       }`}
     >
@@ -217,12 +217,12 @@ export function CommunityDirectoryView({
               </div>
 
               {/* Centered Overlapping Circular Category Icon */}
-              <div className="relative z-10 -mt-[54px] flex justify-center">
+              <div className="relative z-10 -mt-[51px] flex justify-center">
                 <CategoryBadge item={c} />
               </div>
 
               {/* Bottom 2-column footer: Title/Country Left | Avatars+18+ & Join Pill Right */}
-              <div className="mt-1.5 flex items-stretch justify-between gap-2">
+              <div className="mt-[7px] flex items-stretch justify-between gap-2">
                 <div className="min-w-0">
                   <h2 className="truncate text-[18px] leading-[30px] font-bold text-[#1b2559] dark:text-white">
                     <button

@@ -40,7 +40,7 @@ function AudienceCard() {
   const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
   const followers = asList(followersData?.followers).slice(0, 8).map(toPerson);
   return (
-    <section className="mt-[19px] h-[146px] rounded-[20px] bg-[#d9d9d9]/30 px-[18px] pt-[11px] dark:bg-[#0d121e]">
+    <section className="mx-px mt-[19px] h-[146px] rounded-[20px] bg-[#d9d9d9]/30 px-[18px] pt-[11px] dark:bg-[#0d121e]">
       {followers.length > 0 && (
         <div className="flex -space-x-4 overflow-hidden">
           {followers.map((f) => (

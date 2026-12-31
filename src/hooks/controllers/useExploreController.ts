@@ -5,6 +5,7 @@
 import { useCallback, useMemo } from 'react';
 import { runAction, toEngagementControls, runOrUndo } from '@/utils/apiShapes';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
+import { mediaPicture, pulseMapPosts } from '@/utils/pulsePosts';
 import {
   useBookEventMutation,
   useBookExploreEventMutation,
@@ -28,16 +29,6 @@ import {
   toggleShareFriend,
 } from '@/store/slices/exploreSlice';
 import type { ExplorePin, ExploreTabId, HashtagTrend, ShareFriend, VerifiedPin } from '@/types';
-
-/** Still picture for a photo or video attached to a post. */
-function mediaPicture(item: Record<string, unknown> | undefined): string {
-  if (!item) return '';
-  const url = String(item.cdn_url || item.cdnUrl || item.url || '');
-  const thumbnail = String(item.thumbnail_url || item.thumbnailUrl || '');
-  const isVideo =
-    String(item.media_type || item.type || '').toLowerCase() === 'video' || /\.(mp4|webm|mov|m3u8)(\?.*)?$/i.test(url);
-  return isVideo ? thumbnail : url || thumbnail;
-}
 
 export function useExploreController() {
   const dispatch = useAppDispatch();
@@ -82,15 +73,18 @@ export function useExploreController() {
   const [sharePostMutation, { isLoading: isSharing }] = useShareExplorePostMutation();
 
   const mergedPulsePins = useMemo(() => {
-    const raw = (globalPulseData?.posts ?? exploreData?.posts ?? []) as Array<
-      Record<string, unknown>
-    >;
-    const apiPins: ExplorePin[] = raw.map((p, idx) => {
+    const { posts, standIn } = pulseMapPosts(
+      (globalPulseData?.posts ?? []) as Array<Record<string, unknown>>,
+      (exploreData?.posts ?? []) as Array<Record<string, unknown>>,
+      eventsData?.events?.length ?? 0
+    );
+    const apiPins: ExplorePin[] = posts.map((p, idx) => {
       const media = Array.isArray(p.media) ? (p.media as Array<Record<string, unknown>>) : [];
       const rawDate = p.created_at || p.createdAt;
       const dt = rawDate ? new Date(String(rawDate)) : new Date();
       return {
         id: String(p.id || `gp-${idx}`),
+        isPost: standIn,
         timestamp: dt.getTime(),
         month: dt.toLocaleString('en-US', { month: 'short' }).toUpperCase(),
         day: String(dt.getDate()),

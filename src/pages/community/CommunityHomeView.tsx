@@ -52,7 +52,7 @@ export function CommunityHomeView({
       {community.featured.map((group) => (
         <article
           key={group.id}
-          className="rounded-[25px] bg-white px-[18px] pt-[18px] pb-[35px] shadow-[0_0_4px_rgba(0,0,0,0.15)] dark:bg-[#111827] dark:shadow-none"
+          className="rounded-[25px] bg-white px-[18px] pt-[18px] sm:pr-[14px] pb-[35px] shadow-[0_0_4px_rgba(0,0,0,0.15)] dark:bg-[#111827] dark:shadow-none"
         >
           <div className="mb-2 flex items-center justify-between">
             <button
@@ -124,20 +124,15 @@ export function CommunityHomeView({
             type="button"
             onClick={() => setDetailsId(group.id)}
             aria-label={`About ${group.name}`}
-            className="@container block min-h-[187px] w-full cursor-pointer overflow-hidden rounded-[21px] bg-gradient-to-br from-[#5f03ff]/15 to-[#3b82f6]/15 dark:from-[#5f03ff]/20 dark:to-[#16132b]">
-            {/* The cover keeps its own shape: a thin banner fills the 187 px of the design, a tall photo is cut like in the feed. */}
-            <CommunityPicture
-              src={group.image}
-              alt={group.name}
-              className="block max-h-[109cqw] min-h-[187px] w-full object-cover"
-            />
+            className="block h-[187px] w-full cursor-pointer overflow-hidden rounded-[21px] bg-gradient-to-br from-[#5f03ff]/15 to-[#3b82f6]/15 dark:from-[#5f03ff]/20 dark:to-[#16132b]">
+            <CommunityPicture src={group.image} alt={group.name} className="h-full w-full object-cover" />
           </button>
 
           <p className="mt-[15px] text-[16px] leading-[21px] text-black dark:text-[#f8fafc]">
             {group.description}
           </p>
 
-          <div className="mt-6 flex items-center justify-between">
+          <div className="mt-[21px] flex items-center justify-between">
             <div className="flex items-center -space-x-[13px]">
               {group.members.map((m, i) => {
                 const matched = group.memberPeople?.length

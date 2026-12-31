@@ -1,16 +1,17 @@
 /**
  * @module pages/feed/components/FeedVideo.tsx
- * Feed video in its own shape. Plays silently while it is on screen: tap pauses, double tap likes, one sound button.
+ * Feed video, filling the frame of the Figma feed. Plays silently while it is on screen: tap pauses, double tap likes, one sound button.
  */
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Play, Volume2, VolumeX } from 'lucide-react';
 import { attachHlsStream } from '@/services/mediaService';
 import { useAppSelector } from '@/store/hooks';
 import type { PostAudio } from '@/types';
-import { feedFrameRatio, feedPlayback, type PostVideo } from '@/utils/feedVideo';
+import { feedPlayback, type PostVideo } from '@/utils/feedVideo';
 
 const DOUBLE_TAP_MS = 220;
 const MOSTLY_VISIBLE = 0.6;
+const SOUND_ICON = 'h-3.5 w-3.5 sm:h-[22px] sm:w-[22px]';
 
 interface FeedVideoProps {
   video: PostVideo;
@@ -27,7 +28,6 @@ export function FeedVideo({ video, audio, onDoubleTapLike }: FeedVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const musicRef = useRef<HTMLAudioElement>(null);
   const tapTimer = useRef<number | null>(null);
-  const [ratio, setRatio] = useState(4 / 5);
   /** What the viewer asked for on this video; null follows the autoplay setting. */
   const [wanted, setWanted] = useState<boolean | null>(null);
 
@@ -110,8 +110,7 @@ export function FeedVideo({ video, audio, onDoubleTapLike }: FeedVideoProps) {
   return (
     <div
       ref={boxRef}
-      style={{ '--frame': ratio } as CSSProperties}
-      className="relative aspect-(--frame) w-full overflow-hidden bg-black sm:aspect-[max(var(--frame),0.917)] sm:rounded-[21px]"
+      className="relative -mx-6 mb-[11px] aspect-[431/475] overflow-hidden bg-black sm:mx-0 sm:mb-[21px] sm:aspect-[729/796] sm:rounded-[21px]"
     >
       <video
         ref={videoRef}
@@ -120,7 +119,6 @@ export function FeedVideo({ video, audio, onDoubleTapLike }: FeedVideoProps) {
         loop
         playsInline
         preload="metadata"
-        onLoadedMetadata={(e) => setRatio(feedFrameRatio(e.currentTarget.videoWidth, e.currentTarget.videoHeight))}
         className="h-full w-full object-cover"
       />
       <button
@@ -139,9 +137,9 @@ export function FeedVideo({ video, audio, onDoubleTapLike }: FeedVideoProps) {
         type="button"
         onClick={() => feedPlayback.setSound(!soundOn)}
         aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'}
-        className="absolute right-3 bottom-3 inline-flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#262626]/80 text-white cursor-pointer"
+        className="absolute right-3 bottom-3 inline-flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#262626]/80 text-white sm:bottom-[22px] sm:h-[55px] sm:w-[55px] sm:border-2 sm:border-white cursor-pointer"
       >
-        {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+        {soundOn ? <Volume2 className={SOUND_ICON} /> : <VolumeX className={SOUND_ICON} />}
       </button>
       {musicUrl && (
         <audio

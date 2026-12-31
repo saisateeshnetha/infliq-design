@@ -302,6 +302,8 @@ export function PostCard({
   );
 
   const video = getPostVideo(post);
+  const caption = captionWithoutTags(displayedCaption, post.hashtags);
+  const hasText = editing || Boolean(caption) || post.hashtags.length > 0;
   const openAuthor = () => {
     if (post.authorId) onOpenProfile?.(post.authorId, post.author);
   };
@@ -311,21 +313,12 @@ export function PostCard({
     window.setTimeout(() => setDoubleTapHeart(false), 700);
   };
 
-  const optionsLook = video
-    ? 'h-9 min-w-9 px-2 text-white hover:bg-white/15'
-    : savedPost
-      ? 'h-[47px] px-3.5 bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff]'
-      : 'h-[47px] w-[47px] px-3.5 bg-[#f2f2f2] text-black hover:bg-black/10 dark:bg-[#1e293b] dark:text-[#f8fafc]';
+  const optionsLook = savedPost
+    ? 'h-[47px] px-3.5 bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff]'
+    : 'h-[47px] w-[47px] px-3.5 bg-[#f2f2f2] text-black hover:bg-black/10 dark:bg-[#1e293b] dark:text-[#f8fafc]';
 
-  /** Above photos and text; on top of the picture for a video. */
   const authorRow = (
-    <div
-      className={
-        video
-          ? 'absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 bg-linear-to-b from-black/60 to-transparent px-4 pt-3 pb-8 text-white sm:rounded-t-[21px] sm:px-3'
-          : 'mb-[17px] flex items-center justify-between gap-3 sm:mb-4'
-      }
-    >
+    <div className={`mb-[17px] flex items-center justify-between gap-3 ${video ? 'sm:mb-[35px]' : 'sm:mb-4'}`}>
       <div className="flex min-w-0 items-center gap-[9px]">
         <button type="button" onClick={openAuthor} aria-label={`Open ${post.author}'s profile`} className="shrink-0 cursor-pointer hover:opacity-80">
           <img
@@ -334,7 +327,7 @@ export function PostCard({
             onError={(e) => {
               e.currentTarget.src = defaultAvatar;
             }}
-            className={`h-10 w-10 rounded-full object-cover bg-[#f2eefd] dark:bg-[#1e293b] ${video ? '' : 'sm:h-[50px] sm:w-[50px]'}`}
+            className="h-10 w-10 rounded-full object-cover bg-[#f2eefd] dark:bg-[#1e293b] sm:h-[50px] sm:w-[50px]"
           />
         </button>
         <div className="min-w-0">
@@ -342,25 +335,23 @@ export function PostCard({
             <button
               type="button"
               onClick={openAuthor}
-              className={`truncate text-[13px] font-black cursor-pointer hover:opacity-80 ${video ? 'text-white' : 'text-black dark:text-[#f8fafc]'}`}
+              className="truncate text-[13px] font-black text-black cursor-pointer hover:opacity-80 dark:text-[#f8fafc]"
             >
               {post.author}
             </button>
-            {post.verified && (
-              <VerifiedBadge size={video ? 14 : 17} className={video ? '' : 'sm:ml-2.5 sm:h-[19px] sm:w-[19px]'} />
-            )}
-            {video && <span className="shrink-0 text-[12.5px] whitespace-nowrap">• {post.timeAgo}</span>}
+            {post.verified && <VerifiedBadge size={17} className="sm:ml-2.5 sm:h-[19px] sm:w-[19px]" />}
+            {video && <span className="shrink-0 text-[12.5px] whitespace-nowrap text-[#737373] dark:text-slate-400">• {post.timeAgo}</span>}
           </div>
           {post.audio &&
             (video ? (
-              <p className="truncate text-[12px] leading-[16px]">
+              <p className="truncate text-[12px] leading-[16px] text-black/70 dark:text-slate-300">
                 {[post.audio.title, post.audio.artist].filter(Boolean).join(' • ')}
               </p>
             ) : (
               <PostMusic audio={post.audio} line />
             ))}
           {post.location && (
-            <p className={`mt-0.5 flex items-center gap-1 text-[11.5px] ${video ? '' : 'text-[#737373] dark:text-slate-400'}`}>
+            <p className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#737373] dark:text-slate-400">
               <MapPin className="h-3 w-3 shrink-0" />
               <span className="truncate max-w-[180px]">{post.location}</span>
             </p>
@@ -406,22 +397,16 @@ export function PostCard({
   );
 
   return (
-    <article className="-mx-3 bg-white max-sm:flex max-sm:flex-col px-6 dark:bg-[#0b0f1a] sm:mx-0 sm:rounded-[25px] sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] sm:px-[18px] sm:pt-[13px] sm:pb-[23px] sm:dark:bg-[#111827] dark:shadow-none">
-      {video ? (
-        <div className="relative -mx-6 mb-[11px] sm:mx-0 sm:mb-4">
+    <article className={`-mx-3 bg-white max-sm:flex max-sm:flex-col px-6 dark:bg-[#0b0f1a] sm:mx-0 sm:rounded-[25px] sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] sm:pr-[14px] sm:pl-[18px] sm:pt-[13px] sm:dark:bg-[#111827] dark:shadow-none ${video ? 'sm:pb-[41px]' : 'sm:pb-6'}`}>
+      {authorRow}
+      <div className="relative">
+        {video ? (
           <FeedVideo video={video} audio={post.audio} onDoubleTapLike={likeByDoubleTap} />
-          {authorRow}
-          {heart}
-        </div>
-      ) : (
-        <>
-          {authorRow}
-          <div className="relative">
-            <PostMediaGrid post={post} onOpenPostModal={onOpenPostModal} onDoubleTapLike={likeByDoubleTap} />
-            {heart}
-          </div>
-        </>
-      )}
+        ) : (
+          <PostMediaGrid post={post} onOpenPostModal={onOpenPostModal} onDoubleTapLike={likeByDoubleTap} />
+        )}
+        {heart}
+      </div>
 
       {editing ? (
         <form
@@ -461,24 +446,32 @@ export function PostCard({
           </button>
         </form>
       ) : (
-        <p className="text-[16px] leading-[21px] max-sm:order-2 max-sm:mt-3 wrap-anywhere whitespace-pre-line text-black dark:text-[#f8fafc]">
-          {captionWithoutTags(displayedCaption, post.hashtags)}
-        </p>
+        caption && (
+          <p className="text-[16px] leading-[21px] max-sm:order-2 max-sm:mt-3 wrap-anywhere whitespace-pre-line text-black dark:text-[#f8fafc]">
+            {caption}
+          </p>
+        )
       )}
-      <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1 max-sm:order-2">
-        {post.hashtags.map((tag) => (
-          <button
-            key={tag}
-            type="button"
-            onClick={() => onSelectHashtag?.(tag)}
-            className="text-[16px] leading-[21px] font-medium text-[#5f03ff] hover:underline dark:text-[#a78bfa] cursor-pointer"
-          >
-            {tag}
-          </button>
-        ))}
-      </div>
+      {post.hashtags.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1 max-sm:order-2">
+          {post.hashtags.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              onClick={() => onSelectHashtag?.(tag)}
+              className="text-[16px] leading-[21px] font-medium text-[#5f03ff] hover:underline dark:text-[#a78bfa] cursor-pointer"
+            >
+              {tag}
+            </button>
+          ))}
+        </div>
+      )}
 
-      <div className="relative -mx-6 mt-4 border-t border-[#e2e2e2] px-6 pt-3 max-sm:order-1 max-sm:mt-0 max-sm:border-0 max-sm:pt-0 sm:-mx-[18px] sm:px-[18px] dark:border-white/5">
+      <div
+        className={`relative -mx-6 border-t border-[#e2e2e2] px-6 max-sm:order-1 max-sm:border-0 sm:-mr-[14px] sm:-ml-[18px] sm:px-[18px] dark:border-white/5 ${
+          video ? 'sm:pt-[27px]' : 'sm:pt-3'
+        } ${hasText ? 'sm:mt-[17px]' : ''}`}
+      >
         <EngagementBar
           likes={post.likes}
           hideLikes={controls.hideLikeCount}

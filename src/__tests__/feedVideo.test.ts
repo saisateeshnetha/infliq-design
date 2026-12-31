@@ -1,21 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FeedPost } from '@/types';
-import { feedFrameRatio, feedPlayback, getPostVideo } from '@/utils/feedVideo';
+import { feedPlayback, getPostVideo } from '@/utils/feedVideo';
 
 const post = (part: Partial<FeedPost>) => ({ images: [], ...part }) as FeedPost;
 
 describe('feed videos', () => {
   beforeEach(() => ['a', 'b'].forEach((id) => feedPlayback.setInView(id, false)));
-
-  it('keeps the shape of the video between 4:5 and 1.91:1', () => {
-    expect(feedFrameRatio(1080, 1920)).toBe(0.8);
-    expect(feedFrameRatio(1080, 1080)).toBe(1);
-    expect(feedFrameRatio(1920, 1080)).toBeCloseTo(1.78, 2);
-    expect(feedFrameRatio(3000, 1000)).toBe(1.91);
-    expect(feedFrameRatio(0, 0)).toBe(0.8);
-    expect(feedFrameRatio(1080, 1920, 0.9)).toBe(0.9);
-    expect(feedFrameRatio(1920, 1080, 0.9)).toBeCloseTo(1.78, 2);
-  });
 
   it('finds the video of a post, with its plain file as fallback', () => {
     expect(getPostVideo(post({ images: ['a.jpg'] }))).toBeNull();

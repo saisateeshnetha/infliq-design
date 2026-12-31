@@ -1,6 +1,6 @@
 /**
  * @module utils/feedVideo.ts
- * Which video a feed post shows and in what frame, and which feed video is playing (one at a time, shared sound).
+ * Which video a feed post shows, and which feed video is playing (one at a time, shared sound).
  */
 import type { FeedPost } from '@/types';
 
@@ -24,12 +24,6 @@ export function getPostVideo(post: FeedPost): PostVideo | null {
     fallback: file || undefined,
     poster: item?.thumbnail_url || images.find((url) => !VIDEO_FILE.test(url)),
   };
-}
-
-/** Instagram's feed frames: never taller than `tallest` (4:5 for a video), never wider than 1.91:1. */
-export function feedFrameRatio(width: number, height: number, tallest = 4 / 5): number {
-  if (!width || !height) return tallest;
-  return Math.min(1.91, Math.max(tallest, width / height));
 }
 
 interface FeedPlayback {

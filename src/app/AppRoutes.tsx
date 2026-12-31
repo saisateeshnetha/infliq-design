@@ -192,7 +192,7 @@ export function AppRoutes({ app }: { app: AppController }) {
                   verifiedPins={filteredVerifiedPins}
                   isLoading={explore.isLoadingPins}
                   filteredHashtags={filteredHashtags}
-                  onSelectEvent={(ev) => explore.setSelectedEvent(ev)}
+                  onSelectEvent={(ev) => (ev.isPost ? void openPostById(ev.id) : explore.setSelectedEvent(ev))}
                   onSelectVerifiedPin={(pin) => explore.setSelectedVerifiedPin(pin)}
                   onOpenPost={(post) => openPost(post)}
                 />

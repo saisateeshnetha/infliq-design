@@ -274,6 +274,8 @@ export interface ExplorePin {
   gatesOpen?: string;
   /** True for /api/events records, which support booking and cancellation. */
   isEvent?: boolean;
+  /** True for an ordinary post shown on the map: it opens as a post, not as an event. */
+  isPost?: boolean;
   /** Start of the event, or when the post was made. */
   timestamp?: number;
   lat?: number;

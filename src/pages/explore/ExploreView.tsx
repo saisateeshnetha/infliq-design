@@ -128,6 +128,10 @@ export function ExploreView({
   const screenCount = (activeTab === 'verified' ? verifiedScreens : pulseScreens).length;
   const screen = shown.tab === activeTab ? Math.max(0, Math.min(shown.screen, screenCount - 1)) : 0;
   const shownCount = activeTab === 'verified' ? verifiedPins.length : pulsePins.length;
+  const isMapTab = activeTab !== 'hashtags';
+  // Once opened, the map stays loaded behind the Hashtags tab.
+  const [mapOpened, setMapOpened] = useState(isMapTab);
+  if (isMapTab && !mapOpened) setMapOpened(true);
   const [openTag, setOpenTag] = useState<HashtagTrend | null>(null);
   const [createEventOpen, setCreateEventOpen] = useState(false);
   const [openedAt] = useState(() => new Date().toISOString());
@@ -164,8 +168,8 @@ export function ExploreView({
       </div>
 
       {/* ================= TAB 1 & 2: MAP VIEWS (Global Pulse / Verified) ================= */}
-      {(activeTab === 'global-pulse' || activeTab === 'verified') && (
-        <div className="max-sm:-mx-3 max-sm:-mb-[104px] max-sm:min-h-[calc(100dvh-130px)] max-sm:pb-[62px] relative sm:min-h-[min(calc(100dvh-167px),1400px)] sm:rounded-[25px] bg-[#e6eef3] dark:bg-[#141c2f]">
+      {mapOpened && (
+        <div className={`${isMapTab ? '' : 'hidden'} max-sm:-mx-3 max-sm:-mb-[104px] max-sm:min-h-[calc(100dvh-130px)] max-sm:pb-[62px] relative sm:min-h-[min(calc(100dvh-167px),1400px)] sm:rounded-[25px] bg-[#e6eef3] dark:bg-[#141c2f]`}>
           <div className={`absolute inset-x-0 top-0 overflow-hidden sm:rounded-[25px] ${MAP_HEIGHT}`}>
             <ExploreGoogleMap
               pins={mapPins}
@@ -210,7 +214,7 @@ export function ExploreView({
                   <PulsePinCard
                     pin={pin}
                     onSelect={onSelectEvent}
-                    shape={PULSE_SPOTS[i].shape}
+                    size={PULSE_SPOTS[i].size}
                     dateTag={PULSE_SPOTS[i].dateTag}
                   />
                 </div>
@@ -254,7 +258,7 @@ export function ExploreView({
 
       {/* ================= TAB 3: HASHTAGS (LIVE PULSE) ================= */}
       {activeTab === 'hashtags' && (
-        <div className="px-[3px] pt-[2px] pb-6 [font-family:Inter,var(--font-sans)] tracking-normal">
+        <div className="px-[3px] pt-[2px] pb-6 sm:-mr-[2px] sm:pr-0 sm:pl-[2px] [font-family:Inter,var(--font-sans)] tracking-normal">
           <p className="text-[12px] leading-[18px] tracking-[1.92px] text-[#5f03ff] uppercase dark:text-[#b794ff]">Live pulse</p>
           <div className="mt-1 flex items-end justify-between gap-3">
             <h2 className="text-[32px] leading-10 tracking-[-1.12px] text-[#0a0a0a] dark:text-white">Hot right now</h2>

@@ -2,35 +2,34 @@
  * @module pages/explore/components/PulsePinCard.tsx
  * Picture card for a Global Pulse event or post on the Explore map. Several pictures fan out like a hand of cards.
  */
-import type { CardShape, MapSpot } from '@/pages/explore/components/mapSpots';
+import type { MapSpot } from '@/pages/explore/components/mapSpots';
 import type { ExplorePin } from '@/types';
 
-const SIZE: Record<CardShape, string> = {
-  portrait: 'h-[127px] w-[99px]',
-  tall: 'h-[160px] w-[104px]',
-  wide: 'h-[84px] w-[128px]',
-};
+const CARD_SIZE: MapSpot['size'] = [99, 127];
+/** One card of a fan. */
+const FAN_SIZE: MapSpot['size'] = [87, 115];
 const FRAME = 'overflow-hidden rounded-[10px] border-[3px] border-white bg-white shadow-[0_4px_12px_rgb(0_0_0/0.3)] dark:border-[#1e293b] dark:bg-[#1e293b]';
 const MAX_FAN = 4;
 
 interface PulsePinCardProps {
   pin: ExplorePin;
   onSelect: (pin: ExplorePin) => void;
-  shape?: MapSpot['shape'];
+  size?: MapSpot['size'];
   dateTag?: MapSpot['dateTag'];
 }
 
-export function PulsePinCard({ pin, onSelect, shape = 'portrait', dateTag = 'left' }: PulsePinCardProps) {
+export function PulsePinCard({ pin, onSelect, size = CARD_SIZE, dateTag = 'left' }: PulsePinCardProps) {
   const pictures = pin.stackImages?.length ? pin.stackImages.slice(0, MAX_FAN) : [pin.image];
   const isFan = pictures.length > 1;
-  const size = SIZE[isFan ? 'portrait' : shape];
+  const [width, height] = isFan ? FAN_SIZE : size;
 
   return (
     <button
       type="button"
       aria-label={pin.title}
       onClick={() => onSelect(pin)}
-      className={`pointer-events-auto relative block origin-top-left cursor-pointer transition hover:z-30 hover:brightness-105 max-sm:scale-[0.68] ${size}`}
+      style={{ width, height }}
+      className="pointer-events-auto relative block origin-top-left cursor-pointer transition hover:z-30 hover:brightness-105 max-sm:scale-[0.68]"
     >
       {pictures.map((src, i) => {
         const step = pictures.length - 1 - i;

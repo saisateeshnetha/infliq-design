@@ -4,25 +4,24 @@
  */
 import type { CSSProperties } from 'react';
 
-export type CardShape = 'tall' | 'portrait' | 'wide';
-
 export interface MapSpot {
   /** Left and top on desktop. */
   at: [number, number];
   /** Left and top on phones. */
   phoneAt: [number, number];
-  shape: CardShape;
+  /** Width and height of the card. */
+  size: [number, number];
   dateTag: 'left' | 'right';
 }
 
 export const PULSE_SPOTS: MapSpot[] = [
-  { at: [11, 13.8], phoneAt: [8, 18], shape: 'portrait', dateTag: 'left' },
-  { at: [75.4, 10.8], phoneAt: [57, 11], shape: 'wide', dateTag: 'left' },
-  { at: [14.6, 35.4], phoneAt: [43, 34], shape: 'portrait', dateTag: 'right' },
-  { at: [58, 36], phoneAt: [64, 32], shape: 'portrait', dateTag: 'left' },
-  { at: [11.7, 72.4], phoneAt: [4, 62], shape: 'tall', dateTag: 'right' },
-  { at: [36, 64], phoneAt: [36, 63], shape: 'portrait', dateTag: 'right' },
-  { at: [64.6, 58], phoneAt: [66, 58], shape: 'wide', dateTag: 'right' },
+  { at: [11, 13.8], phoneAt: [8, 18], size: [99, 127], dateTag: 'left' },
+  { at: [75.4, 10.8], phoneAt: [57, 11], size: [124, 83], dateTag: 'left' },
+  { at: [14.6, 35.4], phoneAt: [43, 34], size: [103, 132], dateTag: 'right' },
+  { at: [58, 36], phoneAt: [64, 32], size: [99, 127], dateTag: 'left' },
+  { at: [11.7, 72.4], phoneAt: [4, 62], size: [104, 161], dateTag: 'right' },
+  { at: [36, 64], phoneAt: [36, 63], size: [99, 127], dateTag: 'right' },
+  { at: [64.6, 58], phoneAt: [66, 58], size: [150, 87], dateTag: 'right' },
 ];
 
 export const VERIFIED_SPOTS: Pick<MapSpot, 'at' | 'phoneAt'>[] = [
@@ -33,7 +32,7 @@ export const VERIFIED_SPOTS: Pick<MapSpot, 'at' | 'phoneAt'>[] = [
   { at: [35, 72], phoneAt: [77, 60] },
 ];
 
-export const SPOT_CLASS = 'absolute left-(--spot-px) top-(--spot-py) sm:left-[min(var(--spot-x),calc(100%-140px))] sm:top-(--spot-y)';
+export const SPOT_CLASS = 'absolute left-(--spot-px) top-(--spot-py) sm:left-[min(var(--spot-x),calc(100%-160px))] sm:top-(--spot-y)';
 
 export function spotStyle({ at, phoneAt }: Pick<MapSpot, 'at' | 'phoneAt'>): CSSProperties {
   return {

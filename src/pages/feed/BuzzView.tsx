@@ -2,7 +2,7 @@
  * @module pages/feed/BuzzView.tsx
  * Feed, stories, and buzz view component (BuzzView).
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Bookmark, Heart } from 'lucide-react';
 import Lightbox from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';
@@ -14,24 +14,43 @@ import { runOrUndo } from '@/utils/apiShapes';
 import type { BuzzItem } from '@/types';
 import { EmptyState } from '@/components/common';
 
-/**
- * Figma Buzz mosaic: 31 columns wide, 8 rows (347px) per band. Bands repeat every 13 tiles:
- * tall + four small, tall + tall + two small, then wide + two stacked, then two halves.
- */
+/** The Figma Buzz wall on its 761 px wide column: left, top, width and height of each tile. It starts again after 25 tiles. */
 const BUZZ_TILES = [
-  'row-span-4 sm:row-span-8 sm:col-[1/span_13]',
-  'row-span-2 sm:row-span-4 sm:col-[14/span_9]',
-  'row-span-2 sm:row-span-4 sm:col-[23/span_9]',
-  'row-span-2 sm:row-span-4 sm:col-[14/span_9]',
-  'row-span-2 sm:row-span-4 sm:col-[23/span_9]',
-  'row-span-4 sm:row-span-8 sm:col-[1/span_13]',
-  'row-span-4 sm:row-span-8 sm:col-[14/span_9]',
-  'row-span-2 sm:row-span-4 sm:col-[23/span_9]',
-  'row-span-2 sm:row-span-4 sm:col-[23/span_9]',
-  'row-span-4 sm:row-span-8 sm:col-[1/span_18]',
-  'row-span-2 sm:row-span-4 sm:col-[19/span_13]',
-  'row-span-2 sm:row-span-4 sm:col-[19/span_13]',
+  [0, 0, 307, 347],
+  [313, 0, 220, 175],
+  [539, 0, 221, 175],
+  [313, 182, 220, 165],
+  [539, 182, 221, 165],
+  [0, 354, 307, 347],
+  [313, 354, 220, 347],
+  [539, 354, 221, 175],
+  [539, 540, 221, 165],
+  [0, 713, 437, 347],
+  [445, 713, 315, 175],
+  [445, 895, 315, 165],
+  [0, 1069, 307, 347],
+  [313, 1069, 220, 175],
+  [539, 1069, 221, 175],
+  [313, 1251, 447, 165],
+  [0, 1423, 248, 451],
+  [257, 1423, 249, 451],
+  [515, 1423, 245, 451],
+  [0, 1881, 313, 442],
+  [323, 1884, 437, 439],
+  [0, 2334, 307, 512],
+  [314, 2334, 220, 258],
+  [540, 2334, 221, 258],
+  [314, 2603, 447, 243],
 ];
+const WALL_HEIGHT = 2853;
+
+/** A Figma length as a share of the column, so the wall keeps its shape on a narrower screen. */
+const share = (px: number) => `${(px / 761) * 100}cqw`;
+
+function buzzTile(index: number) {
+  const [left, top, width, height] = BUZZ_TILES[index % BUZZ_TILES.length];
+  return { left, top: top + Math.floor(index / BUZZ_TILES.length) * WALL_HEIGHT, width, height };
+}
 
 interface BuzzViewProps {
   buzzItems: BuzzItem[];
@@ -65,6 +84,8 @@ export function BuzzView({ buzzItems }: BuzzViewProps) {
     );
   }, [buzzItems, effectiveCategory]);
 
+  const wallHeight = Math.max(0, ...filteredItems.map((_, i) => buzzTile(i).top + buzzTile(i).height));
+
   if (buzzItems.length === 0) {
     return (
       <div className="mx-auto w-full max-w-[776px] px-3 py-8 sm:px-5">
@@ -97,16 +118,29 @@ export function BuzzView({ buzzItems }: BuzzViewProps) {
       </div>
       )}
 
-      <div className="grid auto-rows-[78px] grid-flow-dense grid-cols-2 gap-1.5 sm:auto-rows-[37px] sm:grid-cols-[repeat(31,minmax(0,1fr))]">
+      <div className="@container">
+      <div
+        style={{ '--wall': share(wallHeight) } as CSSProperties}
+        className="relative grid auto-rows-[78px] grid-flow-dense grid-cols-2 gap-1.5 sm:block sm:h-(--wall)"
+      >
         {filteredItems.map((item, idx) => {
+          const tile = buzzTile(idx);
           const liked = likedIds[item.id] ?? Boolean(item.liked);
           const saved = savedIds[item.id] ?? Boolean(item.saved);
           return (
             <div
               key={item.id}
               onClick={() => setLightboxIdx(idx)}
-              className={`group relative overflow-hidden rounded-[21px] text-left transition hover:opacity-95 cursor-pointer ${
-                BUZZ_TILES[idx % BUZZ_TILES.length]
+              style={
+                {
+                  '--x': share(tile.left),
+                  '--y': share(tile.top),
+                  '--w': share(tile.width),
+                  '--h': share(tile.height),
+                } as CSSProperties
+              }
+              className={`group relative overflow-hidden rounded-[21px] text-left transition hover:opacity-95 sm:absolute sm:top-(--y) sm:left-(--x) sm:h-(--h) sm:w-(--w) cursor-pointer ${
+                tile.height > 300 ? 'row-span-4' : 'row-span-2'
               }`}
             >
               {item.image ? (
@@ -171,6 +205,7 @@ export function BuzzView({ buzzItems }: BuzzViewProps) {
             </div>
           );
         })}
+      </div>
       </div>
       <Lightbox
         open={lightboxIdx >= 0}
