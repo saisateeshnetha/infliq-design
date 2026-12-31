@@ -2,10 +2,14 @@
  * @module pages/feed/components/PostMedia.tsx
  * Photos of a feed post: carousel plus the desktop mosaic.
  */
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { useSwipeable } from 'react-swipeable';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { FeedPost } from '@/types';
+import { feedFrameRatio } from '@/utils/feedVideo';
+
+/** Shape of the phone photo frame in the Figma feed: a tall photo is cut to it, a wider one keeps its own shape. */
+const PHONE_FRAME = 431 / 475;
 
 /** Desktop photo mosaic from the Figma feed card: one tall photo plus up to four tiles. */
 export function PostMosaic({ images, onClick }: { images: string[]; onClick: () => void }) {
@@ -64,6 +68,7 @@ export function PostMediaGrid({
 }) {
   const imgs = (post.images || []).filter(Boolean);
   const [slideIdx, setSlideIdx] = useState(0);
+  const [ratio, setRatio] = useState(PHONE_FRAME);
   const clickTimerRef = useRef<number | null>(null);
 
   const safeSlideIdx = imgs.length > 0 ? Math.min(slideIdx, imgs.length - 1) : 0;
@@ -97,11 +102,13 @@ export function PostMediaGrid({
     return (
       <div
         onClick={handleMediaClick}
-        className={`relative -mx-6 mb-[11px] flex aspect-[431/475] items-center justify-center overflow-hidden bg-[#f4f4f8] sm:@container sm:mx-0 sm:mb-[18px] sm:block sm:aspect-auto sm:rounded-[21px] dark:bg-[#121024] cursor-pointer ${PHONE_FADE}`}
+        style={{ '--frame': ratio } as CSSProperties}
+        className={`relative -mx-6 mb-[11px] flex aspect-(--frame) items-center justify-center overflow-hidden bg-[#f4f4f8] sm:@container sm:mx-0 sm:mb-[18px] sm:block sm:aspect-auto sm:rounded-[21px] dark:bg-[#121024] cursor-pointer ${PHONE_FADE}`}
       >
         <img
           src={imgs[0]}
           alt=""
+          onLoad={(e) => setRatio(feedFrameRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight, PHONE_FRAME))}
           onError={(e) => {
             e.currentTarget.style.display = 'none';
           }}

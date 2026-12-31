@@ -13,6 +13,8 @@ describe('feed videos', () => {
     expect(feedFrameRatio(1920, 1080)).toBeCloseTo(1.78, 2);
     expect(feedFrameRatio(3000, 1000)).toBe(1.91);
     expect(feedFrameRatio(0, 0)).toBe(0.8);
+    expect(feedFrameRatio(1080, 1920, 0.9)).toBe(0.9);
+    expect(feedFrameRatio(1920, 1080, 0.9)).toBeCloseTo(1.78, 2);
   });
 
   it('finds the video of a post, with its plain file as fallback', () => {

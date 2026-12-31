@@ -26,10 +26,10 @@ export function getPostVideo(post: FeedPost): PostVideo | null {
   };
 }
 
-/** Instagram's feed frames: never taller than 4:5, never wider than 1.91:1. */
-export function feedFrameRatio(width: number, height: number): number {
-  if (!width || !height) return 4 / 5;
-  return Math.min(1.91, Math.max(4 / 5, width / height));
+/** Instagram's feed frames: never taller than `tallest` (4:5 for a video), never wider than 1.91:1. */
+export function feedFrameRatio(width: number, height: number, tallest = 4 / 5): number {
+  if (!width || !height) return tallest;
+  return Math.min(1.91, Math.max(tallest, width / height));
 }
 
 interface FeedPlayback {

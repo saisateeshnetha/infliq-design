@@ -111,7 +111,7 @@ export function FeedVideo({ video, audio, onDoubleTapLike }: FeedVideoProps) {
     <div
       ref={boxRef}
       style={{ '--frame': ratio } as CSSProperties}
-      className="relative aspect-(--frame) w-full overflow-hidden bg-black sm:rounded-[8px]"
+      className="relative aspect-(--frame) w-full overflow-hidden bg-black sm:aspect-[max(var(--frame),0.917)] sm:rounded-[21px]"
     >
       <video
         ref={videoRef}

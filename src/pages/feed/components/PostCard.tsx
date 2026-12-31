@@ -322,7 +322,7 @@ export function PostCard({
     <div
       className={
         video
-          ? 'absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 bg-linear-to-b from-black/60 to-transparent px-4 pt-3 pb-8 text-white sm:rounded-t-[8px] sm:px-3'
+          ? 'absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 bg-linear-to-b from-black/60 to-transparent px-4 pt-3 pb-8 text-white sm:rounded-t-[21px] sm:px-3'
           : 'mb-[17px] flex items-center justify-between gap-3 sm:mb-4'
       }
     >
@@ -408,7 +408,7 @@ export function PostCard({
   return (
     <article className="-mx-3 bg-white max-sm:flex max-sm:flex-col px-6 dark:bg-[#0b0f1a] sm:mx-0 sm:rounded-[25px] sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] sm:px-[18px] sm:pt-[13px] sm:pb-[23px] sm:dark:bg-[#111827] dark:shadow-none">
       {video ? (
-        <div className="relative -mx-6 mb-[11px] sm:mx-auto sm:mb-4 sm:w-[min(100%,468px)]">
+        <div className="relative -mx-6 mb-[11px] sm:mx-0 sm:mb-4">
           <FeedVideo video={video} audio={post.audio} onDoubleTapLike={likeByDoubleTap} />
           {authorRow}
           {heart}
