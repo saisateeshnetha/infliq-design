@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { MoreVertical, Orbit, Plus, X } from 'lucide-react';
+import { MoreVertical, UsersRound, Plus, X } from 'lucide-react';
 import { errorMessage } from '@/utils/apiShapes';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import type { useCommunityController } from '@/hooks/controllers/useCommunityController';
@@ -58,7 +58,7 @@ export function CommunityHomeView({
                 <img src={group.iconSrc} alt="" className="h-[49px] w-[49px] shrink-0 rounded-full object-contain" />
               ) : (
                 <span className="inline-flex h-[49px] w-[49px] shrink-0 items-center justify-center rounded-full bg-[#b8dffd] text-[#1d4ed8]">
-                  <Orbit className="h-5 w-5" />
+                  <UsersRound className="h-5 w-5" />
                 </span>
               )}
               <h2 className="text-[14px] font-extrabold text-black dark:text-[#f8fafc]">{group.name}</h2>
@@ -125,7 +125,7 @@ export function CommunityHomeView({
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center">
-                <Orbit className="h-10 w-10 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
+                <UsersRound className="h-10 w-10 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
               </div>
             )}
           </button>

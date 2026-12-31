@@ -10,7 +10,7 @@ import {
   Calendar,
   Briefcase,
   Gem,
-  Orbit,
+  UsersRound,
   Factory,
   Landmark,
   Sprout,
@@ -59,7 +59,7 @@ function CategoryBadge({ item }: { item: CommunityItem }) {
     >
       {item.lucideIcon === 'briefcase' && <Briefcase className={lucideCls} />}
       {item.lucideIcon === 'gem' && <Gem className={lucideCls} />}
-      {(!item.lucideIcon || item.lucideIcon === 'orbit') && <Orbit className={lucideCls} />}
+      {(!item.lucideIcon || item.lucideIcon === 'orbit') && <UsersRound className={lucideCls} />}
       {item.lucideIcon === 'factory' && <Factory className={lucideCls} />}
       {item.lucideIcon === 'landmark' && <Landmark className={lucideCls} />}
       {item.lucideIcon === 'sprout' && <Sprout className={lucideCls} />}
@@ -213,7 +213,7 @@ export function CommunityDirectoryView({
                     <img src={c.image} alt={c.name} className="h-full w-full object-cover" />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center">
-                      <Orbit className="h-8 w-8 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
+                      <UsersRound className="h-8 w-8 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
                     </span>
                   )}
                 </button>

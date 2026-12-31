@@ -2,7 +2,7 @@
  * @module pages/community/components/CommunityDetailsModal.tsx
  * Shows what a community is about before joining it.
  */
-import { Orbit } from 'lucide-react';
+import { UsersRound } from 'lucide-react';
 import { ModalShell, PRIMARY_BTN, SMALL_BTN } from '@/components/common/ui';
 import type { CommunityItem } from '@/types';
 
@@ -33,7 +33,7 @@ export function CommunityDetailsModal({
           <img src={community.image} alt="" className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
-            <Orbit className="h-10 w-10 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
+            <UsersRound className="h-10 w-10 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
           </div>
         )}
       </div>
