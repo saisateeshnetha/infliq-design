@@ -39,6 +39,7 @@ function SettingIcon({ id }: { id: string }) {
 }
 
 /** Web spacing of the sidebar groups after the first, as in the design. */
+const UNDER_ABOUT = ['terms', 'privacy'];
 const GROUP_SPACE = [
   '',
   'md:pt-[35px] md:[&>p]:mb-6',
@@ -172,7 +173,7 @@ export function SettingsLayoutView({
       <div className="mx-auto flex max-w-[1728px]">
         {/* Left Settings Sidebar matching 238px Figma width & flush left purple indicator bar */}
         <aside
-          className={`w-full md:w-[238px] shrink-0 border-r [border-image:linear-gradient(to_bottom,transparent,rgba(128,128,128,0.25)_90px)_1] py-4 md:min-h-[calc(100vh-82px)] md:pt-[30px] [@media(min-width:1024px)_and_(min-height:1000px)]:pt-[93px] ${
+          className={`w-full md:w-[238px] shrink-0 border-r [border-image:linear-gradient(to_bottom,transparent,rgba(128,128,128,0.25)_90px)_1] py-4 md:min-h-[calc(100vh-82px)] md:dark:bg-linear-to-b md:dark:from-[#0b0f1a] md:dark:to-[#0f172a] md:pt-[30px] [@media(min-width:1024px)_and_(min-height:1000px)]:pt-[93px] ${
             ctrl.mobileSettingsDetailOpen ? 'hidden md:block' : 'block'
           }`}
         >
@@ -196,7 +197,7 @@ export function SettingsLayoutView({
                 </p>
 
                 <div className="space-y-1">
-                  {group.items.map((item) => {
+                  {group.items.filter((item) => !UNDER_ABOUT.includes(item.id)).map((item) => {
                     const active = ctrl.settingsSection === item.id;
                     return (
                       <button

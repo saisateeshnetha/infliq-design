@@ -14,14 +14,14 @@ export const ROW_TEXT =
 export const GROUP_TITLE = 'text-[20px] leading-7 font-bold text-black dark:text-white';
 export const FOOTNOTE = 'text-[12px] leading-4 font-medium text-[#595959] dark:text-slate-400';
 export const SEARCH_BOX =
-  'flex h-12 items-center gap-2.5 rounded-[15px] border border-[#efefef] bg-[#efefef] px-3.5 md:h-[55px] md:border-[#d9d9d9] md:bg-white dark:border-white/15 dark:bg-[#111827]';
+  'flex h-12 items-center gap-2.5 rounded-[15px] border border-[#efefef] bg-[#efefef] px-3.5 md:h-[55px] md:border-[#d9d9d9] md:bg-white dark:border-white/10 dark:bg-[#1e293b]';
 export const SEARCH_ICON = 'h-5 w-5 shrink-0 text-[#545f71] md:h-6 md:w-6 md:text-[#200e32] dark:text-slate-400';
 export const SEARCH_INPUT =
   'w-full bg-transparent text-[14px] outline-none placeholder:text-[#545f71] md:text-[16px] md:font-medium md:placeholder:text-[#595959] dark:placeholder:text-slate-400';
 const BUTTON =
   'inline-flex h-[55px] shrink-0 items-center justify-center px-6 text-[16px] leading-6 font-medium transition max-md:w-full md:min-w-[208px] disabled:opacity-60 cursor-pointer';
 export const PRIMARY_BUTTON = `${BUTTON} rounded-[10px] bg-[#5f03ff] text-white hover:bg-[#4900cc]`;
-export const SECONDARY_BUTTON = `${BUTTON} rounded-[30px] border border-[#d9d9d9] text-black hover:border-[#5f03ff] dark:border-white/20 dark:text-white`;
+export const SECONDARY_BUTTON = `${BUTTON} rounded-[30px] border border-[#d9d9d9] text-black hover:border-[#5f03ff] dark:border-white/10 dark:bg-[#1e293b] dark:text-white`;
 
 /** Page title of a settings page. Phones show their own, shorter heading under the top bar. */
 export function SettingsHead({

@@ -55,7 +55,7 @@ export function ChangePasswordForm({ panel }: { panel: SettingsPanelState }) {
           <span className="block text-[12px] leading-4 font-medium text-[#595959] md:text-[16px] md:leading-6 md:text-black dark:text-slate-300 md:dark:text-white">
             {item.label}
           </span>
-          <div className="mt-2 flex h-12 items-center gap-2.5 rounded-[15px] border border-[#d9d9d9] px-3.5 md:h-[55px] dark:border-white/15 dark:bg-[#111827]">
+          <div className="mt-2 flex h-12 items-center gap-2.5 rounded-[15px] border border-[#d9d9d9] px-3.5 md:h-[55px] dark:border-white/10 dark:bg-[#1e293b]">
             <KeyRound className="h-6 w-6 shrink-0 text-[#200e32] max-md:h-5 max-md:w-5 dark:text-slate-400" />
             <input
               type={item.show ? 'text' : 'password'}

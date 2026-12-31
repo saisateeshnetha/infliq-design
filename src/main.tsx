@@ -14,6 +14,13 @@ import './index.css';
 initTelemetry();
 initFirebase();
 
+// Very small phones (under 320px) show the 320px layout scaled to fit.
+if (window.screen.width < 320) {
+  document
+    .querySelector('meta[name="viewport"]')
+    ?.setAttribute('content', 'width=320, viewport-fit=cover');
+}
+
 if (typeof window !== 'undefined') {
   window.addEventListener('unhandledrejection', (event) => {
     Sentry.captureException(event.reason);

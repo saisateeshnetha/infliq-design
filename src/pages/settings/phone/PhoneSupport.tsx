@@ -23,7 +23,7 @@ import wordmarkLight from '@/assets/logo-wordmark-light.svg';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { useGetSupportTicketsQuery } from '@/services/api';
 import { asList, formatDate, pick } from '@/utils/apiShapes';
-import { aboutPolicies } from '@/pages/settings/settingsContent';
+import { aboutPolicies, policyPage } from '@/pages/settings/settingsContent';
 import { ReportProblemForm, SupportTickets } from '@/pages/settings/sections/HelpSection';
 import {
   RequestVerificationButton,
@@ -161,7 +161,7 @@ export function PhoneHelp({ panel }: { panel: SettingsPanelState }) {
 }
 
 export function PhoneAbout({ panel }: { panel: SettingsPanelState }) {
-  const { settingsContent, isDark } = panel;
+  const { settingsContent, isDark, setSettingsSection } = panel;
   const [open, setOpen] = useState<string | null>(null);
   const row = (key: string) => ({
     expanded: open === key,
@@ -212,7 +212,20 @@ export function PhoneAbout({ panel }: { panel: SettingsPanelState }) {
         {policies.map(([title, subtitle, body]) => (
           <div key={title}>
             <NavRow title={title} {...row(title)} />
-            {open === title && <PhoneNote>{body || subtitle}</PhoneNote>}
+            {open === title && (
+              <div className="pb-3 text-[14px]">
+                <PhoneNote>{body || subtitle}</PhoneNote>
+                {policyPage(title) && (
+                  <button
+                    type="button"
+                    onClick={() => setSettingsSection(policyPage(title) as string)}
+                    className="mt-2 block font-medium text-[#5f03ff] hover:underline dark:text-[#b794ff] cursor-pointer"
+                  >
+                    Read the full page
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         ))}
       </PhoneGroup>

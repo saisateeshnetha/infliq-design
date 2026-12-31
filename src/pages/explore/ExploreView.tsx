@@ -69,7 +69,7 @@ const TAG_COLORS = [
 ];
 
 /** One screen of map: everything between the tabs and the bottom of the window. */
-const MAP_HEIGHT = 'h-[calc(100dvh-192px)] sm:h-[calc(100dvh-167px)]';
+const MAP_HEIGHT = 'h-[calc(100dvh-192px)] sm:h-[min(calc(100dvh-167px),1400px)]';
 
 interface ExploreViewProps {
   activeTab: ExploreTabId;
@@ -150,7 +150,7 @@ export function ExploreView({
 
       {/* ================= TAB 1 & 2: MAP VIEWS (Global Pulse / Verified) ================= */}
       {(activeTab === 'global-pulse' || activeTab === 'verified') && (
-        <div className="max-sm:-mx-3 max-sm:-mb-[104px] max-sm:min-h-[calc(100dvh-130px)] max-sm:pb-[62px] relative sm:min-h-[calc(100dvh-167px)] sm:rounded-[25px] bg-[#e6eef3] dark:bg-[#141c2f]">
+        <div className="max-sm:-mx-3 max-sm:-mb-[104px] max-sm:min-h-[calc(100dvh-130px)] max-sm:pb-[62px] relative sm:min-h-[min(calc(100dvh-167px),1400px)] sm:rounded-[25px] bg-[#e6eef3] dark:bg-[#141c2f]">
           <div className={`absolute inset-x-0 top-0 overflow-hidden sm:rounded-[25px] ${MAP_HEIGHT}`}>
             <ExploreGoogleMap
               pins={mapPins}

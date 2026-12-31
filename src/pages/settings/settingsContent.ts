@@ -52,6 +52,12 @@ const DEFAULT_POLICIES = [
   ],
 ];
 
+/** The full page that belongs to a policy, when there is one. */
+export function policyPage(title: string): string | null {
+  if (/terms/i.test(title)) return 'terms';
+  return /privacy/i.test(title) ? 'privacy' : null;
+}
+
 /** Title, subtitle and text of every policy; the server's own texts win. */
 export function aboutPolicies(policies?: Array<Record<string, unknown>>): string[][] {
   if (!Array.isArray(policies) || policies.length === 0) return DEFAULT_POLICIES;

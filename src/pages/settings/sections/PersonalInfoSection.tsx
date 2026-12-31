@@ -135,7 +135,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
                   <span className="md:hidden">{field.phoneLabel ?? field.label}</span>
                 </span>
                 <div
-                  className={`mt-1.5 flex h-[52px] items-center gap-2.5 rounded-[15px] border px-4 max-md:h-12 max-md:px-3.5 dark:bg-[#111827] ${borderClass}`}
+                  className={`mt-1.5 flex h-[52px] items-center gap-2.5 rounded-[15px] border px-4 max-md:h-12 max-md:px-3.5 dark:bg-[#1e293b] ${borderClass}`}
                 >
                   {field.icon && (
                     <field.icon className="h-4 w-4 shrink-0 max-md:hidden text-[#475467] dark:text-slate-400" />
@@ -217,7 +217,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
           value={personalForm.bio}
           onChange={(e) => setPersonalForm((p) => ({ ...p, bio: e.target.value }))}
           placeholder="Tell people a little about yourself..."
-          className="mt-1.5 w-full rounded-[15px] border border-[#d0d5dd] bg-transparent p-4 text-[13.5px] text-black outline-none placeholder:text-[#737373] dark:border-white/15 dark:bg-[#111827] dark:text-white"
+          className="mt-1.5 w-full rounded-[15px] border border-[#d0d5dd] bg-transparent p-4 text-[13.5px] text-black outline-none placeholder:text-[#737373] dark:border-white/10 dark:bg-[#1e293b] dark:text-white"
         />
       </label>
 

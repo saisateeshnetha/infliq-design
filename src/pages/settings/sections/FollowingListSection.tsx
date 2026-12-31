@@ -69,7 +69,7 @@ export function FollowingListSection({ panel }: { panel: SettingsPanelState }) {
         <FigmaIcon src={FIGMA_ICONS.filterList} mode="mask" className="h-6 w-6 shrink-0 text-[#200e32] max-md:hidden dark:text-slate-300" />
       </label>
 
-      <div className="mt-[33px] mb-[22px] flex items-start justify-between gap-4 max-md:hidden">
+      <div className="mt-[33px] mb-[22px] flex flex-wrap items-start justify-between gap-4 max-md:hidden">
         <div className="flex gap-3.5 xl:gap-[34px]">
           {['Following', 'Followers', 'Requests'].map((tab) => {
             const active = followTab === tab;

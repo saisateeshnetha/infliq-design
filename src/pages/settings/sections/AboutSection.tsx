@@ -4,11 +4,11 @@
  */
 import { BrandMark } from '@/components/common/BrandMark';
 import { FOOTNOTE, GROUP_TITLE, NavRow, SettingsHead } from '@/pages/settings/components/SettingsRows';
-import { aboutPolicies } from '@/pages/settings/settingsContent';
+import { aboutPolicies, policyPage } from '@/pages/settings/settingsContent';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
 export function AboutSection({ panel }: { panel: SettingsPanelState }) {
-  const { aboutDocModal, setAboutDocModal, settingsContent, isDark } = panel;
+  const { aboutDocModal, setAboutDocModal, settingsContent, isDark, setSettingsSection } = panel;
 
   return (
     <div className="[--nav-top:4px] [--nav-bottom:12px]">
@@ -38,7 +38,20 @@ export function AboutSection({ panel }: { panel: SettingsPanelState }) {
               expanded={expanded}
               onClick={() => setAboutDocModal(expanded ? null : { title, body })}
             />
-            {expanded && <p className="py-4 text-[14px] leading-6 text-[#595959] dark:text-slate-300">{body}</p>}
+            {expanded && (
+              <div className="py-4 text-[14px] leading-6 text-[#595959] dark:text-slate-300">
+                <p>{body}</p>
+                {policyPage(title) && (
+                  <button
+                    type="button"
+                    onClick={() => setSettingsSection(policyPage(title) as string)}
+                    className="mt-2 block font-medium text-[#5f03ff] hover:underline dark:text-[#b794ff] cursor-pointer"
+                  >
+                    Read the full page
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         );
       })}
