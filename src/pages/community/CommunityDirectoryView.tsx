@@ -26,13 +26,14 @@ import type { CommunityItem } from '@/types';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { UnreadDot } from '@/components/notifications/UnreadDot';
 import { CommunityDetailsModal } from '@/pages/community/components/CommunityDetailsModal';
+import { CommunityPicture } from '@/pages/community/components/CommunityPicture';
 import { CommunityMembersModal } from '@/pages/community/components/CommunityMembersModal';
 
 function CategoryBadge({ item }: { item: CommunityItem }) {
   if (item.iconSrc && item.fullIcon) {
     return (
       <div className="flex h-[86px] w-[86px] items-center justify-center rounded-full border-[3px] border-white bg-white dark:border-[#111827]">
-        <img src={item.iconSrc} alt="" className="h-full w-full rounded-full object-cover" />
+        <CommunityPicture src={item.iconSrc} className="h-full w-full rounded-full object-cover" />
       </div>
     );
   }
@@ -199,13 +200,7 @@ export function CommunityDirectoryView({
                   aria-label={`About ${c.name}`}
                   className="block h-full w-full cursor-pointer"
                 >
-                  {c.image ? (
-                    <img src={c.image} alt={c.name} className="h-full w-full object-cover" />
-                  ) : (
-                    <span className="flex h-full w-full items-center justify-center">
-                      <UsersRound className="h-8 w-8 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
-                    </span>
-                  )}
+                  <CommunityPicture src={c.image} alt={c.name} className="h-full w-full object-cover" />
                 </button>
                 <button
                   type="button"

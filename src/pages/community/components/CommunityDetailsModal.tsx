@@ -2,8 +2,8 @@
  * @module pages/community/components/CommunityDetailsModal.tsx
  * Shows what a community is about before joining it.
  */
-import { UsersRound } from 'lucide-react';
 import { ModalShell, PRIMARY_BTN, SMALL_BTN } from '@/components/common/ui';
+import { CommunityPicture } from '@/pages/community/components/CommunityPicture';
 import type { CommunityItem } from '@/types';
 
 interface CommunityDetailsModalProps {
@@ -28,14 +28,8 @@ export function CommunityDetailsModal({
 
   return (
     <ModalShell title={community.name} onClose={onClose}>
-      <div className="h-[180px] overflow-hidden rounded-[16px] bg-gradient-to-br from-[#5f03ff]/15 to-[#3b82f6]/15 dark:from-[#5f03ff]/20 dark:to-[#16132b]">
-        {community.image ? (
-          <img src={community.image} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center">
-            <UsersRound className="h-10 w-10 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
-          </div>
-        )}
+      <div className="min-h-[180px] overflow-hidden rounded-[16px] bg-gradient-to-br from-[#5f03ff]/15 to-[#3b82f6]/15 dark:from-[#5f03ff]/20 dark:to-[#16132b]">
+        <CommunityPicture src={community.image} className="block max-h-[50dvh] min-h-[180px] w-full object-cover" />
       </div>
       <p className="mt-3 text-xs font-semibold text-[#5f03ff] dark:text-[#b794ff]">{facts.join(' · ')}</p>
       <p className="mt-2 text-sm break-words whitespace-pre-line text-black dark:text-slate-200">

@@ -13,6 +13,7 @@ import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { CommunityDetailsModal } from '@/pages/community/components/CommunityDetailsModal';
 import { PicturePicker } from '@/pages/community/components/PicturePicker';
 import { uploadFileToS3 } from '@/services/s3UploadService';
+import { CommunityPicture } from '@/pages/community/components/CommunityPicture';
 import { CommunityMembersModal } from '@/pages/community/components/CommunityMembersModal';
 
 interface CommunityHomeViewProps {
@@ -59,13 +60,15 @@ export function CommunityHomeView({
               onClick={() => setDetailsId(group.id)}
               className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
             >
-              {group.iconSrc ? (
-                <img src={group.iconSrc} alt="" className="h-[49px] w-[49px] shrink-0 rounded-full object-cover" />
-              ) : (
-                <span className="inline-flex h-[49px] w-[49px] shrink-0 items-center justify-center rounded-full bg-[#b8dffd] text-[#1d4ed8]">
-                  <UsersRound className="h-5 w-5" />
-                </span>
-              )}
+              <CommunityPicture
+                src={group.iconSrc}
+                className="h-[49px] w-[49px] shrink-0 rounded-full object-cover"
+                fallback={
+                  <span className="inline-flex h-[49px] w-[49px] shrink-0 items-center justify-center rounded-full bg-[#b8dffd] text-[#1d4ed8]">
+                    <UsersRound className="h-5 w-5" />
+                  </span>
+                }
+              />
               <h2 className="text-[14px] font-extrabold text-black dark:text-[#f8fafc]">{group.name}</h2>
             </button>
             <div className="relative">
@@ -121,18 +124,13 @@ export function CommunityHomeView({
             type="button"
             onClick={() => setDetailsId(group.id)}
             aria-label={`About ${group.name}`}
-            className="block h-[187px] w-full cursor-pointer overflow-hidden rounded-[21px] bg-gradient-to-br from-[#5f03ff]/15 to-[#3b82f6]/15 dark:from-[#5f03ff]/20 dark:to-[#16132b]">
-            {group.image ? (
-              <img
-                src={group.image}
-                alt={group.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center">
-                <UsersRound className="h-10 w-10 text-[#5f03ff]/60 dark:text-[#b794ff]/60" />
-              </div>
-            )}
+            className="@container block min-h-[187px] w-full cursor-pointer overflow-hidden rounded-[21px] bg-gradient-to-br from-[#5f03ff]/15 to-[#3b82f6]/15 dark:from-[#5f03ff]/20 dark:to-[#16132b]">
+            {/* The cover keeps its own shape: a thin banner fills the 187 px of the design, a tall photo is cut like in the feed. */}
+            <CommunityPicture
+              src={group.image}
+              alt={group.name}
+              className="block max-h-[109cqw] min-h-[187px] w-full object-cover"
+            />
           </button>
 
           <p className="mt-[15px] text-[16px] leading-[21px] text-black dark:text-[#f8fafc]">
