@@ -90,7 +90,7 @@ export function FeedView({
   return (
     <div className="mx-auto w-full max-w-[776px] px-3 py-4 sm:px-5 xl:max-w-none xl:px-0 xl:pt-[35px]">
       {/* Stories Strip */}
-      <section className="group relative mb-5">
+      <section className="group relative mb-5 xl:mb-8">
         <div
           ref={storiesScrollRef}
           className="no-scrollbar flex items-center gap-[11px] overflow-x-auto pb-1.5 max-sm:-mx-3 max-sm:scroll-px-[23px] max-sm:px-[23px]"

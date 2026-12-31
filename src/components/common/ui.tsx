@@ -56,11 +56,12 @@ export function ListStatus({
   emptyText,
 }: {
   loading: boolean;
-  error: boolean;
+  /** True, or the reason to show. */
+  error: boolean | string;
   empty: boolean;
   emptyText: string;
 }) {
-  const text = loading ? 'Loading…' : error ? 'Could not load this right now.' : empty ? emptyText : '';
+  const text = loading ? 'Loading…' : error ? (error === true ? 'Could not load this right now.' : error) : empty ? emptyText : '';
   if (!text) return null;
   return <p className="py-3 text-center text-xs text-slate-500 dark:text-slate-400">{text}</p>;
 }

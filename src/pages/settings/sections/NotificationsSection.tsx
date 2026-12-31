@@ -15,7 +15,7 @@ export function NotificationsSection({ panel }: { panel: SettingsPanelState }) {
   return (
     <div>
       <SettingsHead title="Notification Preferences" text="Choose what you hear about and how we reach you." />
-      <div className="[--row:105px]">
+      <div className="[--row:105px] md:[&>*]:pt-[13px]">
         <ToggleRow
           title="Pause all notifications"
           subtitle="Temporarily stop push notifications. Your other settings stay the same."
@@ -32,7 +32,7 @@ export function NotificationsSection({ panel }: { panel: SettingsPanelState }) {
       {row('pushFollowers', 'Followers and follow requests', 'New followers and requests to connect.')}
       {row('pushLiveVideo', 'Live and video', 'Live broadcasts and new videos from people you follow.')}
       {row('pushRecommendations', 'Recommendations', 'Suggested accounts, posts and community highlights.')}
-      <div className="pt-3.5 [--row:120px]">
+      <div className="max-md:pt-3.5 [--row:120px] md:[&>*]:pt-[26px]">
         {row('emailNotifications', 'Email notifications', 'Account updates, security notices and product news.')}
       </div>
       <p className={`mt-6 ${FOOTNOTE}`}>

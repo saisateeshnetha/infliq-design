@@ -95,6 +95,15 @@ const baseQueryWithAuth: BaseQueryFn<
     }
   }
 
+  // A busy server (503) says how long to wait. Only reads repeat by themselves.
+  if (result.error?.status === 503 && (typeof args === 'string' || (args.method ?? 'GET') === 'GET')) {
+    const seconds = Number(result.meta?.response?.headers.get('retry-after') || 2);
+    if (seconds <= 15) {
+      await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+      if (!api.signal.aborted) result = await rawBaseQuery(args, api, extraOptions);
+    }
+  }
+
   return result;
 };
 

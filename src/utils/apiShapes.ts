@@ -99,8 +99,48 @@ export function isConnectionError(error: unknown): boolean {
   return e?.status === 'FETCH_ERROR' || e?.status === 'TIMEOUT_ERROR';
 }
 
+/** Status, code and body of a failed request, from either of the app's two API clients. */
+export function apiFailure(error: unknown): { status?: unknown; code?: string; data?: ApiRecord } {
+  const e = error as
+    | { status?: unknown; data?: ApiRecord; response?: { status?: number; data?: ApiRecord } }
+    | undefined;
+  const data = e?.response?.data ?? e?.data;
+  const code = typeof data?.code === 'string' ? data.code : undefined;
+  return { status: e?.response?.status ?? e?.status, code, data };
+}
+
+export const PRIVATE_ACCOUNT_MESSAGE = 'This account is private';
+
+/** Why a post or its lists could not be shown; an empty string when there was no error. */
+export function loadErrorText(error: unknown): string {
+  if (!error) return '';
+  if (isConnectionError(error)) return NO_CONNECTION_MESSAGE;
+  const { status, code } = apiFailure(error);
+  if (code === 'PRIVATE_ACCOUNT') return PRIVATE_ACCOUNT_MESSAGE;
+  if (status === 403) return 'You cannot see this post';
+  if (status === 404) return 'This post is no longer available';
+  return 'Please try again';
+}
+
+/** The owner's profile, when a PRIVATE_ACCOUNT answer names one. */
+export function privateAccountOwner(error: unknown): ApiPerson | null {
+  const { data } = apiFailure(error);
+  const raw = [data?.author, data?.owner, data?.user].find((v) => v && typeof v === 'object');
+  const person = raw ? toPerson(raw as ApiRecord) : null;
+  return person?.id ? person : null;
+}
+
+/** Ids asked for but missing from a metrics answer. An empty answer hides nothing. */
+export function leftOutPosts(asked: string[], metrics: object): string[] {
+  return Object.keys(metrics).length === 0 ? [] : asked.filter((id) => !(id in metrics));
+}
+
 export function errorMessage(error: unknown, fallback: string): string {
   if (isConnectionError(error)) return NO_CONNECTION_MESSAGE;
+  const { status, code } = apiFailure(error);
+  if (code === 'PRIVATE_ACCOUNT') return PRIVATE_ACCOUNT_MESSAGE;
+  if (status === 503) return 'Please try again';
+  if (status === 504) return 'This is taking too long. Check if it worked before trying again.';
   const data = (error as { data?: { message?: unknown; error?: unknown } } | undefined)?.data;
   const msg = data?.message ?? data?.error;
   return typeof msg === 'string' && msg ? msg : fallback;

@@ -7,7 +7,14 @@ import {
   useGetPostLikesQuery,
   useSyncPostReactMutation,
 } from '@/services/api';
-import { asList, pick, runAction, toPerson, type ApiRecord } from '@/utils/apiShapes';
+import {
+  asList,
+  pick,
+  runAction,
+  toPerson,
+  type ApiRecord,
+  loadErrorText,
+} from '@/utils/apiShapes';
 import { ListStatus, ModalShell, PersonRow } from '@/components/common/ui';
 
 const REACTIONS = [
@@ -71,11 +78,11 @@ export function PostLikesModal({
   onClose: () => void;
   onOpenProfile?: (userId: string, username?: string) => void;
 }) {
-  const { data, isLoading, isError } = useGetPostLikesQuery(postId);
+  const { data, isLoading, error } = useGetPostLikesQuery(postId);
   const people = asList(data?.likes ?? data?.users).map(toPerson);
   return (
     <ModalShell title="Likes" onClose={onClose}>
-      <ListStatus loading={isLoading} error={isError} empty={people.length === 0} emptyText="No likes yet." />
+      <ListStatus loading={isLoading} error={loadErrorText(error)} empty={people.length === 0} emptyText="No likes yet." />
       {people.map((p) => (
         <PersonRow
           key={p.id}

@@ -11,6 +11,8 @@ import type { useCommunityController } from '@/hooks/controllers/useCommunityCon
 import { EmptyState } from '@/components/common';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { CommunityDetailsModal } from '@/pages/community/components/CommunityDetailsModal';
+import { PicturePicker } from '@/pages/community/components/PicturePicker';
+import { uploadFileToS3 } from '@/services/s3UploadService';
 import { CommunityMembersModal } from '@/pages/community/components/CommunityMembersModal';
 
 interface CommunityHomeViewProps {
@@ -29,6 +31,9 @@ export function CommunityHomeView({
   const [newName, setNewName] = useState('');
   const [newCategory, setNewCategory] = useState('Creators');
   const [newDesc, setNewDesc] = useState('');
+  const [icon, setIcon] = useState<File | null>(null);
+  const [banner, setBanner] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [membersTarget, setMembersTarget] = useState<{ id: string; name: string } | null>(null);
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const details = community.featured.find((c) => c.id === detailsId);
@@ -55,7 +60,7 @@ export function CommunityHomeView({
               className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
             >
               {group.iconSrc ? (
-                <img src={group.iconSrc} alt="" className="h-[49px] w-[49px] shrink-0 rounded-full object-contain" />
+                <img src={group.iconSrc} alt="" className="h-[49px] w-[49px] shrink-0 rounded-full object-cover" />
               ) : (
                 <span className="inline-flex h-[49px] w-[49px] shrink-0 items-center justify-center rounded-full bg-[#b8dffd] text-[#1d4ed8]">
                   <UsersRound className="h-5 w-5" />
@@ -225,25 +230,39 @@ export function CommunityHomeView({
                   toast.error('Community name must be at least 2 characters');
                   return;
                 }
+                setUploading(true);
                 try {
+                  const [iconUrl, coverUrl] = await Promise.all(
+                    [icon, banner].map(async (file) => (file ? (await uploadFileToS3(file)).publicUrl : undefined))
+                  );
                   await community
                     .createCommunity({
                       name,
                       category: newCategory,
                       description: newDesc.trim() || undefined,
+                      iconUrl,
+                      coverUrl,
                     })
                     .unwrap();
                   toast.success('Community created');
                   setNewName('');
                   setNewCategory('Creators');
                   setNewDesc('');
+                  setIcon(null);
+                  setBanner(null);
                   setCreateOpen(false);
                 } catch (error) {
                   toast.error(errorMessage(error, 'Unable to create community'));
+                } finally {
+                  setUploading(false);
                 }
               }}
               className="space-y-3.5"
             >
+              <div className="grid grid-cols-2 gap-3">
+                <PicturePicker label="Profile image" file={icon} onChange={setIcon} />
+                <PicturePicker label="Banner" file={banner} onChange={setBanner} />
+              </div>
               <label className="block">
                 <span className="text-xs font-semibold text-black dark:text-slate-200">
                   Community Name
@@ -289,10 +308,10 @@ export function CommunityHomeView({
               </label>
               <button
                 type="submit"
-                disabled={community.isCreatingCommunity}
+                disabled={uploading || community.isCreatingCommunity}
                 className="h-11 w-full rounded-xl bg-[#5f03ff] text-sm font-semibold text-white transition hover:bg-[#4900cc] disabled:opacity-60 cursor-pointer"
               >
-                {community.isCreatingCommunity ? 'Creating...' : 'Create Community'}
+                {uploading || community.isCreatingCommunity ? 'Creating...' : 'Create Community'}
               </button>
             </form>
           </div>

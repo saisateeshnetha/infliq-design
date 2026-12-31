@@ -167,6 +167,8 @@ httpClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =
   return config;
 });
 
+/** When the server asks for a longer wait than this, the error is shown instead. */
+const MAX_RETRY_AFTER_SEC = 15;
 const TRANSIENT_STATUS = new Set([408, 429, 502, 503, 504]);
 
 httpClient.interceptors.response.use(
@@ -195,16 +197,19 @@ httpClient.interceptors.response.use(
     }
     const retryCount = original._retryCount ?? 0;
     const isAuthRoute = (original.url || '').includes('/api/auth/');
+    const isRead = (original.method || 'get').toLowerCase() === 'get';
+    const retryAfterSec = Number(error.response?.headers?.['retry-after'] || NaN);
     const shouldRetry =
       !(status === 429 && isAuthRoute) &&
       (TRANSIENT_STATUS.has(status) || !error.response) &&
+      // The server may have finished a change that timed out; repeating it could do it twice.
+      (isRead || (status !== 504 && status !== 408)) &&
+      !(retryAfterSec > MAX_RETRY_AFTER_SEC) &&
       retryCount < 2;
     if (shouldRetry) {
       original._retryCount = retryCount + 1;
-      const retryAfterHeader = error.response?.headers?.['retry-after'];
-      const retryAfterSec = retryAfterHeader ? Number(retryAfterHeader) : NaN;
       const delayMs = Number.isFinite(retryAfterSec)
-        ? Math.min(retryAfterSec * 1000, 5000)
+        ? retryAfterSec * 1000
         : 300 * 2 ** retryCount + Math.floor(Math.random() * 120);
       await new Promise((r) => setTimeout(r, delayMs));
       return httpClient(original);

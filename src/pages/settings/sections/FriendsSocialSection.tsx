@@ -19,24 +19,26 @@ export function FriendsSocialSection({ panel }: { panel: SettingsPanelState }) {
     <div className="[--row:104px] [--nav-top:16px] [--nav-bottom:12px]">
       <SettingsHead title="Friends &amp; Social" text="Decide who can see your activity and connect with you." />
       <h2 className={`mt-[31px] ${GROUP_TITLE}`}>Privacy and visibility</h2>
-      <ToggleRow
-        title="Private account"
-        subtitle="Only approved followers can see your posts and stories."
-        checked={toggles.privateAccount}
-        onChange={() => toggleSetting('privateAccount')}
-      />
-      <ToggleRow
-        title="Show activity status"
-        subtitle="People you follow can see when you’re active."
-        checked={toggles.showActivityStatus}
-        onChange={() => toggleSetting('showActivityStatus')}
-      />
-      <ToggleRow
-        title="Connect contacts"
-        subtitle="Find people you know by syncing your contacts."
-        checked={toggles.connectContacts}
-        onChange={() => toggleSetting('connectContacts')}
-      />
+      <div className="md:[&>*]:pt-2">
+        <ToggleRow
+          title="Private account"
+          subtitle="Only approved followers can see your posts and stories."
+          checked={toggles.privateAccount}
+          onChange={() => toggleSetting('privateAccount')}
+        />
+        <ToggleRow
+          title="Show activity status"
+          subtitle="People you follow can see when you’re active."
+          checked={toggles.showActivityStatus}
+          onChange={() => toggleSetting('showActivityStatus')}
+        />
+        <ToggleRow
+          title="Connect contacts"
+          subtitle="Find people you know by syncing your contacts."
+          checked={toggles.connectContacts}
+          onChange={() => toggleSetting('connectContacts')}
+        />
+      </div>
 
       <h2 className={`mt-[41px] mb-1 ${GROUP_TITLE}`}>How people interact with you</h2>
       <NavRow title="Tags and mentions" subtitle={AUDIENCE[ctrl.whoCanTag] ?? ctrl.whoCanTag} {...row('tags')} />

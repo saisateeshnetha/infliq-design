@@ -27,7 +27,13 @@ import {
   toggleLikePost,
 } from '@/store/slices/feedSlice';
 import toast from 'react-hot-toast';
-import { toEngagementControls, formatTimeAgo, runAction, errorMessage } from '@/utils/apiShapes';
+import {
+  toEngagementControls,
+  formatTimeAgo,
+  runAction,
+  errorMessage,
+  leftOutPosts,
+} from '@/utils/apiShapes';
 import { toPostAudio } from '@/utils/postAudio';
 import type { BuzzItem, FeedPost, FollowRequest, PopularProfile, StoryItem } from '@/types';
 
@@ -164,6 +170,9 @@ export function useFeedController() {
     >
   >({});
 
+  /** Posts the metrics answer left out: this viewer may no longer see them. */
+  const [unseenPostIds, setUnseenPostIds] = useState<Record<string, boolean>>({});
+
   const homePostIdsKey = useMemo(() => {
     const raw = Array.isArray(homeFeedData?.posts)
       ? (homeFeedData.posts as Array<Record<string, unknown>>)
@@ -187,6 +196,7 @@ export function useFeedController() {
             ...prev,
             ...(res.metrics as typeof prev),
           }));
+          setUnseenPostIds(Object.fromEntries(leftOutPosts(postIds, res.metrics).map((id) => [id, true])));
         }
       })
       .catch(() => undefined);
@@ -203,7 +213,7 @@ export function useFeedController() {
     const seen = new Set(apiPosts.map((p) => p.id));
     const combined = [...apiPosts, ...posts.filter((p) => !seen.has(p.id))];
     return combined
-      .filter((p) => !deletedPostIds[p.id])
+      .filter((p) => !deletedPostIds[p.id] && (!unseenPostIds[p.id] || p.authorId === authUser?.id))
       .map((p) => {
         const m = metricsByPostId[p.id];
         const baseLikes = m?.likesCount !== undefined ? Number(m.likesCount) : p.likes;
@@ -226,7 +236,7 @@ export function useFeedController() {
           reposted: m?.isReposted ?? p.reposted,
         };
       });
-  }, [deletedPostIds, homeFeedData, likedOverrides, metricsByPostId, posts]);
+  }, [authUser?.id, deletedPostIds, homeFeedData, likedOverrides, metricsByPostId, posts, unseenPostIds]);
 
   const mergedStories = useMemo(() => {
     const apiStories = Array.isArray(storiesData?.stories)

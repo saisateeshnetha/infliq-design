@@ -2,7 +2,7 @@
  * @module app/useAppController.ts
  * Joins the page controllers and holds what several pages share: open pop-ups, search, titles and navigation.
  */
-import { isConnectionError, NO_CONNECTION_MESSAGE } from '@/utils/apiShapes';
+import { apiFailure, loadErrorText, privateAccountOwner, type ApiPerson } from '@/utils/apiShapes';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -58,6 +58,8 @@ export function useAppController() {
   const [publicDocTitle, setPublicDocTitle] = useState<string | null>(null);
   const routerNavigate = useNavigate();
   const location = useLocation();
+  /** Set when a post turned out to belong to a private account. */
+  const [privatePost, setPrivatePost] = useState<{ owner: ApiPerson | null } | null>(null);
   const [showVisionUpload, setShowVisionUpload] = useState(false);
   useRealtimeSync(auth.isAuthenticated, auth.accessToken);
   useTimeSpentTracker(auth.isAuthenticated);
@@ -90,7 +92,8 @@ export function useAppController() {
       if (!post?.id) throw new Error('missing post');
       openPost(mapApiPost({ ...post, ...counts, viewerHasLiked: counts?.isLiked }));
     } catch (error) {
-      toast.error(isConnectionError(error) ? NO_CONNECTION_MESSAGE : 'This post is no longer available');
+      if (apiFailure(error).code === 'PRIVATE_ACCOUNT') setPrivatePost({ owner: privateAccountOwner(error) });
+      else toast.error(error instanceof Error ? 'This post is no longer available' : loadErrorText(error));
     }
   };
   /** Opens a post pop-up; `collection` is the list its previous/next arrows move through. */
@@ -117,7 +120,20 @@ export function useAppController() {
     setPostModalCollection([]);
     setPublicDocTitle(null);
     setShowVisionUpload(false);
+    setPrivatePost(null);
   });
+  // A copied link (/feed?post=… or /videos?short=…) opens its post once, then leaves the address clean.
+  const linkParams = new URLSearchParams(location.search);
+  const linkedPostId = linkParams.get('post') ?? linkParams.get('short');
+  const openLinkedPost = useEffectEvent((id: string) => {
+    routerNavigate(location.pathname, { replace: true });
+    void openPostById(id);
+  });
+  useEffect(() => {
+    if (!linkedPostId || !auth.isAuthenticated) return;
+    const timer = window.setTimeout(() => openLinkedPost(linkedPostId));
+    return () => window.clearTimeout(timer);
+  }, [linkedPostId, auth.isAuthenticated]);
   useEffect(() => {
     const onPopState = () => closeOverlays();
     window.addEventListener('popstate', onPopState);
@@ -216,6 +232,8 @@ export function useAppController() {
     routerNavigate,
     showVisionUpload,
     setShowVisionUpload,
+    privatePost,
+    setPrivatePost,
     openUserProfile,
     openPostById,
     openPost,

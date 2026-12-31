@@ -2,7 +2,7 @@
  * @module pages/feed/components/PostDetailModal.tsx
  * Feed, stories, and buzz view component (PostDetailModal).
  */
-import { captionWithoutTags, runOrUndo, runAction } from '@/utils/apiShapes';
+import { captionWithoutTags, runOrUndo, runAction, loadErrorText } from '@/utils/apiShapes';
 import { commentLike, mapApiComments } from '@/utils/comments';
 import { useRepost } from '@/hooks/useRepost';
 import { PostMusic } from '@/components/common/PostMusic';
@@ -62,7 +62,7 @@ export function PostDetailModal({
   const [expandedReplies, setExpandedReplies] = useState<Record<string, boolean>>({});
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { data: apiCommentsData } = useGetPostCommentsQuery(
+  const { data: apiCommentsData, error: commentsError } = useGetPostCommentsQuery(
     { postId: post?.id || '', sort: 'newest' },
     { skip: !post?.id }
   );
@@ -367,7 +367,7 @@ export function PostDetailModal({
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 md:space-y-9 md:pt-7">
             {mergedComments.length === 0 ? (
               <p className="py-6 text-center text-xs text-slate-400">
-                No comments yet. Start the conversation.
+                {loadErrorText(commentsError) || 'No comments yet. Start the conversation.'}
               </p>
             ) : (
               mergedComments.map((c) => {

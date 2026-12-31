@@ -42,9 +42,9 @@ function SettingIcon({ id }: { id: string }) {
 const UNDER_ABOUT = ['terms', 'privacy'];
 const GROUP_SPACE = [
   '',
-  'md:pt-[35px] md:[&>p]:mb-6',
-  'md:mt-2 md:pt-[23px] md:[&>p]:mb-2 md:[&_button+button]:mt-2',
-  'md:pt-[27px] md:[&>p]:mb-2',
+  'md:mt-[26px] md:pt-6 md:[&>p]:mb-[25px]',
+  'md:-mt-px md:pt-[15px] md:[&>p]:mb-[7px] md:[&_button+button]:mt-2',
+  'md:pt-7 md:[&>p]:mb-2',
 ];
 
 interface SettingsLayoutViewProps {
@@ -173,7 +173,7 @@ export function SettingsLayoutView({
       <div className="mx-auto flex max-w-[1728px]">
         {/* Left Settings Sidebar matching 238px Figma width & flush left purple indicator bar */}
         <aside
-          className={`w-full md:w-[238px] shrink-0 border-r [border-image:linear-gradient(to_bottom,transparent,rgba(128,128,128,0.25)_90px)_1] py-4 md:min-h-[calc(100vh-82px)] md:dark:bg-linear-to-b md:dark:from-[#0b0f1a] md:dark:to-[#0f172a] md:pt-[30px] [@media(min-width:1024px)_and_(min-height:1000px)]:pt-[93px] ${
+          className={`w-full md:w-[238px] shrink-0 border-r [border-image:linear-gradient(to_bottom,transparent,rgba(128,128,128,0.25)_90px)_1] py-4 md:min-h-[calc(100vh-82px)] md:dark:bg-linear-to-b md:dark:from-[#0b0f1a] md:dark:to-[#0f172a] md:pt-[30px] [@media(min-width:1024px)_and_(min-height:1000px)]:pt-[96px] ${
             ctrl.mobileSettingsDetailOpen ? 'hidden md:block' : 'block'
           }`}
         >

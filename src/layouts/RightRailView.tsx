@@ -56,7 +56,7 @@ function AudienceCard() {
           ))}
         </div>
       )}
-      <div className="mt-[5px] flex items-baseline gap-[9px]">
+      <div className="mt-[5px] flex items-center gap-[15px]">
         <span className="text-[31px] leading-[40px] font-bold text-black dark:text-[#f8fafc]">
           {compact.format(stats.followersCount)}
         </span>
@@ -161,7 +161,7 @@ export function RightRailView({
         <button
           type="button"
           onClick={onViewAllRequests}
-          className="mt-4 block w-full pr-[90px] text-center text-[14px] leading-[18px] font-bold text-black/67 transition hover:text-[#5f03ff] dark:text-[#f8fafc]/67 dark:hover:text-[#a78bfa] cursor-pointer"
+          className="mt-4 block w-full pr-[22px] text-center text-[14px] leading-[18px] font-bold text-black/67 transition hover:text-[#5f03ff] dark:text-[#f8fafc]/67 dark:hover:text-[#a78bfa] cursor-pointer"
         >
           View all
         </button>

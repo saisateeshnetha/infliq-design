@@ -214,7 +214,7 @@ export function ToolsSection({ panel }: { panel: SettingsPanelState }) {
           </div>
         </>
       )}
-      <h2 className={`mt-[55px] mb-2 ${GROUP_TITLE}`}>Account management</h2>
+      <h2 className={`mt-[51px] mb-2 ${GROUP_TITLE}`}>Account management</h2>
       <DeactivateRow panel={panel} />
     </div>
   );

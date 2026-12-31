@@ -46,7 +46,7 @@ export function FaqSection({ panel }: { panel: SettingsPanelState }) {
             type="button"
             aria-expanded
             onClick={() => setOpenFaqIdx(-1)}
-            className="mt-2 mb-4 block min-h-[152px] w-full rounded-[15px] bg-[#f2eefd] px-6 py-5 text-left dark:bg-[#111827] cursor-pointer"
+            className="mt-6 mb-2 flex min-h-[152px] flex-col justify-start w-full rounded-[15px] bg-[#f2eefd] px-6 py-5 text-left dark:bg-[#111827] cursor-pointer"
           >
             <span className="block text-[16px] leading-6 font-medium text-black dark:text-white">{item.q}</span>
             <span className="mt-4 block max-w-[920px] text-[14px] leading-6 text-[#595959] dark:text-slate-300">{item.a}</span>
@@ -62,7 +62,7 @@ export function FaqSection({ panel }: { panel: SettingsPanelState }) {
         )
       )}
       {faqItems.length === 0 && <p className={FOOTNOTE}>No questions found.</p>}
-      <div className="mt-[35px] flex flex-wrap items-center justify-between gap-4">
+      <div className="mt-[35px] md:mt-[45px] flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[16px] leading-6 font-medium text-black dark:text-white">Still need a hand?</p>
           <p className="mt-2 text-[14px] leading-6 text-[#595959] dark:text-slate-400">

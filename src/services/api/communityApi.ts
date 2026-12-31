@@ -15,7 +15,10 @@ const communityApi = baseApi.injectEndpoints({
       query: () => API_ENDPOINTS.COMMUNITY.MINE,
       providesTags: ['Community'],
     }),
-    createCommunity: builder.mutation<unknown, { name: string; category: string; description?: string }>({
+    createCommunity: builder.mutation<
+      unknown,
+      { name: string; category: string; description?: string; iconUrl?: string; coverUrl?: string }
+    >({
       query: (body) => ({
         url: API_ENDPOINTS.COMMUNITY.LIST,
         method: 'POST',

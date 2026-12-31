@@ -4,6 +4,7 @@
  */
 import { Suspense } from 'react';
 import { NetworkStatusBanner } from '@/components/common/NetworkStatusBanner';
+import { PrivateAccountModal } from '@/components/common/PrivateAccountModal';
 import { PrivacyConsentBanner } from '@/components/common/PrivacyConsentBanner';
 import { uniqueById } from '@/utils/collections';
 import { toSharePin } from '@/utils/sharePin';
@@ -32,6 +33,8 @@ export function AppModals({ app }: { app: AppController }) {
     setPublicDocTitle,
     showVisionUpload,
     setShowVisionUpload,
+    privatePost,
+    setPrivatePost,
     openUserProfile,
     messageUser,
     handleSelectPostType,
@@ -145,6 +148,7 @@ export function AppModals({ app }: { app: AppController }) {
       />
 
       {showVisionUpload && <VisionUploadModal onClose={() => setShowVisionUpload(false)} />}
+      {privatePost && <PrivateAccountModal owner={privatePost.owner} onClose={() => setPrivatePost(null)} />}
       <PrivacyConsentBanner />
       <NetworkStatusBanner />
       <AnnouncementBanner />

@@ -75,7 +75,7 @@ export function ChangePasswordForm({ panel }: { panel: SettingsPanelState }) {
           </div>
         </label>
       ))}
-      <p className={FOOTNOTE}>
+      <p className={`md:pt-2.5 ${FOOTNOTE}`}>
         Use at least 8 characters, including letters and numbers.
       </p>
       {pwdError && (
@@ -205,18 +205,20 @@ export function PasswordSection({ panel }: { panel: SettingsPanelState }) {
         </div>
         <div>
           <h2 className={`mb-0.5 ${GROUP_TITLE}`}>Extra protection</h2>
-          <ToggleRow
-            title="Two-factor authentication"
-            subtitle="Add a second step when you log in."
-            checked={toggles.twoFactor}
-            onChange={() => toggleSetting('twoFactor')}
-          />
-          <ToggleRow
-            title="Login alerts"
-            subtitle="Get notified about unfamiliar logins."
-            checked={toggles.loginAlerts}
-            onChange={() => toggleSetting('loginAlerts')}
-          />
+          <div className="md:[&>*]:pt-[5px]">
+            <ToggleRow
+              title="Two-factor authentication"
+              subtitle="Add a second step when you log in."
+              checked={toggles.twoFactor}
+              onChange={() => toggleSetting('twoFactor')}
+            />
+            <ToggleRow
+              title="Login alerts"
+              subtitle="Get notified about unfamiliar logins."
+              checked={toggles.loginAlerts}
+              onChange={() => toggleSetting('loginAlerts')}
+            />
+          </div>
           <p className="mt-[27px] text-[16px] leading-6 font-medium text-black dark:text-white">Recovery options</p>
           <p className="mt-2 text-[14px] leading-6 text-[#595959] dark:text-slate-400">
             Keep your email and phone number up to date.

@@ -713,7 +713,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
             onClick={() => setUpNextFilter('all')}
             className={`h-9 rounded-full px-4 text-[14px] leading-6 cursor-pointer ${
               upNextFilter === 'all'
-                ? 'bg-[#f2eefd] text-black dark:bg-[#5f03ff] dark:text-white'
+                ? 'bg-[#f2eefd] text-black dark:bg-[#374151] dark:text-white'
                 : 'bg-[#efefef] text-black dark:bg-[#111827] dark:text-slate-300'
             }`}
           >
@@ -724,7 +724,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
             onClick={() => setUpNextFilter('creator')}
             className={`h-9 rounded-full px-4 text-[14px] leading-6 cursor-pointer ${
               upNextFilter === 'creator'
-                ? 'bg-[#f2eefd] text-black dark:bg-[#5f03ff] dark:text-white'
+                ? 'bg-[#f2eefd] text-black dark:bg-[#374151] dark:text-white'
                 : 'bg-[#efefef] text-black dark:bg-[#111827] dark:text-slate-300'
             }`}
           >
@@ -736,7 +736,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
               onClick={() => setUpNextFilter('category')}
               className={`h-9 rounded-full px-4 text-[14px] leading-6 cursor-pointer ${
                 upNextFilter === 'category'
-                  ? 'bg-[#f2eefd] text-black dark:bg-[#5f03ff] dark:text-white'
+                  ? 'bg-[#f2eefd] text-black dark:bg-[#374151] dark:text-white'
                   : 'bg-[#efefef] text-black dark:bg-[#111827] dark:text-slate-300'
               }`}
             >

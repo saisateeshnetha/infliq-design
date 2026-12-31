@@ -27,6 +27,13 @@ import { HashtagPostsModal } from '@/pages/explore/components/HashtagPostsModal'
 import { formatTimeAgo } from '@/utils/apiShapes';
 import { isInRange, type DateRange } from '@/utils/dateRange';
 
+/** Where the design places each tab, a little left of an even spread. */
+const TAB_SHIFT: Partial<Record<ExploreTabId, string>> = {
+  verified: 'xl:-left-[14px]',
+  'global-pulse': 'xl:-left-[25px]',
+  hashtags: 'xl:-left-[32px]',
+};
+
 function TabIcon({ id, active }: { id: ExploreTabId; active: boolean }) {
   if (id === 'verified') {
     return active ? (
@@ -122,7 +129,7 @@ export function ExploreView({
   return (
     <div className="mx-auto w-full max-w-[776px] px-3 pt-[1px] pb-2 sm:px-5 xl:max-w-none xl:px-0">
       {/* Explore Sub-Tabs: Verified | Global Pulse | Hashtags */}
-      <div className="flex items-center justify-around max-sm:-mx-3 max-sm:h-[57px] max-sm:justify-between max-sm:border-t max-sm:border-black/10 max-sm:px-[30px] sm:mb-[27px] sm:border-b sm:border-black/20 dark:border-white/10">
+      <div className={`flex items-center justify-around ${activeTab === 'hashtags' ? 'sm:mb-[22px]' : 'sm:mb-[27px]'} max-sm:-mx-3 max-sm:h-[57px] max-sm:justify-between max-sm:border-t max-sm:border-black/10 max-sm:px-[30px] sm:border-b sm:border-black/20 dark:border-white/10`}>
         {EXPLORE_TABS.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -130,7 +137,7 @@ export function ExploreView({
               key={tab.id}
               type="button"
               onClick={() => onSelectTab(tab.id)}
-              className={`relative flex items-center gap-1.5 text-[15px] leading-[21px] min-[380px]:text-[18px] sm:pb-[13px] sm:text-[16px] font-semibold transition cursor-pointer ${
+              className={`relative flex items-center gap-1.5 text-[15px] leading-[21px] min-[380px]:text-[18px] sm:pb-[13px] sm:text-[16px] font-semibold transition cursor-pointer ${TAB_SHIFT[tab.id] ?? ''} ${
                 active
                   ? 'text-[#5f03ff] dark:text-[#b794ff]'
                   : 'text-[#8c8c8c] hover:text-black dark:text-slate-400 dark:hover:text-white'

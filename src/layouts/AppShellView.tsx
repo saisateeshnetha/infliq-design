@@ -403,14 +403,14 @@ export function AppShellView({
         {/* Left Navigation & Messages Rail (Desktop & Tablet) */}
         {!hideLeftNav && (
           <aside
-            className={`no-scrollbar sticky top-[82px] hidden md:flex h-[calc(100dvh-82px)] shrink-0 overflow-y-auto flex-col justify-between pt-[26px] pb-[21px] pl-3 ${
+            className={`no-scrollbar sticky top-[82px] hidden md:flex h-[calc(100dvh-82px)] shrink-0 overflow-y-auto flex-col justify-between pb-[21px] pl-3 ${
               isVisionMode
-                ? 'w-[239px] border-r border-[#f0f0f0] pr-3 dark:border-white/5'
-                : 'w-[240px] pr-3 lg:w-[290px] xl:w-[28.01%] xl:pr-[33px]'
+                ? 'w-[239px] pt-[25px] border-r border-[#f0f0f0] pr-3 dark:border-white/5'
+                : 'w-[240px] pt-[26px] pr-3 lg:w-[290px] xl:w-[28.01%] xl:pr-[33px]'
             }`}
           >
             <div className="flex min-h-0 flex-1 flex-col">
-              <nav className="shrink-0 space-y-[14.5px]" aria-label="Primary">
+              <nav className={`shrink-0 ${isVisionMode ? 'space-y-[12.5px]' : 'space-y-[14.5px]'}`} aria-label="Primary">
                 {PRIMARY_NAV_ITEMS.map((item) => {
                   const active = highlightNav && route === item.id;
                   const visionActive = active && isVisionMode;
@@ -419,7 +419,7 @@ export function AppShellView({
                       key={item.id}
                       type="button"
                       onClick={() => item.id !== 'create' && onNavigate(item.id)}
-                      className={`flex items-center gap-[22px] px-[9px] text-[16px] text-black transition dark:text-[#f8fafc] cursor-pointer ${
+                      className={`${item.id === 'videos' ? 'relative xl:-top-[3.5px]' : ''} flex items-center gap-[22px] px-[9px] text-[16px] text-black transition dark:text-[#f8fafc] cursor-pointer ${
                         isVisionMode
                           ? 'h-[45px] w-[208px] rounded-[15px]'
                           : 'h-[43px] w-[163px] rounded-[9px]'

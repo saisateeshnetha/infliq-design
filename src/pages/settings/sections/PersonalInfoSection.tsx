@@ -49,7 +49,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
             alt={userProfile.name || userProfile.username || 'Profile'}
             className="h-16 w-16 md:h-[75px] md:w-[75px] shrink-0 rounded-full object-cover bg-[#f2eefd]"
           />
-          <div>
+          <div className="md:-mt-[5px] md:self-start">
             <p className="text-[16px] leading-6 font-medium text-black max-md:hidden dark:text-white">Profile photo</p>
             <p className="text-[18px] leading-6 font-bold text-black md:hidden dark:text-white">{userProfile.name}</p>
             <button

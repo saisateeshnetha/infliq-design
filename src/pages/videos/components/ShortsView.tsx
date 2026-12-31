@@ -3,7 +3,7 @@
  * Shorts and Vision video hub view component (ShortsView).
  */
 import { useFollow } from '@/hooks/useFollow';
-import { runOrUndo, runAction } from '@/utils/apiShapes';
+import { runOrUndo, runAction, loadErrorText } from '@/utils/apiShapes';
 import { commentLike, mapApiComments } from '@/utils/comments';
 import { useRepost } from '@/hooks/useRepost';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -83,7 +83,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
     setShortMenuOpen(false);
   }
   const { controls, controlsOf, toggle: toggleControl } = useEngagementControls(s);
-  const { data: commentsData } = useGetPostCommentsQuery(
+  const { data: commentsData, error: commentsError } = useGetPostCommentsQuery(
     { postId: s?.id || '' },
     { skip: !s?.id || !commentsOpen }
   );
@@ -388,7 +388,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
       </div>
 
       {/* Desktop Right Column matching shorts.png */}
-      <div className="hidden sm:flex h-[calc(100dvh-172px)] min-h-[480px] max-h-[945px] min-w-[165px] flex-1 flex-col items-center justify-between gap-4 pr-[55px] min-[1700px]:pr-0">
+      <div className="hidden sm:flex h-[calc(100dvh-172px)] min-h-[480px] max-h-[945px] min-w-[165px] flex-1 flex-col items-center justify-between gap-4 pr-[55px] min-[1700px]:pr-0 [@media(min-height:1000px)]:gap-0">
         <div className="flex flex-col items-center gap-2">
           <button
             type="button"
@@ -411,35 +411,37 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
               type="button"
               onClick={() => setFollowing(creatorId, !following)}
                 disabled={!creatorId || isFollowPending(creatorId)}
-              className={`inline-flex h-[27px] items-center gap-0.5 rounded-full px-3 text-[12px] font-bold transition disabled:opacity-60 cursor-pointer ${
+              className={`inline-flex h-[27px] items-center gap-[3px] rounded-full px-[9px] text-[12px] font-bold transition disabled:opacity-60 cursor-pointer ${
                 following
                   ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-[#111827] dark:text-white'
                   : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'
               }`}
             >
-              {!following && <Plus className="-ml-1 h-3.5 w-3.5" strokeWidth={3} />}
+              {!following && <Plus className="h-3.5 w-3.5" strokeWidth={3} />}
               {following ? 'Following' : 'Follow'}
             </button>
           )}
         </div>
 
-        <EngagementBar
-          layout="vertical"
-          likes={s.likes}
-          liked={s.liked}
-          commentsCount={s.comments}
-          reposts={reposts}
-          reposted={reposted}
-          shares={s.shares + (sharedShorts[s.id] ?? 0)}
-          onLike={() => videos.toggleLikeShort(s.id)}
-          hideLikes={controls.hideLikeCount}
-          hideShares={controls.hideShareCount}
-          hideComments={controls.commentsDisabled}
-          onComment={handleOpenComments}
-          onRepost={toggleRepost}
-          onShare={handleShareShort}
-          onMore={() => setShortMenuOpen((open) => !open)}
-        />
+        <div className="[@media(min-height:1000px)]:mt-[102px] [@media(min-height:1000px)]:mb-auto [@media(min-height:1000px)]:[&>div]:gap-12">
+          <EngagementBar
+            layout="vertical"
+            likes={s.likes}
+            liked={s.liked}
+            commentsCount={s.comments}
+            reposts={reposts}
+            reposted={reposted}
+            shares={s.shares + (sharedShorts[s.id] ?? 0)}
+            onLike={() => videos.toggleLikeShort(s.id)}
+            hideLikes={controls.hideLikeCount}
+            hideShares={controls.hideShareCount}
+            hideComments={controls.commentsDisabled}
+            onComment={handleOpenComments}
+            onRepost={toggleRepost}
+            onShare={handleShareShort}
+            onMore={() => setShortMenuOpen((open) => !open)}
+          />
+        </div>
 
         {/* Audio vinyl disc matching bottom-right circle on shorts.png */}
         <div
@@ -452,7 +454,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
       </div>
 
       {/* Reel Up / Down Switcher Dock */}
-      <div className="absolute top-[45%] right-0 hidden flex-col gap-[29px] sm:flex">
+      <div className="absolute top-[45%] right-0 hidden flex-col xl:[@media(min-height:1000px)]:-mt-[23px] gap-[29px] sm:flex">
         <button
           type="button"
           onClick={videos.prevShort}
@@ -519,7 +521,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
 
           <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 py-5 max-sm:pt-2 sm:space-y-9 sm:px-4 sm:pt-6">
             {shortComments.length === 0 && (
-              <p className="pt-10 text-center text-[13px] text-[#8e8e93]">No comments yet. Be the first to comment.</p>
+              <p className="pt-10 text-center text-[13px] text-[#8e8e93]">{loadErrorText(commentsError) || 'No comments yet. Be the first to comment.'}</p>
             )}
             {shortComments.map((c) => {
               const { liked: cLiked, likes: cLikes } = commentLike(c, likedComments);

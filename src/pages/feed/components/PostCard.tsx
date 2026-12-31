@@ -20,7 +20,7 @@ import {
   useUpdateFeedPostMutation,
 } from '@/services/api';
 import { useEngagementControls } from '@/hooks/useEngagementControls';
-import { captionWithoutTags, runAction, runOrUndo } from '@/utils/apiShapes';
+import { captionWithoutTags, runAction, runOrUndo, loadErrorText } from '@/utils/apiShapes';
 import { commentLike, mapApiComments } from '@/utils/comments';
 import { useFollow } from '@/hooks/useFollow';
 import { useIsSmallPhone } from '@/hooks/useIsPhone';
@@ -83,7 +83,7 @@ export function PostCard({
   const [repliesByParentId, setRepliesByParentId] = useState<
     Record<string, NonNullable<FeedPost['comments']>>
   >({});
-  const { data: postCommentsData } = useGetPostCommentsQuery(
+  const { data: postCommentsData, error: commentsError } = useGetPostCommentsQuery(
     { postId: post.id, sort: 'newest' },
     { skip: !commentsOpen }
   );
@@ -504,6 +504,9 @@ export function PostCard({
 
       {commentsOpen && !commentsOff && (
         <div className="mt-3 space-y-2.5 border-t border-black/5 pt-3 dark:border-white/10">
+          {commentsError && displayedComments.length === 0 && (
+            <p className="text-center text-xs text-[#737373] dark:text-slate-400">{loadErrorText(commentsError)}</p>
+          )}
           {displayedComments.slice(0, 6).map((c) => {
             const { liked: cLiked, likes: cLikes } = commentLike(c, likedComments);
             const cReplies = repliesByParentId[c.id] || [];

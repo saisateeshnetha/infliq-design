@@ -49,7 +49,8 @@ function mapApiCommunity(
     country: String(raw.country || raw.region || 'Global'),
     members,
     extraCount: String(count !== undefined ? `${count}+` : '0'),
-    image: resolveMediaUrl(String(raw.cover_url || raw.coverImage || raw.image || ''), false),
+    image: resolveMediaUrl(String(raw.coverUrl || raw.cover_url || raw.coverImage || raw.image || ''), false),
+    iconSrc: resolveMediaUrl(String(raw.iconUrl || raw.icon_url || ''), false) || undefined,
     joined: Boolean(raw.isMember ?? raw.joined ?? joinedIds.has(id)),
     bookmarked: Boolean(raw.bookmarked ?? false) || bookmarkedSet.has(id),
     description: String(raw.description || ''),
@@ -198,7 +199,13 @@ export function useCommunityController() {
     toggleJoinFeatured: handleJoinFeatured,
     toggleJoinDirectory: handleJoinDirectory,
     toggleBookmarkDirectory: handleBookmarkDirectory,
-    createCommunity: (payload: { name: string; category: string; description?: string }) =>
+    createCommunity: (payload: {
+      name: string;
+      category: string;
+      description?: string;
+      iconUrl?: string;
+      coverUrl?: string;
+    }) =>
       createCommunityMutation(payload),
     isCreatingCommunity,
   };

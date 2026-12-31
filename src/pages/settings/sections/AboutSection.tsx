@@ -55,7 +55,7 @@ export function AboutSection({ panel }: { panel: SettingsPanelState }) {
           </div>
         );
       })}
-      <p className={`mt-[35px] ${FOOTNOTE}`}>INFLIQ for web</p>
+      <p className={`mt-[35px] md:mt-[31px] ${FOOTNOTE}`}>INFLIQ for web</p>
     </div>
   );
 }

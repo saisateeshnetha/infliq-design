@@ -250,7 +250,7 @@ export function EngagementBar({
       className={`flex items-center ${PHONE_COLUMNS} ${
         iconsOnly
           ? 'divide-x divide-[#d0d0d0] md:justify-between md:divide-x-0 md:[&>button]:h-[50px] md:[&>button]:w-[50px] md:[&>button]:flex-none md:[&>button>span:nth-child(2)]:hidden md:[&>button:first-child]:rounded-full md:[&>button:first-child]:bg-[#f7f7f7] dark:divide-white/10 md:dark:[&>button:first-child]:bg-white/10'
-          : 'divide-x divide-[#d0d0d0] max-sm:-mx-6 sm:grid sm:grid-cols-[162fr_210fr_190fr_163fr] sm:[&>button]:h-[37px] dark:divide-white/10'
+          : 'divide-x divide-[#d0d0d0] max-sm:-mx-6 sm:grid sm:grid-cols-[162fr_210fr_190fr_163fr] sm:[&>button]:h-[37px] xl:[&>button:nth-child(4)]:pl-[38px] dark:divide-white/10'
       }`}
     >
       <button
