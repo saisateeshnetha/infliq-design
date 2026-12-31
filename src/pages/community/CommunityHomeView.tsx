@@ -12,7 +12,6 @@ import { EmptyState } from '@/components/common';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { CommunityDetailsModal } from '@/pages/community/components/CommunityDetailsModal';
 import { CommunityMembersModal } from '@/pages/community/components/CommunityMembersModal';
-import { DebatesSection } from '@/pages/community/components/DebatesSection';
 
 interface CommunityHomeViewProps {
   community: ReturnType<typeof useCommunityController>;
@@ -179,8 +178,6 @@ export function CommunityHomeView({
           </div>
         </article>
       ))}
-
-      <DebatesSection />
 
       <div className="pt-2 text-center">
         <button
