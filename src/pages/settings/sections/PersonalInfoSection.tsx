@@ -2,7 +2,7 @@
  * @module pages/settings/sections/PersonalInfoSection.tsx
  * Personal information: photo, name, username, contact details and bio.
  */
-import { PhoneFooter, PhoneHead, SettingsHead } from '@/pages/settings/components/SettingsRows';
+import { PhoneFooter, PhoneHead, PRIMARY_BUTTON, SECONDARY_BUTTON, SettingsHead } from '@/pages/settings/components/SettingsRows';
 import toast from 'react-hot-toast';
 import { errorMessage } from '@/utils/apiShapes';
 import { CountryCode } from '@/components/common/CountryCode';
@@ -13,7 +13,7 @@ import { uploadFileToS3 } from '@/services/s3UploadService';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
 const LABEL =
-  'text-[13px] font-semibold text-black dark:text-white max-md:text-[12px] max-md:leading-4 max-md:font-medium max-md:text-[#595959] max-md:dark:text-slate-400';
+  'text-[16px] leading-6 font-medium text-black dark:text-white max-md:text-[12px] max-md:leading-4 max-md:text-[#595959] max-md:dark:text-slate-400';
 
 export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
   const {
@@ -36,21 +36,21 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
   } = panel;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 md:space-y-8">
       <SettingsHead
         title="Personal Information"
         text="Manage your profile and keep your personal details up to date."
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#ececf1] pb-5 max-md:border-0 max-md:pb-0 dark:border-white/10">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#d9d9d9] pb-9 max-md:border-0 max-md:pb-0 dark:border-white/15">
+        <div className="flex items-center gap-4 md:gap-6">
           <img
             src={userProfile.avatar || defaultAvatar}
             alt={userProfile.name || userProfile.username || 'Profile'}
-            className="h-16 w-16 shrink-0 rounded-full object-cover bg-[#f2eefd]"
+            className="h-16 w-16 md:h-[75px] md:w-[75px] shrink-0 rounded-full object-cover bg-[#f2eefd]"
           />
           <div>
-            <p className="text-[14.5px] font-bold text-black max-md:hidden dark:text-white">Profile photo</p>
+            <p className="text-[16px] leading-6 font-medium text-black max-md:hidden dark:text-white">Profile photo</p>
             <p className="text-[18px] leading-6 font-bold text-black md:hidden dark:text-white">{userProfile.name}</p>
             <button
               type="button"
@@ -60,7 +60,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
             >
               {uploadingAvatar ? 'Uploading...' : 'Change profile photo'}
             </button>
-            <p className="mt-0.5 text-[12px] text-[#737373] max-md:hidden dark:text-slate-400">
+            <p className="mt-1.5 text-[14px] leading-6 text-[#595959] max-md:hidden dark:text-slate-400">
               JPG or PNG. Maximum size 5 MB.
             </p>
           </div>
@@ -96,7 +96,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
           type="button"
           disabled={uploadingAvatar}
           onClick={() => avatarInputRef.current?.click()}
-          className="h-[42px] rounded-full border border-[#d0d5dd] px-6 text-[13px] font-semibold text-black transition max-md:hidden hover:border-[#5f03ff] disabled:opacity-50 dark:border-white/20 dark:text-white cursor-pointer"
+          className={`${SECONDARY_BUTTON} max-md:hidden`}
         >
           {uploadingAvatar ? 'Uploading...' : 'Change photo'}
         </button>
@@ -104,7 +104,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
 
       <PhoneHead title="Your account details" text="Keep your information up to date so we can keep your account secure." />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-5 gap-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-4 md:mb-6 md:gap-y-6">
         {(
           [
             { label: 'Name', phoneLabel: 'Full name', key: 'name', placeholder: 'Enter your full name' },
@@ -126,7 +126,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
               ? 'border-rose-500'
               : isUsernameField && showUsernameStatus && !isCheckingUsername && isUsernameAvailable
                 ? 'border-emerald-500'
-                : 'border-[#d0d5dd] dark:border-white/15';
+                : 'border-[#d9d9d9] dark:border-white/15';
           return (
             <div key={field.key} className="min-w-0">
               <label className="block min-w-0">
@@ -135,10 +135,10 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
                   <span className="md:hidden">{field.phoneLabel ?? field.label}</span>
                 </span>
                 <div
-                  className={`mt-1.5 flex h-[52px] items-center gap-2.5 rounded-[15px] border px-4 max-md:h-12 max-md:px-3.5 dark:bg-[#1e293b] ${borderClass}`}
+                  className={`mt-2 flex h-[55px] items-center gap-3 rounded-[15px] border px-4 max-md:mt-1.5 max-md:h-12 max-md:px-3.5 dark:bg-[#1e293b] ${borderClass}`}
                 >
                   {field.icon && (
-                    <field.icon className="h-4 w-4 shrink-0 max-md:hidden text-[#475467] dark:text-slate-400" />
+                    <field.icon className="h-6 w-6 shrink-0 max-md:hidden text-[#475467] dark:text-slate-400" />
                   )}
                   {field.key === 'phone' && <CountryCode value={personalForm.phone} phoneOnly />}
                   <input
@@ -148,7 +148,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
                       setPersonalForm((p) => ({ ...p, [field.key]: e.target.value }))
                     }
                     placeholder={field.placeholder}
-                    className="min-w-0 w-full bg-transparent text-[13.5px] text-black outline-none placeholder:text-[#737373] dark:text-white"
+                    className="min-w-0 w-full bg-transparent text-[16px] text-black outline-none placeholder:text-[#595959] max-md:text-[14px] dark:text-white dark:placeholder:text-slate-400"
                   />
                   {isUsernameField &&
                     showUsernameStatus &&
@@ -206,8 +206,8 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
 
       <label className="block">
         <div className="flex justify-between">
-          <span className={LABEL}>Bio</span>
-          <span className="text-[11.5px] text-[#737373]">
+          <span className={`${LABEL} md:text-[14px]`}>Bio</span>
+          <span className="text-[12px] leading-6 text-[#595959] max-md:leading-4 dark:text-slate-400">
             {personalForm.bio.length}/120
           </span>
         </div>
@@ -217,7 +217,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
           value={personalForm.bio}
           onChange={(e) => setPersonalForm((p) => ({ ...p, bio: e.target.value }))}
           placeholder="Tell people a little about yourself..."
-          className="mt-1.5 w-full rounded-[15px] border border-[#d0d5dd] bg-transparent p-4 text-[13.5px] text-black outline-none placeholder:text-[#737373] dark:border-white/10 dark:bg-[#1e293b] dark:text-white"
+          className="mt-1.5 block w-full rounded-[15px] border border-[#d9d9d9] bg-transparent p-3.5 text-[14px] text-black outline-none placeholder:text-[#595959] md:mt-2 md:h-[120px] md:text-[16px] md:leading-6 dark:placeholder:text-slate-400 dark:border-white/15 dark:bg-[#1e293b] dark:text-white"
         />
       </label>
 
@@ -227,7 +227,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
         </p>
       )}
 
-      <div className="flex justify-end gap-3 border-t border-[#ececf1] pt-5 max-md:flex-col-reverse max-md:border-0 max-md:pt-0 dark:border-white/10">
+      <div className="flex justify-end gap-4 border-t border-[#d9d9d9] pt-6 max-md:flex-col-reverse max-md:border-0 max-md:pt-0 dark:border-white/15">
         <button
           type="button"
           onClick={() => {
@@ -241,7 +241,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
               bio: userProfile.bio || '',
             });
           }}
-          className="h-[44px] rounded-full border border-[#d0d5dd] px-8 text-[13px] font-semibold text-black max-md:border-0 dark:border-white/20 dark:text-white cursor-pointer"
+          className={`${SECONDARY_BUTTON} max-md:h-11 max-md:border-0 max-md:dark:bg-transparent`}
         >
           Cancel
         </button>
@@ -264,7 +264,7 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
             setPersonalError('');
             if (await ctrl.savePersonalInfo()) showSaved('Personal information updated');
           }}
-          className="h-[44px] rounded-[12px] bg-[#5f03ff] px-8 text-[13px] font-semibold max-md:h-[55px] max-md:rounded-[10px] max-md:text-[16px] max-md:font-medium text-white transition hover:bg-[#4900cc] cursor-pointer"
+          className={PRIMARY_BUTTON}
         >
           Save changes
         </button>

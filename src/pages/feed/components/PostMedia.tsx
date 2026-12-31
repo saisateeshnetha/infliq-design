@@ -49,6 +49,10 @@ export function PostMosaic({ images, onClick }: { images: string[]; onClick: () 
   );
 }
 
+/** Soft dark fade over the top of a picture on phones. */
+const PHONE_FADE =
+  "max-sm:after:pointer-events-none max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:top-0 max-sm:after:h-[94px] max-sm:after:bg-linear-to-b max-sm:after:from-black/55 max-sm:after:to-transparent max-sm:after:content-['']";
+
 export function PostMediaGrid({
   post,
   onOpenPostModal,
@@ -93,7 +97,7 @@ export function PostMediaGrid({
     return (
       <div
         onClick={handleMediaClick}
-        className="-mx-6 mb-4 flex aspect-[431/475] items-center justify-center overflow-hidden bg-[#f4f4f8] sm:mx-0 sm:aspect-auto sm:max-h-[540px] sm:rounded-[20px] dark:bg-[#121024] cursor-pointer"
+        className={`relative -mx-6 mb-[11px] flex aspect-[431/475] items-center justify-center overflow-hidden bg-[#f4f4f8] sm:@container sm:mx-0 sm:mb-[18px] sm:block sm:aspect-auto sm:rounded-[21px] dark:bg-[#121024] cursor-pointer ${PHONE_FADE}`}
       >
         <img
           src={imgs[0]}
@@ -101,7 +105,7 @@ export function PostMediaGrid({
           onError={(e) => {
             e.currentTarget.style.display = 'none';
           }}
-          className="h-full w-full object-cover transition duration-300 sm:h-auto sm:max-h-[540px] sm:object-contain"
+          className="h-full w-full object-cover transition duration-300 sm:h-auto sm:max-h-[109cqw]"
         />
       </div>
     );
@@ -113,7 +117,7 @@ export function PostMediaGrid({
     <div
       {...swipeHandlers}
       onClick={handleMediaClick}
-      className="group relative -mx-6 mb-4 flex aspect-[431/475] sm:hidden items-center justify-center overflow-hidden bg-[#f4f4f8] dark:bg-[#121024] select-none cursor-pointer"
+      className={`group relative -mx-6 mb-[11px] flex aspect-[431/475] sm:hidden items-center justify-center overflow-hidden bg-[#f4f4f8] dark:bg-[#121024] select-none cursor-pointer ${PHONE_FADE}`}
     >
       <img
         src={imgs[safeSlideIdx]}
@@ -152,7 +156,7 @@ export function PostMediaGrid({
         </button>
       )}
 
-      <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-[5px]">
+      <div className="absolute bottom-[15px] left-1/2 flex -translate-x-1/2 items-center gap-1">
         {imgs.map((_, i) => (
           <button
             key={i}

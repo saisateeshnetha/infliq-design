@@ -323,7 +323,7 @@ export function PostCard({
       className={
         video
           ? 'absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 bg-linear-to-b from-black/60 to-transparent px-4 pt-3 pb-8 text-white sm:rounded-t-[8px] sm:px-3'
-          : 'mb-3.5 flex items-center justify-between gap-3 sm:mb-4'
+          : 'mb-[17px] flex items-center justify-between gap-3 sm:mb-4'
       }
     >
       <div className="flex min-w-0 items-center gap-[9px]">
@@ -371,9 +371,9 @@ export function PostCard({
             type="button"
             disabled={isFollowPending(authorId)}
             onClick={() => setFollowing(authorId, true)}
-            className="inline-flex h-[25px] shrink-0 items-center gap-1 rounded-full bg-[#5f03ff] px-3 text-[12px] font-bold text-white disabled:opacity-60 cursor-pointer"
+            className="-mr-1 mb-1.5 inline-flex h-[27px] w-[73px] shrink-0 items-center justify-center gap-0.5 rounded-full bg-[#5f03ff] text-[12px] font-bold text-white disabled:opacity-60 cursor-pointer"
           >
-            <Plus className="h-3.5 w-3.5" strokeWidth={3} /> Follow
+            <Plus className="h-4 w-4 shrink-0" strokeWidth={2.5} /> Follow
           </button>
         )
       ) : (
@@ -406,7 +406,7 @@ export function PostCard({
   return (
     <article className="-mx-3 bg-white max-sm:flex max-sm:flex-col px-6 dark:bg-[#0b0f1a] sm:mx-0 sm:rounded-[25px] sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] sm:px-[18px] sm:pt-[13px] sm:pb-[14px] sm:dark:bg-[#111827] dark:shadow-none">
       {video ? (
-        <div className="relative -mx-6 mb-4 sm:mx-auto sm:w-[min(100%,468px)]">
+        <div className="relative -mx-6 mb-[11px] sm:mx-auto sm:mb-4 sm:w-[min(100%,468px)]">
           <FeedVideo video={video} audio={post.audio} onDoubleTapLike={likeByDoubleTap} />
           {authorRow}
           {heart}
