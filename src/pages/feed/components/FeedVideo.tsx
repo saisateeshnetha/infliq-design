@@ -110,7 +110,7 @@ export function FeedVideo({ video, audio, onDoubleTapLike }: FeedVideoProps) {
   return (
     <div
       ref={boxRef}
-      className="relative -mx-6 mb-[11px] aspect-[431/475] overflow-hidden bg-black sm:mx-0 sm:mb-[21px] sm:aspect-[729/796] sm:rounded-[21px]"
+      className="relative -mx-6 mb-[13px] aspect-[430/475] overflow-hidden bg-black sm:mx-0 sm:mb-[21px] sm:aspect-[729/796] sm:rounded-[21px]"
     >
       <video
         ref={videoRef}

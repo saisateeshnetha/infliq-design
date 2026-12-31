@@ -1,26 +1,32 @@
 /**
  * @module pages/feed/FeedView.tsx
- * Home feed: story row and the list of posts.
+ * Home feed: story row, the list of posts and the two rows between them.
  */
-import { useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { formatDistanceToNow } from 'date-fns';
 import { Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { useAppSelector } from '@/store/hooks';
-import type { FeedPost, StoryItem } from '@/types';
+import type { FeedPost, PopularProfile, ShortItem, StoryItem } from '@/types';
 import { EmptyState } from '@/components/common';
+import { useIsSmallPhone } from '@/hooks/useIsPhone';
+import { popularVideos, stripIndex, STRIPS_AFTER } from '@/utils/feedStrips';
+import { PopularProfilesStrip, PopularVideosStrip } from './components/FeedStrips';
 import { PostCard } from './components/PostCard';
 
 interface FeedViewProps {
   stories: StoryItem[];
   posts: FeedPost[];
+  popularProfiles: PopularProfile[];
+  shorts: ShortItem[];
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
   searchQuery: string;
   onClearSearch: () => void;
   onOpenStory: (idx: number) => void;
+  onOpenShort: (index: number) => void;
   onOpenPostModal: (post: FeedPost) => void;
   onToggleLike: (postId: string) => void;
   onOpenCreateStory: () => void;
@@ -32,12 +38,15 @@ interface FeedViewProps {
 export function FeedView({
   stories,
   posts,
+  popularProfiles,
+  shorts,
   isLoading,
   isError,
   onRetry,
   searchQuery,
   onClearSearch,
   onOpenStory,
+  onOpenShort,
   onOpenPostModal,
   onToggleLike,
   onOpenCreateStory,
@@ -46,6 +55,8 @@ export function FeedView({
   onSelectHashtag,
 }: FeedViewProps) {
   const authUser = useAppSelector((s) => s.auth.user);
+  const stripsAfter = STRIPS_AFTER[useIsSmallPhone() ? 'phone' : 'web'];
+  const videos = useMemo(() => popularVideos(shorts), [shorts]);
   const [seenStoryIds, setSeenStoryIds] = useState<Record<string, boolean>>(() => {
     try {
       const raw = localStorage.getItem('infliq_seen_stories');
@@ -198,20 +209,27 @@ export function FeedView({
       </section>
 
       {/* Main Feed Stream */}
-      <div className="space-y-6 sm:space-y-[33px]">
+      <div className="space-y-[23px] sm:space-y-[33px]">
         {posts.length === 0 ? (
           <EmptyState {...emptyState} />
         ) : (
-          posts.map((post) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              onOpenPostModal={onOpenPostModal}
-              onToggleLike={onToggleLike}
-              onOpenProfile={onOpenProfile}
-              onSharePost={onSharePost}
-              onSelectHashtag={onSelectHashtag}
-            />
+          posts.map((post, i) => (
+            <Fragment key={post.id}>
+              <PostCard
+                post={post}
+                onOpenPostModal={onOpenPostModal}
+                onToggleLike={onToggleLike}
+                onOpenProfile={onOpenProfile}
+                onSharePost={onSharePost}
+                onSelectHashtag={onSelectHashtag}
+              />
+              {!searchQuery && popularProfiles.length > 0 && i === stripIndex(stripsAfter.profiles, posts.length) && (
+                <PopularProfilesStrip profiles={popularProfiles} onOpenProfile={onOpenProfile} />
+              )}
+              {!searchQuery && videos.length > 0 && i === stripIndex(stripsAfter.videos, posts.length) && (
+                <PopularVideosStrip videos={videos} onOpenShort={onOpenShort} />
+              )}
+            </Fragment>
           ))
         )}
 

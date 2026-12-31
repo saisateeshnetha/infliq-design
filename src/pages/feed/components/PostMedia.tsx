@@ -97,7 +97,7 @@ export function PostMediaGrid({
     return (
       <div
         onClick={handleMediaClick}
-        className={`relative -mx-6 mb-[11px] flex aspect-[431/475] items-center justify-center overflow-hidden bg-[#f4f4f8] sm:@container sm:mx-0 sm:mb-[18px] sm:block sm:aspect-auto sm:rounded-[21px] dark:bg-[#121024] cursor-pointer ${PHONE_FADE}`}
+        className={`relative -mx-6 mb-[13px] flex aspect-[430/475] items-center justify-center overflow-hidden bg-[#f4f4f8] sm:@container sm:mx-0 sm:mb-[18px] sm:block sm:aspect-auto sm:rounded-[21px] dark:bg-[#121024] cursor-pointer ${PHONE_FADE}`}
       >
         <img
           src={imgs[0]}
@@ -117,7 +117,7 @@ export function PostMediaGrid({
     <div
       {...swipeHandlers}
       onClick={handleMediaClick}
-      className={`group relative -mx-6 mb-[11px] flex aspect-[431/475] sm:hidden items-center justify-center overflow-hidden bg-[#f4f4f8] dark:bg-[#121024] select-none cursor-pointer ${PHONE_FADE}`}
+      className={`group relative -mx-6 mb-[13px] flex aspect-[430/475] sm:hidden items-center justify-center overflow-hidden bg-[#f4f4f8] dark:bg-[#121024] select-none cursor-pointer ${PHONE_FADE}`}
     >
       <img
         src={imgs[safeSlideIdx]}

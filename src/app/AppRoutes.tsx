@@ -159,12 +159,19 @@ export function AppRoutes({ app }: { app: AppController }) {
                 <FeedView
                   stories={feed.stories}
                   posts={filteredPosts}
+                  popularProfiles={feed.popularProfiles}
+                  shorts={videos.shorts}
                   isLoading={feed.isFeedLoading}
                   isError={feed.isFeedError}
                   onRetry={() => void feed.refetchFeed()}
                   searchQuery={debouncedQuery}
                   onClearSearch={() => nav.setSearchQuery('')}
                   onOpenStory={(idx) => feed.setActiveStoryIndex(idx)}
+                  onOpenShort={(index) => {
+                    videos.setMode('shorts');
+                    videos.setShortIndex(index);
+                    nav.navigate(ROUTES.VIDEOS);
+                  }}
                   onOpenPostModal={(post) => feed.setActivePostModal(post)}
                   onToggleLike={feed.toggleLikePost}
                   onOpenCreateStory={() => handleSelectPostType('story')}

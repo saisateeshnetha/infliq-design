@@ -28,6 +28,7 @@ export interface AuthUser {
   isVerified?: boolean;
   phone?: string;
   location?: string;
+  followersCount?: number;
   bio?: string;
   accountType?: 'personal' | 'creator' | 'business';
   accountStatus?: string;
@@ -230,6 +231,7 @@ export interface PopularProfile {
   name: string;
   location?: string;
   followers?: string;
+  followersCount?: number;
   avatar: string;
   bg?: string;
   following: boolean;

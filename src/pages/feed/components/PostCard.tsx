@@ -319,7 +319,7 @@ export function PostCard({
 
   const authorRow = (
     <div className={`mb-[17px] flex items-center justify-between gap-3 ${video ? 'sm:mb-[35px]' : 'sm:mb-4'}`}>
-      <div className="flex min-w-0 items-center gap-[9px]">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-[9px]">
         <button type="button" onClick={openAuthor} aria-label={`Open ${post.author}'s profile`} className="shrink-0 cursor-pointer hover:opacity-80">
           <img
             src={post.avatar || defaultAvatar}
@@ -339,7 +339,7 @@ export function PostCard({
             >
               {post.author}
             </button>
-            {post.verified && <VerifiedBadge size={17} className="sm:ml-2.5 sm:h-[19px] sm:w-[19px]" />}
+            {post.verified && <VerifiedBadge size={15} className="-ml-0.5 sm:ml-[11px] sm:h-[21px] sm:w-[21px]" />}
             {video && <span className="shrink-0 text-[12.5px] whitespace-nowrap text-[#737373] dark:text-slate-400">• {post.timeAgo}</span>}
           </div>
           {post.audio &&
@@ -364,13 +364,13 @@ export function PostCard({
             type="button"
             disabled={isFollowPending(authorId)}
             onClick={() => setFollowing(authorId, true)}
-            className="-mr-1 mb-1.5 inline-flex h-[27px] w-[73px] shrink-0 items-center justify-center gap-0.5 rounded-full bg-[#5f03ff] text-[12px] font-bold text-white disabled:opacity-60 cursor-pointer"
+            className="-mr-1 mb-[5px] inline-flex h-[27px] w-[73px] shrink-0 items-center justify-center rounded-full pr-[3px] bg-[#5f03ff] text-[12px] font-bold text-white disabled:opacity-60 cursor-pointer"
           >
-            <Plus className="h-4 w-4 shrink-0" strokeWidth={2.5} /> Follow
+            <Plus className="h-5 w-5 shrink-0" /> Follow
           </button>
         )
       ) : (
-      <div className="relative">
+      <div className="relative -mt-px self-start">
         <button
           type="button"
           onClick={() => setMenuOpen((o) => !o)}
@@ -468,8 +468,8 @@ export function PostCard({
       )}
 
       <div
-        className={`relative -mx-6 border-t border-[#e2e2e2] px-6 max-sm:order-1 max-sm:border-0 sm:-mr-[14px] sm:-ml-[18px] sm:px-[18px] dark:border-white/5 ${
-          video ? 'sm:pt-[27px]' : 'sm:pt-3'
+        className={`relative -mx-6 border-t border-[#e2e2e2] px-6 max-sm:order-1 max-sm:border-0 max-sm:pb-px sm:-mr-[14px] sm:-ml-[18px] sm:px-[18px] dark:border-white/5 ${
+          video ? 'sm:pt-7' : 'sm:pt-3'
         } ${hasText ? 'sm:mt-[17px]' : ''}`}
       >
         <EngagementBar

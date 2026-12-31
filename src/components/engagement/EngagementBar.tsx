@@ -5,6 +5,7 @@
 import { MoreHorizontal, MoreVertical } from 'lucide-react';
 import { FIGMA_ICONS } from '@/constants/media';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
+import { useIsSmallPhone } from '@/hooks/useIsPhone';
 
 /**
  * Shared Figma engagement action bar reused across Feed cards, Shorts, and Post Detail modal.
@@ -35,13 +36,20 @@ interface EngagementBarProps {
 
 /** One button of the row under a post: count beside the icon, or under it on a phone. */
 const ACTION =
-  'flex flex-1 items-center justify-center gap-2.5 py-1 text-[14px] font-bold max-sm:h-[39px] max-sm:min-w-0 max-sm:flex-[0_1_auto] max-sm:flex-col max-sm:gap-0.5 max-sm:py-0 max-sm:text-[12px] max-sm:leading-3 max-sm:whitespace-nowrap max-sm:[&>span:first-child]:my-auto';
+  'flex flex-1 items-center justify-center gap-2.5 py-1 text-[14px] font-bold max-sm:h-[37px] max-sm:min-w-0 max-sm:flex-[0_1_auto] max-sm:flex-col max-sm:justify-start max-sm:gap-[3px] max-sm:py-0 max-sm:text-[12px] max-sm:leading-4 max-sm:whitespace-nowrap';
 /** Faint line between the Shorts buttons, only where they are spread out. */
 const SHORT_DIVIDER =
   '[@media(min-height:1000px)]:relative [@media(min-height:1000px)]:after:absolute [@media(min-height:1000px)]:after:-bottom-[23px] [@media(min-height:1000px)]:after:h-px [@media(min-height:1000px)]:after:w-[51px] [@media(min-height:1000px)]:after:bg-linear-to-r [@media(min-height:1000px)]:after:from-transparent [@media(min-height:1000px)]:after:via-[#b3b3b3]/20 [@media(min-height:1000px)]:after:to-transparent';
+/** Lines between the buttons that fade out at both ends. */
+const FADING_LINES =
+  '[&>button]:[border-image:linear-gradient(transparent,#b3b3b340_28%,#b3b3b3_56%,#b3b3b340_78%,transparent)_1]';
 /** Phone widths of the four buttons, from the design. */
 const PHONE_COLUMNS =
-  'max-sm:[&>button:nth-child(1)]:basis-[73px] max-sm:[&>button:nth-child(2)]:basis-[70px] max-sm:[&>button:nth-child(3)]:basis-[76px] max-sm:[&>button:nth-child(4)]:basis-[77px] max-sm:[&>button:nth-child(4)]:border-r-0';
+  'max-sm:[&>button:nth-child(1)]:basis-[74px] max-sm:[&>button:nth-child(2)]:basis-[70px] max-sm:[&>button:nth-child(3)]:basis-[76px] max-sm:[&>button:nth-child(4)]:basis-[76px] max-sm:[&>button:nth-child(4)]:border-r-0 max-sm:[&>button]:pr-0.5 max-sm:[&>button:nth-child(1)]:pr-1 max-sm:[&>button:nth-child(4)]:pr-[7px]';
+
+/** Web places of the icons inside their columns, from the design; narrow columns keep room for the count. */
+const WEB_COLUMNS =
+  'sm:[&>button]:justify-start sm:[&>button]:pt-[7px] sm:[&>button:nth-child(1)]:gap-4 sm:[&>button:nth-child(2)]:gap-[11px] sm:[&>button:nth-child(3)]:gap-[11px] sm:[&>button:nth-child(4)]:gap-[5px] sm:[&>button:nth-child(1)]:pl-[min(25.8%,calc(100%-83px))] sm:[&>button:nth-child(2)]:pl-[min(33.8%,calc(100%-82px))] sm:[&>button:nth-child(3)]:pl-[min(35.7%,calc(100%-81px))] sm:[&>button:nth-child(4)]:pl-[min(44.4%,calc(100%-79px))]';
 
 export function EngagementBar({
   likes = 0,
@@ -62,6 +70,7 @@ export function EngagementBar({
   onMedia = false,
   iconsOnly = false,
 }: EngagementBarProps) {
+  const isPhone = useIsSmallPhone();
   const formattedLikes =
     typeof likes === 'number' && likes >= 1000
       ? `${(likes / 1000).toFixed(1)} K`
@@ -254,10 +263,10 @@ export function EngagementBar({
 
   return (
     <div
-      className={`flex items-center ${PHONE_COLUMNS} ${
+      className={`flex items-center ${FADING_LINES} ${PHONE_COLUMNS} ${
         iconsOnly
           ? 'divide-x divide-[#d0d0d0] md:justify-between md:divide-x-0 md:[&>button]:h-[50px] md:[&>button]:w-[50px] md:[&>button]:flex-none md:[&>button>span:nth-child(2)]:hidden md:[&>button:first-child]:rounded-full md:[&>button:first-child]:bg-[#f7f7f7] dark:divide-white/10 md:dark:[&>button:first-child]:bg-white/10'
-          : 'divide-x divide-[#d0d0d0] max-sm:-mx-6 sm:grid sm:grid-cols-[162fr_210fr_190fr_163fr] sm:[&>button]:h-[37px] sm:[&>button]:[border-image:linear-gradient(transparent,#b3b3b3_55%,transparent)_1] xl:[&>button:nth-child(4)]:pl-[38px] dark:divide-white/10'
+          : 'divide-x divide-[#d0d0d0] max-sm:-mx-6 sm:grid sm:grid-cols-[163fr_210fr_190fr_162fr] sm:[&>button]:h-[37px] dark:divide-white/10 ' + WEB_COLUMNS
       }`}
     >
       <button
@@ -271,9 +280,15 @@ export function EngagementBar({
         }`}
       >
         <FigmaIcon
-          src={liked ? FIGMA_ICONS.fingerLoveActive : FIGMA_ICONS.fingerLoveLine}
+          src={
+            liked
+              ? FIGMA_ICONS.fingerLoveActive
+              : isPhone
+                ? FIGMA_ICONS.fingerLoveLinePhone
+                : FIGMA_ICONS.fingerLoveLine
+          }
           mode="mask"
-          className="h-[31px] w-[22px] max-sm:h-6 max-sm:w-[17px]"
+          className="h-[31px] w-[22px] max-sm:h-[23px] max-sm:w-[16.4px]"
         />
         {!hideLikes && <span>{formattedLikes}</span>}
       </button>
@@ -299,7 +314,11 @@ export function EngagementBar({
             : 'text-black hover:text-[#5f03ff] dark:text-slate-100 dark:hover:text-[#a78bfa]'
         }`}
       >
-        <FigmaIcon src={FIGMA_ICONS.splitRepost} mode="mask" className="h-[21px] w-[23px] max-sm:h-[18px] max-sm:w-[18px]" />
+        <FigmaIcon
+          src={isPhone ? FIGMA_ICONS.splitRepostPhone : FIGMA_ICONS.splitRepost}
+          mode="mask"
+          className="h-[23px] w-[25px] max-sm:-mt-0.5 max-sm:-ml-0.5 max-sm:h-[25px] max-sm:w-[25px]"
+        />
         <span>{reposts}</span>
       </button>
 
@@ -309,7 +328,7 @@ export function EngagementBar({
         aria-label="Share"
         className={`${ACTION} sm:gap-[5px] transition active:scale-95 cursor-pointer text-black hover:text-[#5f03ff] dark:text-slate-100 dark:hover:text-[#a78bfa]`}
       >
-        <FigmaIcon src={FIGMA_ICONS.reshare} mode="mask" className="h-[21px] w-[21px] sm:h-[29px] sm:w-[29px]" />
+        <FigmaIcon src={FIGMA_ICONS.reshare} mode="mask" className="h-[29px] w-[29px] max-sm:-mt-0.5 max-sm:-mb-px max-sm:h-[26px] max-sm:w-[26px]" />
         {!hideShares && <span>{shares}</span>}
       </button>
 
@@ -318,9 +337,9 @@ export function EngagementBar({
           type="button"
           onClick={onMore}
           aria-label="Post options"
-          className="mr-[6px] ml-auto border-l-0! flex h-8 w-8 shrink-0 items-center justify-center text-black dark:text-slate-100 cursor-pointer"
+          className="mr-[6px] ml-auto border-l-0! pr-0! flex h-8 w-8 shrink-0 items-center justify-center text-black dark:text-slate-100 cursor-pointer"
         >
-          <MoreVertical className="h-5 w-5" strokeWidth={2.5} />
+          <MoreVertical className="h-6 w-6" />
         </button>
       )}
     </div>

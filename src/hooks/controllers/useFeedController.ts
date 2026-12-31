@@ -417,6 +417,7 @@ export function useFeedController() {
           avatar: resolveMediaUrl(String(u.avatar || ''), true),
           verified: Boolean(u.isVerified ?? u.verified ?? false),
           followers: u.username ? `@${u.username}` : 'Creator',
+          followersCount: Number(u.followersCount) || undefined,
           location: String(u.location || ''),
           following:
             u.id in followedOverrides
@@ -440,6 +441,7 @@ export function useFeedController() {
         avatar: resolveMediaUrl(String(a.avatar || ''), true),
         verified: Boolean(a.isVerified ?? false),
         followers: String(a.followersCount ? `${a.followersCount} followers` : 'Creator'),
+        followersCount: Number(a.followersCount) || undefined,
         following: id in followedOverrides ? Boolean(followedOverrides[id]) : baseFollowing,
       });
     }

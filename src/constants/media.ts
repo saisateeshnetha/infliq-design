@@ -163,6 +163,7 @@ import eyeLogin from '@/assets/figma/icons/eye-login.svg';
 import filterLines from '@/assets/figma/icons/filter-lines.svg';
 import filterList from '@/assets/figma/icons/filter-list.svg';
 import fingerLoveLine from '@/assets/figma/icons/finger-love-line.svg';
+import fingerLoveLinePhone from '@/assets/figma/icons/finger-love-line-phone.svg';
 import fingerLove from '@/assets/figma/icons/finger-love.svg';
 import fingerLoveActive from '@/assets/figma/icons/finger-love-active.svg';
 import fingerLoveLive from '@/assets/figma/icons/finger-love-live.svg';
@@ -202,6 +203,7 @@ import settingsUserPlus from '@/assets/figma/icons/settings-user-plus.svg';
 import settingsUsers from '@/assets/figma/icons/settings-users.svg';
 import settingsVerified from '@/assets/figma/icons/settings-verified.svg';
 import splitRepost from '@/assets/figma/icons/split-repost.svg';
+import splitRepostPhone from '@/assets/figma/icons/split-repost-phone.svg';
 import storyNextArrow from '@/assets/figma/icons/story-next-arrow.svg';
 import studioAudio from '@/assets/figma/icons/studio-audio.svg';
 import studioAudioHandle from '@/assets/figma/icons/studio-audio-handle.svg';
@@ -257,6 +259,7 @@ export const FIGMA_ICONS = {
   filterList,
   fingerLove,
   fingerLoveLine,
+  fingerLoveLinePhone,
   fingerLoveActive,
   fingerLoveLive,
   heartFilledPink,
@@ -295,6 +298,7 @@ export const FIGMA_ICONS = {
   settingsUsers,
   settingsVerified,
   splitRepost,
+  splitRepostPhone,
   storyNextArrow,
   studioAudio,
   studioAudioHandle,
