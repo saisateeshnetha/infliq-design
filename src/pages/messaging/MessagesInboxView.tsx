@@ -182,14 +182,14 @@ export function MessagesInboxView({
         </div>
 
         {/* Search */}
-        <label className="mb-4 flex h-11 shrink-0 items-center gap-2 rounded-2xl border border-black/10 bg-[#f7f7fa] px-3.5 dark:border-white/10 dark:bg-[#111827]">
-          <Search className="h-4 w-4 text-slate-400" />
+        <label className="mb-4 flex h-11 shrink-0 items-center gap-2 rounded-2xl border border-black/10 bg-[#f7f7fa] px-3.5 max-md:mx-2 max-md:mt-2 max-md:h-14 max-md:bg-white dark:border-white/10 dark:bg-[#111827]">
+          <Search className="h-4 w-4 text-slate-400 max-md:h-5 max-md:w-5" />
           <input
             type="text"
             value={messaging.chatSearch}
             onChange={(e) => messaging.setChatSearch(e.target.value)}
             placeholder="Search"
-            className="w-full bg-transparent text-xs outline-none"
+            className="w-full bg-transparent text-xs outline-none max-md:text-[16px]"
           />
         </label>
 
@@ -206,7 +206,7 @@ export function MessagesInboxView({
               className="flex shrink-0 flex-col items-center gap-1 cursor-pointer"
             >
               <div className="relative">
-                <img src={c.avatar || defaultAvatar} alt={c.name} className="h-12 w-12 rounded-full object-cover" />
+                <img src={c.avatar || defaultAvatar} alt={c.name} className="h-12 w-12 rounded-full object-cover max-md:h-14 max-md:w-14" />
                 <span className="absolute right-0 bottom-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-[#0b0f1a]" />
               </div>
               <span className="text-[11px] font-medium text-black dark:text-slate-200">
@@ -242,10 +242,10 @@ export function MessagesInboxView({
                     <img
                       src={contact.avatar || defaultAvatar}
                       alt={contact.name}
-                      className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd]"
+                      className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd] max-md:h-14 max-md:w-14"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-black dark:text-white">
+                      <p className="truncate text-sm font-semibold max-md:text-[15px] text-black dark:text-white">
                         {contact.name}
                       </p>
                       <p className="truncate text-xs text-slate-500 dark:text-slate-400">
@@ -274,7 +274,7 @@ export function MessagesInboxView({
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <img src={c.avatar || defaultAvatar} alt={c.name} className="h-11 w-11 shrink-0 rounded-full object-cover bg-[#f2eefd]" />
+                  <img src={c.avatar || defaultAvatar} alt={c.name} className="h-11 w-11 shrink-0 rounded-full object-cover bg-[#f2eefd] max-md:h-14 max-md:w-14" />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-black dark:text-white">
                       {c.name}

@@ -18,7 +18,7 @@ interface NotificationRowProps {
 }
 
 const ICON_BTN =
-  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition cursor-pointer';
+  'inline-flex h-8 w-8 max-md:h-9 max-md:w-9 shrink-0 items-center justify-center rounded-full transition cursor-pointer';
 
 export function NotificationRow({
   item,
@@ -39,7 +39,7 @@ export function NotificationRow({
   };
 
   return (
-    <div className={`flex items-center justify-between gap-3 ${compact ? 'py-1.5' : 'py-3.5'}`}>
+    <div className={`flex items-center justify-between gap-3 ${compact ? 'py-1.5' : 'py-3.5 max-md:min-h-[85px] max-md:py-3'}`}>
       <button
         type="button"
         onClick={() => {
@@ -47,11 +47,11 @@ export function NotificationRow({
           if (item.postId && onOpenPost) onOpenPost(item.postId);
           else if (item.actorId) onOpenProfile?.(item.actorId, item.actorUsername || item.name);
         }}
-        className="flex min-w-0 flex-1 items-center gap-3 text-left hover:opacity-80 cursor-pointer"
+        className="flex min-w-0 flex-1 items-center gap-3 max-md:gap-[18px] text-left hover:opacity-80 cursor-pointer"
       >
         {isSystem ? (
           <span
-            className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/20 dark:text-[#a78bfa] ${compact ? 'h-9 w-9' : 'h-11 w-11'}`}
+            className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/20 dark:text-[#a78bfa] ${compact ? 'h-9 w-9' : 'h-11 w-11 max-md:h-14 max-md:w-14'}`}
           >
             <SystemIcon className={compact ? 'h-4 w-4' : 'h-5 w-5'} />
           </span>
@@ -59,18 +59,23 @@ export function NotificationRow({
           <img
             src={item.avatar}
             alt=""
-            className={`shrink-0 rounded-full object-cover ${compact ? 'h-9 w-9' : 'h-11 w-11'}`}
+            className={`shrink-0 rounded-full object-cover ${compact ? 'h-9 w-9' : 'h-11 w-11 max-md:h-14 max-md:w-14'}`}
           />
         )}
         <span className="min-w-0">
           <span
-            className={`block truncate text-sm text-black dark:text-white ${
+            className={`block truncate text-black dark:text-white ${
+              compact ? 'text-sm' : 'text-sm max-md:text-[17px]'
+            } ${
               isUnread ? 'font-bold' : 'font-semibold'
             }`}
           >
             {item.name} <span className="font-normal text-slate-400">{item.time}</span>
           </span>
-          <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+          <span
+            className={`block text-slate-500 dark:text-slate-400 ${
+              compact ? 'truncate text-xs' : 'truncate text-xs max-md:text-[15px] max-md:whitespace-normal'
+            }`}>
             {item.text}
           </span>
         </span>

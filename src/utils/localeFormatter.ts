@@ -46,6 +46,12 @@ export function formatCompactNumber(value: number, localeId = 'en-us'): string {
   }).format(value);
 }
 
+/** 184500 becomes 184.5K; text that is not a number stays as it is. */
+export function compactCount(value: number | string): string {
+  const n = Number(value);
+  return Number.isFinite(n) ? formatCompactNumber(n) : String(value);
+}
+
 export function formatLocalDateTime(
   date: Date | number | string,
   localeId = 'en-us',

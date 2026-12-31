@@ -24,6 +24,7 @@ import {
   VERIFIED_SPOTS,
 } from '@/pages/explore/components/mapSpots';
 import { HashtagPostsModal } from '@/pages/explore/components/HashtagPostsModal';
+import { formatTimeAgo } from '@/utils/apiShapes';
 import { isInRange, type DateRange } from '@/utils/dateRange';
 
 function TabIcon({ id, active }: { id: ExploreTabId; active: boolean }) {
@@ -57,6 +58,15 @@ function TabIcon({ id, active }: { id: ExploreTabId; active: boolean }) {
     />
   );
 }
+
+/** Gradients of the hashtag tiles, in the order of the design. */
+const TAG_COLORS = [
+  '#5f03ff, #a585ff',
+  '#ff506b, #ff9966',
+  '#007aff, #5fb0ff',
+  '#17a673, #6cd6a5',
+  '#ff9f0a, #ffc06a',
+];
 
 /** One screen of map: everything between the tabs and the bottom of the window. */
 const MAP_HEIGHT = 'h-[calc(100dvh-192px)] sm:h-[calc(100dvh-167px)]';
@@ -105,6 +115,8 @@ export function ExploreView({
   const shownCount = activeTab === 'verified' ? verifiedPins.length : pulsePins.length;
   const [openTag, setOpenTag] = useState<HashtagTrend | null>(null);
   const [createEventOpen, setCreateEventOpen] = useState(false);
+  const [openedAt] = useState(() => new Date().toISOString());
+  const updatedLabel = formatTimeAgo(openedAt).toLowerCase();
   const hashtagFilters = ['All', 'Technology', 'Design', 'Culture', 'Business'];
 
   return (
@@ -227,135 +239,104 @@ export function ExploreView({
 
       {/* ================= TAB 3: HASHTAGS (LIVE PULSE) ================= */}
       {activeTab === 'hashtags' && (
-        <div className="space-y-6 py-2">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold tracking-[0.12em] text-[#5f03ff] uppercase dark:text-[#b794ff]">
-                LIVE PULSE
-              </span>
-            </div>
-            <h2 className="mt-1 text-[26px] font-bold tracking-tight text-black dark:text-white">
-              Hot right now
-            </h2>
-
-            {filteredHashtags.length > 0 && (
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {filteredHashtags.slice(0, 2).map((h, i) => (
-                  <button
-                    key={h.tag}
-                    type="button"
-                    onClick={() => setOpenTag(h)}
-                    className="relative overflow-hidden rounded-[22px] p-6 text-left text-white shadow-lg cursor-pointer"
-                    style={{
-                      backgroundImage:
-                        i === 0
-                          ? 'linear-gradient(135deg, #5500e6 0%, #6d26f3 55%, #9b62ff 100%)'
-                          : 'linear-gradient(135deg, #ff5d5b 0%, #ff7c64 55%, #ffa280 100%)',
-                    }}
-                  >
-                    <span className="pointer-events-none absolute -top-5 right-4 select-none text-[116px] leading-none font-black text-white/10">
-                      #
-                    </span>
-                    <span className="relative z-10 rounded-full bg-white/20 px-3 py-1 text-[10.5px] font-bold tracking-wide">
-                      TRENDING #{i + 1}
-                    </span>
-                    <span className="relative z-10 mt-9 block text-[22px] font-bold tracking-tight">{h.tag}</span>
-                    <span className="relative z-10 mt-2 flex items-center justify-between text-[12px] text-white/85">
-                      <span>{h.category}</span>
-                      <span>{h.views}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
+        <div className="px-[3px] pt-[2px] pb-6 [font-family:Inter,var(--font-sans)] tracking-normal">
+          <p className="text-[12px] leading-[18px] tracking-[1.92px] text-[#5f03ff] uppercase dark:text-[#b794ff]">Live pulse</p>
+          <div className="mt-1 flex items-end justify-between gap-3">
+            <h2 className="text-[32px] leading-10 tracking-[-1.12px] text-[#0a0a0a] dark:text-white">Hot right now</h2>
+            <p className="text-[13px] leading-5 text-black/40 dark:text-white/50">Updated {updatedLabel}</p>
           </div>
 
-          {/* Trending Hashtags Leaderboard */}
-          <div>
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-[18px] font-bold text-black dark:text-white">
-                Trending hashtags
-              </h3>
-              <button
-                type="button"
-                onClick={() => onSelectHashtagFilter('All')}
-                className="text-[12.5px] font-semibold text-[#5f03ff] hover:underline dark:text-[#b794ff] cursor-pointer"
-              >
-                View all
-              </button>
-            </div>
-
-            <div className="no-scrollbar mb-4 flex gap-2.5 overflow-x-auto">
-              {hashtagFilters.map((chip) => {
-                const active = hashtagFilter === chip;
-                return (
-                  <button
-                    key={chip}
-                    type="button"
-                    onClick={() => onSelectHashtagFilter(chip)}
-                    className={`shrink-0 rounded-full px-4 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
-                      active
-                        ? 'bg-black text-white dark:bg-[#5f03ff]'
-                        : 'bg-[#f2f2f4] text-[#4a4a4a] hover:bg-black/10 dark:bg-[#111827] dark:text-slate-300'
-                    }`}
-                  >
-                    {chip}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="divide-y divide-black/5 rounded-[20px] border border-[#e8e8ee] bg-white dark:divide-white/10 dark:border-white/10 dark:bg-[#111827]">
-              {filteredHashtags.length === 0 ? (
-                <p className="px-5 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                  No trending hashtags in this category yet.
-                </p>
-              ) : (
-              filteredHashtags.map((item) => (
+          {filteredHashtags.length > 0 && (
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {filteredHashtags.slice(0, 2).map((h, i) => (
                 <button
-                  key={item.tag}
+                  key={h.tag}
                   type="button"
-                  onClick={() => setOpenTag(item)}
-                  className="flex w-full items-center justify-between px-5 py-3.5 text-left hover:bg-black/[0.02] dark:hover:bg-white/5 cursor-pointer"
+                  onClick={() => setOpenTag(h)}
+                  className="relative h-[164px] overflow-hidden rounded-[26px] px-5 text-left text-white shadow-[0_14px_35px_#5f03ff26] cursor-pointer"
+                  style={{ backgroundImage: `linear-gradient(156deg, ${TAG_COLORS[i]})` }}
                 >
-                  <div className="flex items-center gap-4">
-                    <span className="w-4 text-[13px] font-semibold text-[#8e8e93]">
-                      {item.rank}
-                    </span>
-                    <span
-                      style={item.color.startsWith('#') ? { backgroundColor: item.color } : undefined}
-                      className={`inline-flex h-[42px] w-[42px] items-center justify-center rounded-[12px] text-[18px] font-bold text-white ${
-                        item.color.startsWith('#') ? '' : item.color
-                      }`}
-                    >
-                      #
-                    </span>
-                    <div>
-                      <p className="text-[14.5px] font-bold text-black dark:text-white">
-                        {item.tag}
-                      </p>
-                      <p className="text-[12px] text-[#8e8e93] dark:text-slate-400">
-                        {item.subtitle}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3.5 text-right">
-                    <div>
-                      <p className="text-[14px] font-bold text-black dark:text-white">
-                        {item.views}
-                      </p>
-                      {item.growth && (
-                        <p className="inline-flex items-center justify-end gap-1 text-[12px] font-semibold text-[#17a673]">
-                          <span>↗</span> {item.growth}
-                        </p>
-                      )}
-                    </div>
-                    <span className="h-2 w-2 rounded-full bg-black/10 dark:bg-white/20" />
-                  </div>
+                  <span className="pointer-events-none absolute -top-8 right-[-22px] text-[116px] leading-none font-bold text-white/10">
+                    #
+                  </span>
+                  <span className="absolute top-6 rounded-full bg-white/20 px-3 py-1.5 text-[11px] leading-[16.5px] tracking-[1.32px] uppercase">
+                    Trending #{i + 1}
+                  </span>
+                  <span className="absolute inset-x-5 top-[86px] block truncate text-[21px] leading-[31.5px] tracking-[-0.525px]">
+                    {h.tag}
+                  </span>
+                  <span className="absolute inset-x-5 top-[122px] flex items-center justify-between text-[12px] leading-[18px] text-white/75">
+                    <span>{h.category}</span>
+                    <span>{h.views}</span>
+                  </span>
                 </button>
-              ))
-              )}
+              ))}
             </div>
+          )}
+
+          <div className="mt-9 flex items-center justify-between">
+            <h3 className="text-[21px] leading-8 tracking-[-0.525px] text-[#0a0a0a] dark:text-white">Trending hashtags</h3>
+            <button
+              type="button"
+              onClick={() => onSelectHashtagFilter('All')}
+              className="text-[13px] leading-5 text-[#5f03ff] hover:underline dark:text-[#b794ff] cursor-pointer"
+            >
+              View all
+            </button>
+          </div>
+
+          <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-2">
+            {hashtagFilters.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => onSelectHashtagFilter(chip)}
+                className={`shrink-0 rounded-full px-4 py-2 text-[13px] leading-[19.5px] transition cursor-pointer ${
+                  hashtagFilter === chip
+                    ? 'bg-black text-white dark:bg-[#5f03ff]'
+                    : 'bg-[#f3f3f3] text-black/55 hover:bg-black/10 dark:bg-[#111827] dark:text-slate-300'
+                }`}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-3 overflow-hidden rounded-[24px] border border-black/[0.07] bg-white dark:border-white/10 dark:bg-[#111827]">
+            {filteredHashtags.length === 0 && (
+              <p className="px-5 py-8 text-center text-[13px] text-black/55 dark:text-slate-400">
+                No trending hashtags in this category yet.
+              </p>
+            )}
+            {filteredHashtags.map((item, i) => (
+              <button
+                key={item.tag}
+                type="button"
+                onClick={() => setOpenTag(item)}
+                className="flex h-[81px] w-full items-center gap-3 border-black/[0.06] px-5 text-left not-last:border-b hover:bg-black/[0.02] dark:border-white/10 dark:hover:bg-white/5 cursor-pointer"
+              >
+                <span className="w-5 text-center text-[13px] text-black/30 dark:text-white/40">{item.rank}</span>
+                <span
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-[22px] text-white shadow-[0_1px_3px_rgb(0_0_0/0.1)]"
+                  style={{ backgroundImage: `linear-gradient(135deg, ${TAG_COLORS[i % TAG_COLORS.length]})` }}
+                >
+                  #
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] leading-[22.5px] tracking-[-0.225px] text-[#0a0a0a] dark:text-white">
+                    {item.tag}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[12px] leading-[18px] text-black/40 dark:text-slate-400">
+                    {item.subtitle}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-[13px] leading-[19.5px] text-[#0a0a0a] dark:text-white">{item.views}</span>
+                  {item.growth && <span className="mt-0.5 block text-[11px] text-[#17a673]">↗ {item.growth}</span>}
+                </span>
+                <span className="ml-1 h-2 w-2 shrink-0 rounded-full bg-black/10 dark:bg-white/20" />
+              </button>
+            ))}
           </div>
         </div>
       )}

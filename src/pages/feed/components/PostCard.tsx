@@ -20,7 +20,7 @@ import {
   useUpdateFeedPostMutation,
 } from '@/services/api';
 import { useEngagementControls } from '@/hooks/useEngagementControls';
-import { runAction, runOrUndo } from '@/utils/apiShapes';
+import { captionWithoutTags, runAction, runOrUndo } from '@/utils/apiShapes';
 import { commentLike, mapApiComments } from '@/utils/comments';
 import { useFollow } from '@/hooks/useFollow';
 import { useIsSmallPhone } from '@/hooks/useIsPhone';
@@ -404,7 +404,7 @@ export function PostCard({
   );
 
   return (
-    <article className="-mx-3 bg-white px-6 dark:bg-[#0b0f1a] sm:mx-0 sm:rounded-[25px] sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] sm:px-[18px] sm:pt-[13px] sm:pb-[14px] sm:dark:bg-[#111827] dark:shadow-none">
+    <article className="-mx-3 bg-white max-sm:flex max-sm:flex-col px-6 dark:bg-[#0b0f1a] sm:mx-0 sm:rounded-[25px] sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] sm:px-[18px] sm:pt-[13px] sm:pb-[14px] sm:dark:bg-[#111827] dark:shadow-none">
       {video ? (
         <div className="relative -mx-6 mb-4 sm:mx-auto sm:w-[min(100%,468px)]">
           <FeedVideo video={video} audio={post.audio} onDoubleTapLike={likeByDoubleTap} />
@@ -436,7 +436,7 @@ export function PostCard({
               setEditing(false);
             }
           }}
-          className="mb-2 flex items-center gap-2"
+          className="mb-2 flex items-center gap-2 max-sm:order-2 max-sm:mt-3"
         >
           <input
             type="text"
@@ -459,11 +459,11 @@ export function PostCard({
           </button>
         </form>
       ) : (
-        <p className="text-[16px] leading-[21px] wrap-anywhere whitespace-pre-line text-black dark:text-[#f8fafc]">
-          {displayedCaption}
+        <p className="text-[16px] leading-[21px] max-sm:order-2 max-sm:mt-3 wrap-anywhere whitespace-pre-line text-black dark:text-[#f8fafc]">
+          {captionWithoutTags(displayedCaption, post.hashtags)}
         </p>
       )}
-      <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1">
+      <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1 max-sm:order-2">
         {post.hashtags.map((tag) => (
           <button
             key={tag}
@@ -476,14 +476,13 @@ export function PostCard({
         ))}
       </div>
 
-      <div className="relative -mx-6 mt-4 border-t border-[#e2e2e2] px-6 pt-3 sm:-mx-[18px] sm:px-[18px] dark:border-white/5">
+      <div className="relative -mx-6 mt-4 border-t border-[#e2e2e2] px-6 pt-3 max-sm:order-1 max-sm:mt-0 max-sm:border-0 max-sm:pt-0 sm:-mx-[18px] sm:px-[18px] dark:border-white/5">
         <EngagementBar
           likes={post.likes}
           hideLikes={controls.hideLikeCount}
           hideShares={controls.hideShareCount}
           hideComments={commentsOff}
           liked={post.liked}
-          saved={savedPost}
           commentsCount={post.commentsCount}
           reposts={reposts}
           reposted={reposted}
@@ -498,7 +497,6 @@ export function PostCard({
           }}
           onRepost={toggleRepost}
           onShare={() => onSharePost?.(post)}
-          onSave={() => savePost(!savedPost)}
           onMore={isPhone ? () => setMenuOpen((o) => !o) : undefined}
         />
         {isPhone && <div className="absolute top-3 right-5">{menu}</div>}

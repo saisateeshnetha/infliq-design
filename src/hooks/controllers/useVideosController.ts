@@ -25,6 +25,7 @@ import {
   toggleSaveVideo,
 } from '@/store/slices/videosSlice';
 import { formatTimeAgo, runAction, toEngagementControls, runOrUndo } from '@/utils/apiShapes';
+import { formatCompactNumber } from '@/utils/localeFormatter';
 import { toPostAudio } from '@/utils/postAudio';
 import type { VisionVideo } from '@/types';
 
@@ -183,7 +184,7 @@ export function useVideosController() {
         v.duration
           ? String(v.duration)
           : durSec > 0
-            ? `${Math.floor(durSec / 60)}:${String(Math.floor(durSec % 60)).padStart(2, '0')}`
+            ? `${String(Math.floor(durSec / 60)).padStart(2, '0')}:${String(Math.floor(durSec % 60)).padStart(2, '0')}`
             : '';
       const viewsNum = Number(v.viewsCount ?? v.views_count ?? 0);
       apiVision.push({
@@ -196,14 +197,14 @@ export function useVideosController() {
         thumbnail: resolveMediaUrl(thumbRaw, false),
         duration: formattedDuration,
         failed: playback?.status === 'failed',
-        views: viewsNum === 1 ? '1 view' : `${viewsNum} views`,
+        views: viewsNum === 1 ? '1 view' : `${formatCompactNumber(viewsNum)} views`,
         age:
           v.created_at || v.createdAt
             ? formatTimeAgo(v.created_at || v.createdAt)
             : 'Just now',
         category: String(v.category || 'All'),
         description: String(v.caption || v.description || ''),
-        subscribers: String(author.followersCount ? `${author.followersCount} followers` : ''),
+        subscribers: String(author.followersCount ? `${formatCompactNumber(Number(author.followersCount))} subscribers` : ''),
         likes: String(v.likesCount ?? 0),
         tags: Array.isArray(v.tags) ? v.tags.map(String) : [],
         ...toEngagementControls(v),

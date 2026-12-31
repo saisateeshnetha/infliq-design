@@ -10,7 +10,7 @@ const SIZE: Record<CardShape, string> = {
   tall: 'h-[160px] w-[104px]',
   wide: 'h-[84px] w-[128px]',
 };
-const FRAME = 'overflow-hidden rounded-[10px] border-[3px] border-white bg-white shadow-[0_4px_12px_rgb(0_0_0/0.3)]';
+const FRAME = 'overflow-hidden rounded-[10px] border-[3px] border-white bg-white shadow-[0_4px_12px_rgb(0_0_0/0.3)] dark:border-[#1e293b] dark:bg-[#1e293b]';
 const MAX_FAN = 4;
 
 interface PulsePinCardProps {
@@ -48,7 +48,7 @@ export function PulsePinCard({ pin, onSelect, shape = 'portrait', dateTag = 'lef
               </span>
             )}
             {step === 0 && Boolean(pin.count) && (
-              <span className="absolute right-1.5 bottom-1.5 inline-flex h-[27px] min-w-[27px] items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-black">
+              <span className="absolute right-1.5 bottom-1.5 inline-flex h-[27px] min-w-[27px] items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-black max-md:dark:bg-[#1e293b] max-md:dark:text-white">
                 {pin.count}
               </span>
             )}
@@ -62,13 +62,13 @@ export function PulsePinCard({ pin, onSelect, shape = 'portrait', dateTag = 'lef
         }`}
       >
         <span className="block bg-[#ff6b6b] text-[10.5px] leading-[16px] font-bold text-white uppercase">{pin.month}</span>
-        <span className="block bg-white text-[12px] leading-[17px] font-bold text-black">{pin.day}</span>
+        <span className="block bg-white text-[12px] leading-[17px] font-bold text-black dark:bg-[#1e293b] dark:text-white">{pin.day}</span>
       </span>
 
       {pin.avatars.length > 0 && (
         <span className="absolute -bottom-5 -left-4 flex -space-x-5">
           {pin.avatars.slice(0, 5).map((src) => (
-            <img key={src} src={src} alt="" className="h-[38px] w-[38px] rounded-full border-2 border-white object-cover" />
+            <img key={src} src={src} alt="" className="h-[38px] w-[38px] rounded-full border-2 border-white object-cover dark:border-[#1e293b]" />
           ))}
         </span>
       )}

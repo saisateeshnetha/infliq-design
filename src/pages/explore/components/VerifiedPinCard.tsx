@@ -13,7 +13,7 @@ export function VerifiedPinCard({ pin, onSelect }: { pin: VerifiedPin; onSelect:
       onClick={() => onSelect(pin)}
       className="pointer-events-auto relative block cursor-pointer transition hover:z-30 hover:brightness-105 max-sm:rounded-[17px] max-sm:bg-linear-to-b max-sm:from-[#e5ff00] max-sm:to-[#5f03ff] max-sm:p-[3px] max-sm:shadow-lg"
     >
-      <span className="block h-[144px] w-[102px] overflow-hidden rounded-[14px] border-[3px] border-white bg-white shadow-[0_4px_12px_rgb(0_0_0/0.3)] max-sm:h-[52px] max-sm:w-[52px] max-sm:border-0 max-sm:shadow-none">
+      <span className="block h-[144px] w-[102px] overflow-hidden rounded-[14px] border-[3px] border-white bg-white dark:border-[#1e293b] shadow-[0_4px_12px_rgb(0_0_0/0.3)] max-sm:h-[52px] max-sm:w-[52px] max-sm:border-0 max-sm:shadow-none">
         {pin.image ? (
           <img src={pin.image} alt="" className="h-full w-full object-cover" />
         ) : (
@@ -30,7 +30,7 @@ export function VerifiedPinCard({ pin, onSelect }: { pin: VerifiedPin; onSelect:
       <img
         src={pin.avatar}
         alt=""
-        className="absolute -bottom-5 left-1/2 h-10 w-10 -translate-x-1/2 rounded-full border-2 border-white object-cover shadow-md max-sm:hidden"
+        className="absolute -bottom-5 left-1/2 h-10 w-10 -translate-x-1/2 rounded-full border-2 border-white object-cover shadow-md dark:border-[#1e293b] max-sm:hidden"
       />
     </button>
   );

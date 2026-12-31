@@ -48,7 +48,7 @@ function mapApiCommunity(
     name: String(raw.name || 'Community'),
     country: String(raw.country || raw.region || 'Global'),
     members,
-    extraCount: String(count !== undefined ? `+${count}` : '0'),
+    extraCount: String(count !== undefined ? `${count}+` : '0'),
     image: resolveMediaUrl(String(raw.cover_url || raw.coverImage || raw.image || ''), false),
     joined: Boolean(raw.isMember ?? raw.joined ?? joinedIds.has(id)),
     bookmarked: Boolean(raw.bookmarked ?? false) || bookmarkedSet.has(id),

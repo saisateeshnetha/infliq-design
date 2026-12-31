@@ -425,7 +425,7 @@ export function AppShellView({
                           : 'h-[43px] w-[163px] rounded-[9px]'
                       } ${
                         visionActive
-                          ? 'bg-[#f8f5ff] font-bold !text-[#5f03ff] dark:bg-[#5f03ff]/20 dark:!text-[#a78bfa]'
+                          ? 'bg-[#f8f5ff] font-bold !text-[#5f03ff] dark:bg-[#111827] dark:!text-[#a78bfa]'
                           : active
                             ? 'bg-[#d9d9d9]/40 font-bold dark:bg-[#131928]'
                             : 'font-medium hover:bg-black/5 dark:hover:bg-white/5'

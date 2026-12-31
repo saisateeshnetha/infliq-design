@@ -427,7 +427,7 @@ export function GoLiveView({ creation, onClose }: GoLiveViewProps) {
       </div>
 
       {/* Right Live Chat Column */}
-      <aside className="relative max-md:z-10 max-md:mt-auto flex h-[58dvh] max-h-[560px] md:h-dvh md:max-h-none w-full md:w-[440px] shrink-0 flex-col justify-between md:border-l border-dashed border-white/10 bg-[#050507] max-md:bg-transparent max-md:bg-linear-to-t max-md:from-black/85 max-md:via-black/45 max-md:to-transparent px-6 pt-6 md:pt-20 pb-6 max-md:pb-0">
+      <aside className="relative max-md:z-10 max-md:mt-auto flex h-[58dvh] max-h-[560px] md:h-dvh md:max-h-none w-full md:w-[clamp(380px,35.5vw,612px)] md:pl-[clamp(20px,5.5vw,96px)] shrink-0 flex-col justify-between md:border-l border-dashed border-white/10 bg-[#050507] max-md:bg-transparent max-md:bg-linear-to-t max-md:from-black/85 max-md:via-black/45 max-md:to-transparent px-6 pt-6 md:pt-20 pb-6 max-md:pb-0">
         <div className="flex items-center justify-between">
           <button
             type="button"

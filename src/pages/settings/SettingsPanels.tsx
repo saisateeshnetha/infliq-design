@@ -16,38 +16,38 @@ import { LanguageSection } from './sections/LanguageSection';
 import { AccessibilitySection } from './sections/AccessibilitySection';
 import { TermsSection } from './sections/TermsSection';
 import { PrivacySection } from './sections/PrivacySection';
-import { SecurityExtrasPanel } from './components/SecurityExtrasPanel';
+import { PHONE_PAGES } from './phone';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import { useSettingsPanelState, type SettingsPanelsProps } from './useSettingsPanelState';
 
 export function SettingsPanels(props: SettingsPanelsProps) {
   const panel = useSettingsPanelState(props);
-  const { settingsSection, savedNotice } = panel;
+  const { settingsSection } = panel;
+  const isPhone = useIsPhone();
+  const PhoneSection = isPhone ? PHONE_PAGES[settingsSection] : undefined;
 
   return (
-    <div className="max-w-[1080px] space-y-6">
-      {savedNotice && (
-        <div className="rounded-[12px] bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-          {savedNotice}
-        </div>
+    <div className="max-w-[1080px]">
+      {PhoneSection ? (
+        <PhoneSection panel={panel} />
+      ) : (
+        <>
+          {settingsSection === 'personal-info' && <PersonalInfoSection panel={panel} />}
+          {settingsSection === 'password-security' && <PasswordSection panel={panel} />}
+          {settingsSection === 'notifications-pref' && <NotificationsSection panel={panel} />}
+          {settingsSection === 'friends-social' && <FriendsSocialSection panel={panel} />}
+          {settingsSection === 'following-list' && <FollowingListSection panel={panel} />}
+          {settingsSection === 'faq' && <FaqSection panel={panel} />}
+          {settingsSection === 'help' && <HelpSection panel={panel} />}
+          {settingsSection === 'about' && <AboutSection panel={panel} />}
+          {settingsSection === 'verified' && <VerifiedSection panel={panel} />}
+          {settingsSection === 'tools' && <ToolsSection panel={panel} />}
+          {settingsSection === 'language' && <LanguageSection panel={panel} />}
+          {settingsSection === 'accessibility' && <AccessibilitySection panel={panel} />}
+          {settingsSection === 'terms' && <TermsSection />}
+          {settingsSection === 'privacy' && <PrivacySection />}
+        </>
       )}
-
-      {settingsSection === 'personal-info' && <PersonalInfoSection panel={panel} />}
-      {settingsSection === 'password-security' && <PasswordSection panel={panel} />}
-      {settingsSection === 'password-security' && (
-        <SecurityExtrasPanel twoFactorEnabled={Boolean(props.ctrl.toggles.twoFactor)} />
-      )}
-      {settingsSection === 'notifications-pref' && <NotificationsSection panel={panel} />}
-      {settingsSection === 'friends-social' && <FriendsSocialSection panel={panel} />}
-      {settingsSection === 'following-list' && <FollowingListSection panel={panel} />}
-      {settingsSection === 'faq' && <FaqSection panel={panel} />}
-      {settingsSection === 'help' && <HelpSection panel={panel} />}
-      {settingsSection === 'about' && <AboutSection panel={panel} />}
-      {settingsSection === 'verified' && <VerifiedSection panel={panel} />}
-      {settingsSection === 'tools' && <ToolsSection panel={panel} />}
-      {settingsSection === 'language' && <LanguageSection panel={panel} />}
-      {settingsSection === 'accessibility' && <AccessibilitySection panel={panel} />}
-      {settingsSection === 'terms' && <TermsSection />}
-      {settingsSection === 'privacy' && <PrivacySection />}
     </div>
   );
 }

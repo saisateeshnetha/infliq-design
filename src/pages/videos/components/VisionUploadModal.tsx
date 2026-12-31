@@ -8,8 +8,9 @@ import { runAction, errorMessage } from '@/utils/apiShapes';
 import { usePublishVisionVideoMutation } from '@/services/api';
 import { uploadFileToS3, uploadLongVideo } from '@/services/s3UploadService';
 import { INPUT_CLASS, ModalShell, PRIMARY_BTN } from '@/components/common/ui';
+import { VISION_CATEGORIES } from '@/constants/videos';
 
-const CATEGORIES = ['Technology', 'Design', 'Travel', 'Food', 'Music', 'Sports', 'Gaming'];
+const CATEGORIES = VISION_CATEGORIES.slice(2);
 
 function readDuration(file: File): Promise<number | undefined> {
   return new Promise((resolve) => {

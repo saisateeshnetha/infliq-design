@@ -158,7 +158,7 @@ export function CommunityHomeView({
                 type="button"
                 onClick={() => setMembersTarget({ id: group.id, name: group.name })}
                 aria-label={`View members of ${group.name}`}
-                className="z-[1] inline-flex h-[39px] w-[39px] items-center justify-center rounded-full border-3 border-white bg-[#e0e4f3] text-[13px] font-bold text-[#5f03ff] transition hover:scale-110 dark:border-[#111827] dark:bg-[#5f03ff]/30 dark:text-[#b794ff] cursor-pointer"
+                className="z-[1] inline-flex h-[39px] w-[39px] items-center justify-center rounded-full border-3 border-white bg-[#e0e4f3] text-[13px] font-bold text-[#5f03ff] transition hover:scale-110 dark:border-[#111827] dark:bg-[#2a2158] dark:text-[#b794ff] cursor-pointer"
               >
                 {group.extraCount}
               </button>

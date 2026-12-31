@@ -3,7 +3,7 @@
  * Explore, global pulse map, and events view component (SharePostModal).
  */
 import { useEffect, useState } from 'react';
-import { X, ChevronLeft, ChevronRight, Check, Search, Send } from 'lucide-react';
+import { X, ArrowLeft, ArrowRight, Check, Search, Send } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { FIGMA_ICONS } from '@/constants/media';
 import { useAppSelector } from '@/store/hooks';
@@ -11,6 +11,7 @@ import { useIsPhone } from '@/hooks/useIsPhone';
 import type { ShareFriend, VerifiedPin } from '@/types';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+import { captionWithoutTags } from '@/utils/apiShapes';
 
 interface SharePostModalProps {
   pin: VerifiedPin | null;
@@ -42,6 +43,7 @@ export function SharePostModal({
   onClose,
 }: SharePostModalProps) {
   const authUser = useAppSelector((s) => s.auth.user);
+  const tags = pin?.hashtags?.length ? pin.hashtags : (pin?.caption?.match(/#\w+/g) ?? []);
   const [friendSearchOpen, setFriendSearchOpen] = useState(false);
   const [friendQuery, setFriendQuery] = useState('');
   const isPhone = useIsPhone();
@@ -173,32 +175,32 @@ export function SharePostModal({
   }
 
   return (
-    <div data-full-page className="animate-[infliq-fade-in_0.18s_ease-out] fixed inset-0 z-50 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden bg-[#f8f8fa] dark:bg-[#0b0f1a]">
+    <div data-full-page className="animate-[infliq-fade-in_0.18s_ease-out] fixed inset-0 z-50 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden bg-[#f7f7f7] dark:bg-[#0b0f1a]">
       <button
         type="button"
         onClick={onClose}
         aria-label="Close share view"
-        className="absolute top-6 left-6 z-20 inline-flex h-[42px] w-[42px] items-center justify-center rounded-full border border-[#e5e5ea] bg-white text-black shadow-sm transition hover:scale-105 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
+        className="absolute top-6 left-6 z-20 inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-black shadow-md transition hover:scale-105 dark:bg-[#1e293b] dark:text-white cursor-pointer"
       >
         <X className="h-5 w-5" />
       </button>
 
       {/* Left Framed Photo Stage */}
-      <div className="relative flex flex-1 items-center justify-center p-8 md:p-16">
+      <div className="relative flex min-w-0 flex-1 items-center justify-center p-8 md:px-5 md:py-[72px] lg:px-[104px]">
         <button
           type="button"
           onClick={() => (onPrevPin ? onPrevPin() : onClose())}
           aria-label="Previous post"
-          className="hidden sm:inline-flex absolute left-6 h-[44px] w-[44px] items-center justify-center rounded-[10px] border border-[#e5e5ea] bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition hover:scale-105 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
+          className="hidden sm:inline-flex absolute left-6 h-[54px] w-[54px] items-center justify-center rounded-[10px] bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:scale-105 dark:bg-[#1e293b] dark:text-white cursor-pointer"
         >
-          <ChevronLeft className="h-5 w-5" />
+          <ArrowLeft className="h-5 w-5" />
         </button>
 
         {pin.image ? (
         <img
           src={pin.image}
           alt={pin.author}
-          className="max-h-[48vh] md:max-h-[78vh] w-full max-w-[740px] rounded-[24px] border-4 border-white object-cover shadow-[0_8px_36px_rgba(0,0,0,0.08)] dark:border-[#111827]"
+          className="max-h-[48vh] w-full rounded-[24px] border-8 border-white object-cover shadow-[0_3px_6px_rgba(0,0,0,0.25)] md:max-h-[calc(100dvh-144px)] md:w-auto lg:min-h-[45%] md:max-w-full dark:border-[#1e293b]"
         />
         ) : (
           <div className="flex h-[60vh] w-full max-w-[740px] items-center justify-center rounded-[24px] border-4 border-white bg-linear-to-br from-[#5f03ff] to-[#16132b] p-10 text-center text-[24px] font-semibold text-white shadow-[0_8px_36px_rgba(0,0,0,0.08)] dark:border-[#111827]">
@@ -210,35 +212,35 @@ export function SharePostModal({
           type="button"
           onClick={() => (onNextPin ? onNextPin() : onClose())}
           aria-label="Next post"
-          className="hidden sm:inline-flex absolute right-6 h-[44px] w-[44px] items-center justify-center rounded-[10px] border border-[#e5e5ea] bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition hover:scale-105 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
+          className="hidden sm:inline-flex absolute right-6 h-[54px] w-[54px] items-center justify-center rounded-[10px] bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:scale-105 dark:bg-[#1e293b] dark:text-white cursor-pointer"
         >
-          <ChevronRight className="h-5 w-5" />
+          <ArrowRight className="h-5 w-5" />
         </button>
       </div>
 
       {/* Right Share to Friends Drawer */}
-      <aside className="flex w-full md:w-[460px] lg:w-[500px] shrink-0 flex-col bg-white shadow-[-4px_0_24px_rgba(0,0,0,0.04)] dark:border-l dark:border-white/10 dark:bg-[#111827]">
-        <div className="px-7 pt-7 pb-4">
+      <aside className="flex w-full md:w-[clamp(340px,31vw,535px)] shrink-0 flex-col border-l border-black/10 bg-white dark:border-white/10 dark:bg-[#111827]">
+        <div className="px-5 pt-5 pb-4">
           <div className="flex items-center gap-3">
             <img
               src={pin.avatar}
               alt={pin.author}
-              className="h-10 w-10 rounded-full object-cover"
+              className="h-12 w-12 rounded-full object-cover"
             />
-            <span className="text-[16px] font-semibold text-black dark:text-white">
+            <span className="text-[18px] font-bold text-black dark:text-white">
               {pin.author}
             </span>
             <VerifiedBadge size={18} />
           </div>
 
-          <p className="mt-3.5 text-[13.5px] leading-relaxed text-[#222222] dark:text-slate-300">
-            {pin.caption || pin.location}
+          <p className="mt-3 text-[15px] leading-[21px] wrap-anywhere whitespace-pre-line text-black dark:text-slate-300">
+            {captionWithoutTags(pin.caption || pin.location || '', tags)}
           </p>
-          <div className="mt-2.5 flex flex-wrap gap-3">
-            {(pin.hashtags ?? []).map((tag) => (
+          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+            {tags.map((tag) => (
               <span
                 key={tag}
-                className="text-[13px] font-medium text-[#5f03ff] dark:text-[#a78bfa]"
+                className="text-[15px] font-medium text-[#5f03ff] dark:text-[#a78bfa]"
               >
                 {tag}
               </span>
@@ -246,22 +248,22 @@ export function SharePostModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-between px-7 pt-1 pb-3">
-          <h3 className="text-[15.5px] font-bold text-black dark:text-white">
+        <div className="flex items-center justify-between px-5 pt-1 pb-3">
+          <h3 className="text-[18px] font-bold text-black dark:text-white">
             Share to friends
           </h3>
           <button
             type="button"
             onClick={() => setFriendSearchOpen((s) => !s)}
             aria-label="Search friends"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#e5e5ea] bg-white text-black hover:bg-black/5 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
+            className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full border border-[#e5e5ea] bg-white text-black hover:bg-black/5 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
           >
             <Search className="h-4 w-4" />
           </button>
         </div>
 
         {friendSearchOpen && (
-          <div className="px-7 pb-3">
+          <div className="px-5 pb-3">
             <input
               type="text"
               value={friendQuery}
@@ -272,7 +274,7 @@ export function SharePostModal({
           </div>
         )}
 
-        <div className="flex-1 space-y-2.5 overflow-y-auto px-7 pb-4">
+        <div className="flex-1 space-y-[11px] overflow-y-auto px-5 pb-4">
           {visibleFriends.map((f) => {
             const checked = selectedFriends.includes(f.id);
             return (
@@ -280,28 +282,28 @@ export function SharePostModal({
                 key={f.id}
                 type="button"
                 onClick={() => onToggleFriend(f.id)}
-                className={`flex w-full items-center justify-between rounded-[14px] border px-4 py-2.5 text-left transition hover:border-[#5f03ff] cursor-pointer ${
+                className={`flex w-full items-center justify-between rounded-[8px] border px-3 min-h-[74px] text-left transition hover:border-[#5f03ff] cursor-pointer ${
                   checked
                     ? 'border-[#5f03ff]/40 bg-[#faf7ff] dark:border-[#5f03ff]/50 dark:bg-[#5f03ff]/10'
-                    : 'border-[#e5e5ea] bg-white dark:border-white/10 dark:bg-transparent'
+                    : 'border-[#e5e5ea] bg-[#fafafa] dark:border-white/10 dark:bg-[#0f172a]'
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <img
                     src={f.avatar}
                     alt={f.name}
-                    className="h-9 w-9 rounded-full object-cover"
+                    className="h-12 w-12 rounded-full object-cover"
                   />
                   <div>
-                    <p className="text-[13px] font-semibold text-black dark:text-white">
+                    <p className="text-[15px] font-semibold text-black dark:text-white">
                       {f.name}
                     </p>
-                    <p className="text-[11px] text-[#8e8e93]">{f.location}</p>
+                    <p className="text-[13px] leading-4 text-[#8e8e93]">{f.location}</p>
                   </div>
                 </div>
                 {checked && (
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#5f03ff] text-white">
-                    <Check className="h-3 w-3" strokeWidth={3} />
+                  <span className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#5f03ff] text-white">
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
                   </span>
                 )}
               </button>
@@ -309,11 +311,11 @@ export function SharePostModal({
           })}
         </div>
 
-        <div className="flex items-center gap-3 border-t border-black/10 px-6 py-4 dark:border-white/10">
+        <div className="flex items-center gap-3 border-t border-black/10 px-5 py-3 dark:border-white/10">
           <img
             src={authUser?.avatar || defaultAvatar}
             alt=""
-            className="h-10 w-10 rounded-full object-cover"
+            className="h-[50px] w-[50px] rounded-full object-cover"
           />
           <input
             type="text"

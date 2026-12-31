@@ -188,7 +188,7 @@ export function useExploreController() {
             : `#${String(h.tag || h.name || 'INFLIQ')}`,
           category: String(h.category || 'Trending'),
           tagGroup: String(h.category || 'Trending'),
-          subtitle: 'Trending on INFLIQ',
+          subtitle: h.category ? `${String(h.category)} · Trending` : 'Trending on INFLIQ',
           views: `${Number(h.postsCount ?? h.posts_count ?? h.count ?? 0)} posts`,
           growth: '',
           color: 'bg-[#5f03ff]',

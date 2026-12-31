@@ -19,11 +19,12 @@ import { useCloseFriendsCount } from '@/hooks/useCloseFriendsCount';
 export interface SettingsPanelsProps {
   ctrl: ReturnType<typeof useProfileSettingsController>;
   isDark: boolean;
-  onToggleTheme?: () => void;
   onOpenProfile?: (userId: string, handle?: string) => void;
+  /** Asks for confirmation, then schedules the deletion. */
+  onDeleteAccount?: () => void;
 }
 
-export function useSettingsPanelState({ ctrl, isDark, onToggleTheme, onOpenProfile }: SettingsPanelsProps) {
+export function useSettingsPanelState({ ctrl, isDark, onOpenProfile, onDeleteAccount }: SettingsPanelsProps) {
   const {
     settingsSection,
     setSettingsSection,
@@ -111,7 +112,7 @@ export function useSettingsPanelState({ ctrl, isDark, onToggleTheme, onOpenProfi
   const [reportProblemOpen, setReportProblemOpen] = useState(false);
   const [reportProblemText, setReportProblemText] = useState('');
   const [aboutDocModal, setAboutDocModal] = useState<{ title: string; body: string } | null>(null);
-  const [toolsSubPanel, setToolsSubPanel] = useState<'activity' | 'saved' | 'account-type' | null>(null);
+  const [toolsSubPanel, setToolsSubPanel] = useState<'activity' | 'saved' | 'apps' | 'account-type' | null>(null);
   const [accountTypeChoice, setAccountTypeChoice] = useState<'personal' | 'creator' | 'business'>('creator');
   const { t } = useAppTranslation();
   const dispatch = useAppDispatch();
@@ -273,8 +274,8 @@ export function useSettingsPanelState({ ctrl, isDark, onToggleTheme, onOpenProfi
     t,
     ctrl,
     isDark,
-    onToggleTheme,
     onOpenProfile,
+    onDeleteAccount,
   };
 }
 

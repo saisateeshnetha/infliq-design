@@ -12,7 +12,7 @@ import { useReelScroll } from '@/hooks/useReelScroll';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSwipeable } from 'react-swipeable';
 import toast from 'react-hot-toast';
-import { Angry, ArrowUp, ArrowDown, Heart, Laugh, LoaderCircle, Smile, ThumbsUp, X, Volume2, VolumeX, MoreVertical } from 'lucide-react';
+import { Angry, ArrowUp, ArrowDown, Heart, Laugh, LoaderCircle, Smile, ThumbsUp, X, Volume2, VolumeX, Plus } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { FIGMA_ICONS } from '@/constants/media';
 import {
@@ -265,16 +265,8 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
             className="absolute inset-0 z-10 cursor-default"
           />
         )}
-        {/* Top-left Short Options (Copy link / Report / Delete) */}
-        <div className="absolute z-20 max-sm:right-[72px] max-sm:bottom-[calc(80px+env(safe-area-inset-bottom))] sm:top-4 sm:left-4">
-          <button
-            type="button"
-            onClick={() => setShortMenuOpen((o) => !o)}
-            aria-label="Short options"
-            className="hidden h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm cursor-pointer sm:inline-flex"
-          >
-            <MoreVertical className="h-4 w-4" />
-          </button>
+        {/* Options, opened from the three dots */}
+        <div className="absolute z-20 max-sm:right-[72px] max-sm:bottom-[calc(80px+env(safe-area-inset-bottom))] sm:right-4 sm:bottom-24">
           {shortMenuOpen && (
             <div className="animate-[infliq-pop-in_0.16s_ease-out] mt-1.5 w-48 rounded-[12px] border border-white/15 bg-[#161428] p-1.5 text-xs text-white shadow-xl">
               <button
@@ -410,7 +402,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
               className="h-[55px] w-[55px] rounded-full object-cover bg-white"
             />
             <div className="flex max-w-[160px] items-center gap-1 min-[1700px]:max-w-[190px]">
-              <span className="truncate text-[13px] lg:text-[16px] font-bold text-black dark:text-[#f8fafc]">{s.creator}</span>
+              <span className="truncate text-[13px] lg:text-[16px] font-black text-black dark:text-[#f8fafc]">{s.creator}</span>
               {s.verified && <VerifiedBadge size={15} />}
             </div>
           </button>
@@ -419,13 +411,14 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
               type="button"
               onClick={() => setFollowing(creatorId, !following)}
                 disabled={!creatorId || isFollowPending(creatorId)}
-              className={`rounded-full px-4 py-1 text-[12px] font-semibold transition disabled:opacity-60 cursor-pointer ${
+              className={`inline-flex h-[27px] items-center gap-0.5 rounded-full px-3 text-[12px] font-bold transition disabled:opacity-60 cursor-pointer ${
                 following
                   ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-[#111827] dark:text-white'
                   : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'
               }`}
             >
-              {following ? 'Following' : '+ Follow'}
+              {!following && <Plus className="-ml-1 h-3.5 w-3.5" strokeWidth={3} />}
+              {following ? 'Following' : 'Follow'}
             </button>
           )}
         </div>
@@ -445,11 +438,12 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
           onComment={handleOpenComments}
           onRepost={toggleRepost}
           onShare={handleShareShort}
+          onMore={() => setShortMenuOpen((open) => !open)}
         />
 
         {/* Audio vinyl disc matching bottom-right circle on shorts.png */}
         <div
-          className="relative h-[51px] w-[51px] overflow-hidden rounded-full border-2 border-white bg-black shadow-md"
+          className="relative h-[51px] w-[51px] shrink-0 overflow-hidden [@media(max-height:760px)]:hidden rounded-full border-2 border-white bg-black shadow-md"
           style={{ animation: 'infliq-spin-slow 10s linear infinite' }}
         >
           <img src={s.discImage || defaultAvatar} alt="Original audio" className="h-full w-full object-cover bg-white" />
@@ -500,7 +494,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex w-full flex-col overflow-hidden bg-white max-sm:h-[75dvh] max-sm:animate-[infliq-slide-up_0.24s_ease-out] max-sm:rounded-t-[40px] sm:h-full sm:w-[453px] sm:animate-[infliq-slide-left_0.22s_ease-out] shadow-[-10px_0_32px_rgba(0,0,0,0.18)] dark:border-l dark:border-white/10 dark:bg-[#161428]"
+            className="flex w-full flex-col overflow-hidden bg-white max-sm:h-[75dvh] max-sm:animate-[infliq-slide-up_0.24s_ease-out] max-sm:rounded-t-[40px] sm:h-full sm:w-[446px] sm:animate-[infliq-slide-left_0.22s_ease-out] shadow-[-10px_0_32px_rgba(0,0,0,0.18)] dark:border-l dark:border-white/10 dark:bg-[#111827]"
           >
           <button
             type="button"
@@ -511,19 +505,19 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
           >
             <span className="h-1 w-[66px] rounded-full bg-[#5e5e5e] dark:bg-slate-500" />
           </button>
-          <div className="hidden items-center justify-between px-6 py-5 border-b border-black/5 sm:flex dark:border-white/10">
+          <div className="hidden items-center justify-between px-4 pt-6 pb-4 sm:flex dark:border-white/10">
             <h3 className="text-[18px] font-bold text-black dark:text-white">Comments</h3>
             <button
               type="button"
               onClick={() => setCommentsOpen(false)}
               aria-label="Close comments"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-sm border border-black/5 hover:bg-black/5 dark:bg-[#111827] dark:text-white cursor-pointer"
+              className="inline-flex h-[43px] w-[43px] items-center justify-center rounded-full bg-white text-black shadow-md hover:bg-black/5 dark:bg-[#111827] dark:text-white cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 py-5 max-sm:pt-2">
+          <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 py-5 max-sm:pt-2 sm:space-y-9 sm:px-4 sm:pt-6">
             {shortComments.length === 0 && (
               <p className="pt-10 text-center text-[13px] text-[#8e8e93]">No comments yet. Be the first to comment.</p>
             )}
@@ -538,20 +532,20 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
                       className="h-10 w-10 shrink-0 rounded-full object-cover bg-[#f2eefd] max-sm:h-[52px] max-sm:w-[52px]"
                     />
                     <div className="min-w-0 max-sm:pt-1.5">
-                      <p className="text-[13.5px] font-bold text-black dark:text-white">
+                      <p className="text-[14px] font-bold text-black dark:text-white">
                         {c.author}{' '}
                         <span className="ml-1 font-normal italic text-[#8e8e93]">{c.time}</span>
                       </p>
-                      <p className="mt-0.5 wrap-anywhere text-[13px] text-[#222222] dark:text-slate-300">
+                      <p className="mt-0.5 wrap-anywhere text-[13px] sm:text-[14px] text-[#222222] dark:text-slate-300">
                         {c.text}
                       </p>
-                      <p className="mt-1.5 text-[12px] text-[#8e8e93] max-sm:hidden">
+                      <p className="mt-1 text-[14px] text-[#8e8e93] max-sm:hidden">
                         {cLikes} {cLikes === 1 ? 'Like' : 'Likes'} &nbsp;&nbsp;&nbsp; {c.replies}{' '}
                         {c.replies === 1 ? 'Reply' : 'Replies'}
                       </p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-3 pt-1 text-black max-sm:flex-row-reverse max-sm:gap-9 dark:text-slate-300">
+                  <div className="flex shrink-0 items-center gap-7 pt-2 text-black max-sm:flex-row-reverse max-sm:gap-9 dark:text-slate-300">
                     <button
                       type="button"
                       onClick={() => {
@@ -614,12 +608,12 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
             </div>
             <form
               onSubmit={(e) => void handleSendComment(e)}
-              className="flex items-center gap-3 border-t border-black/10 px-6 py-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-white/10"
+              className="flex items-center gap-3 border-t border-black/10 px-6 py-4 sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-white/10"
             >
               <img
                 src={authUser?.avatar || defaultAvatar}
                 alt={authUser?.name || authUser?.username || 'You'}
-                className="h-10 w-10 rounded-full object-cover bg-[#f2eefd]"
+                className="h-10 w-10 rounded-full object-cover bg-[#f2eefd] sm:h-[50px] sm:w-[50px]"
               />
               <input
                 ref={commentInputRef}

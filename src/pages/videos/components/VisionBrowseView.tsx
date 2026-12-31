@@ -39,9 +39,9 @@ export function VisionBrowseView({ videos, onOpenProfile }: VisionBrowseViewProp
     }
   }, [setAiRecommendation, topRecommendation]);
   return (
-    <div className="space-y-6">
+    <div className="md:pl-2">
       {/* Category Chips */}
-      <div className="no-scrollbar flex items-center gap-2.5 overflow-x-auto pb-1">
+      <div className="no-scrollbar flex items-center gap-3 overflow-x-auto">
         {videos.visionCategories.map((cat) => {
           const active = videos.visionCategory === cat;
           return (
@@ -49,10 +49,10 @@ export function VisionBrowseView({ videos, onOpenProfile }: VisionBrowseViewProp
               key={cat}
               type="button"
               onClick={() => videos.setVisionCategory(cat)}
-              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition cursor-pointer ${
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] leading-6 transition cursor-pointer ${
                 active
-                  ? 'bg-[#f2eefd] font-semibold text-[#5f03ff] dark:bg-white dark:text-[#5f03ff]'
-                  : 'bg-[#f2f2f4] text-[#333333] hover:bg-black/10 dark:bg-[#111827] dark:text-slate-200 dark:hover:bg-white/10'
+                  ? 'bg-[#f2eefd] text-[#5f03ff] dark:bg-white dark:text-[#5f03ff]'
+                  : 'bg-[#efefef] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-slate-200 dark:hover:bg-white/10'
               }`}
             >
               {active && <Check className="h-3.5 w-3.5" />}
@@ -62,10 +62,10 @@ export function VisionBrowseView({ videos, onOpenProfile }: VisionBrowseViewProp
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-[27px] mb-6">
         <div>
-          <h2 className="text-[20px] font-bold text-black dark:text-white">Recommended for you</h2>
-          <p className="mt-0.5 text-[13px] text-[#737373] dark:text-slate-400">
+          <h2 className="text-[20px] leading-7 font-bold text-black dark:text-white">Recommended for you</h2>
+          <p className="mt-[5px] text-[14px] leading-6 text-[#595959] dark:text-slate-400">
             Fresh videos from creators you’ll love
           </p>
         </div>
@@ -82,7 +82,7 @@ export function VisionBrowseView({ videos, onOpenProfile }: VisionBrowseViewProp
           description="Long-form videos in this category will appear here."
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-7">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
           {videos.filteredVisionVideos.map((v) => (
           <article
             key={v.id}
@@ -104,14 +104,14 @@ export function VisionBrowseView({ videos, onOpenProfile }: VisionBrowseViewProp
                 </div>
               )}
               {(v.failed || v.duration) && (
-                <span className="absolute right-2.5 bottom-2.5 rounded-[6px] bg-black/80 px-2 py-0.5 text-[11px] font-semibold text-white">
+                <span className="absolute right-2.5 bottom-2.5 inline-flex h-[25px] min-w-[55px] items-center rounded-[5px] bg-black px-[7px] text-[12px] font-medium text-white">
                   {v.failed ? 'Unavailable' : v.duration}
                 </span>
               )}
             </div>
 
-            <div className="mt-3 flex items-start justify-between gap-2.5">
-              <div className="flex items-start gap-3">
+            <div className="mt-[13.5px] flex items-start justify-between gap-2.5">
+              <div className="flex items-start gap-[22px] max-sm:gap-3">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -124,11 +124,11 @@ export function VisionBrowseView({ videos, onOpenProfile }: VisionBrowseViewProp
                   <img
                     src={v.avatar || defaultAvatar}
                     alt={v.creator}
-                    className="h-9 w-9 rounded-full object-cover bg-[#f2eefd] p-0.5 dark:bg-[#16132b]"
+                    className="h-8 w-8 rounded-full object-cover bg-[#f2eefd] dark:bg-[#16132b]"
                   />
                 </button>
                 <div>
-                  <h3 className="line-clamp-2 text-[14.5px] font-bold leading-snug text-black transition group-hover:text-[#5f03ff] dark:text-white dark:group-hover:text-[#b794ff]">
+                  <h3 className="line-clamp-2 min-h-12 text-[18px] leading-6 font-bold max-sm:min-h-0 max-sm:text-[16px] text-black transition group-hover:text-[#5f03ff] dark:text-white dark:group-hover:text-[#b794ff]">
                     {v.title}
                   </h3>
                   <button
@@ -137,12 +137,12 @@ export function VisionBrowseView({ videos, onOpenProfile }: VisionBrowseViewProp
                       e.stopPropagation();
                       onOpenProfile?.(v.creatorId || v.creator, v.creator);
                     }}
-                    className="mt-1 flex items-center gap-1 text-[12px] text-[#737373] transition hover:text-[#5f03ff] dark:text-slate-400 dark:hover:text-[#b794ff] cursor-pointer"
+                    className="mt-[5px] flex items-center gap-1 text-[14px] leading-6 text-[#595959] transition hover:text-[#5f03ff] dark:text-slate-400 dark:hover:text-[#b794ff] cursor-pointer"
                   >
                     <span>{v.creator}</span>
                     {v.verified && <VerifiedBadge size={13} />}
                   </button>
-                  <p className="text-[12px] text-[#8e8e93]">
+                  <p className="-mt-px text-[14px] leading-6 text-[#595959] dark:text-slate-400">
                     {v.views} · {v.age}
                   </p>
                 </div>
@@ -152,7 +152,7 @@ export function VisionBrowseView({ videos, onOpenProfile }: VisionBrowseViewProp
                   type="button"
                   onClick={() => setOpenMenuId((cur) => (cur === v.id ? null : v.id))}
                   aria-label="Video options"
-                  className="mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[#737373] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                  className="mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[#595959] dark:text-slate-400 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
                 >
                   <MoreVertical className="h-4 w-4" />
                 </button>

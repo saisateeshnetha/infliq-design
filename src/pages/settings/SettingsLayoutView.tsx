@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { EllipsisVertical, FileText, LogOut, ShieldCheck, Trash2 } from 'lucide-react';
+import { EllipsisVertical, FileText, LogOut, Moon, ShieldCheck, Sun, Trash2 } from 'lucide-react';
 import { useAppTranslation } from '@/lib/i18n';
 import { FIGMA_ICONS } from '@/constants/media';
 import type { useProfileSettingsController } from '@/hooks/controllers/useProfileSettingsController';
@@ -12,7 +12,7 @@ import { BrandMark } from '@/components/common/BrandMark';
 import { ConfirmDialog } from '@/components/common';
 import { PHONE_BAR_BUTTON, PhoneTopBar } from '@/components/common/PhoneTopBar';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
-import { formatDate, errorMessage } from '@/utils/apiShapes';
+import { errorMessage } from '@/utils/apiShapes';
 import { UnreadDot } from '@/components/notifications/UnreadDot';
 import { SettingsPanels } from './SettingsPanels';
 
@@ -37,6 +37,14 @@ function SettingIcon({ id }: { id: string }) {
   const Icon = id === 'privacy' ? ShieldCheck : FileText;
   return <Icon className="h-5 w-5 shrink-0" />;
 }
+
+/** Web spacing of the sidebar groups after the first, as in the design. */
+const GROUP_SPACE = [
+  '',
+  'md:pt-[35px] md:[&>p]:mb-6',
+  'md:mt-2 md:pt-[23px] md:[&>p]:mb-2 md:[&_button+button]:mt-2',
+  'md:pt-[27px] md:[&>p]:mb-2',
+];
 
 interface SettingsLayoutViewProps {
   ctrl: ReturnType<typeof useProfileSettingsController>;
@@ -88,7 +96,7 @@ export function SettingsLayoutView({
     </>
   );
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#f2f2f2_45px,#f7f7f7_82px,#fbfbfb_140px,#fff_200px)] bg-white text-black dark:bg-none transition-colors dark:bg-[#0b0f1a] dark:text-slate-100">
+    <div className="min-h-screen bg-[linear-gradient(180deg,#f2f2f2_45px,#f7f7f7_82px,#fbfbfb_140px,#fff_200px)] max-md:bg-none bg-white text-black dark:bg-none transition-colors dark:bg-[#0b0f1a] dark:text-slate-100">
       <PhoneTopBar
         title={isDetailOpen && openItem ? t(`settings.${openItem.id}`, openItem.label) : ctrl.userProfile.name}
         image={isDetailOpen ? undefined : ctrl.userProfile.avatar}
@@ -115,6 +123,14 @@ export function SettingsLayoutView({
                     className="fixed inset-0 z-10 cursor-default"
                   />
                   <div className="absolute top-[54px] right-0 z-20 w-60 rounded-[18px] border border-black/5 bg-white p-2 shadow-xl dark:border-white/10 dark:bg-[#111827]">
+                    <button
+                      type="button"
+                      onClick={onToggleTheme}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold text-black transition hover:bg-black/5 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                      <span>{isDark ? t('common.lightMode', 'Light mode') : t('common.darkMode', 'Dark mode')}</span>
+                    </button>
                     {accountActions}
                   </div>
                 </>
@@ -166,7 +182,8 @@ export function SettingsLayoutView({
                 key={group.id}
                 className={
                   groupIdx > 0
-                    ? 'border-t border-dashed border-[#bdbdbd] pt-[23px] max-md:mx-[21px] max-md:pt-4 max-md:[&_p]:px-0 max-md:[&_button]:px-0 dark:border-white/15'
+                    ? 'border-t border-dashed border-[#bdbdbd] pt-[23px] max-md:mx-[21px] max-md:pt-4 max-md:[&_p]:px-0 max-md:[&_button]:px-0 dark:border-white/15 ' +
+                      GROUP_SPACE[groupIdx]
                     : ''
                 }
               >
@@ -217,15 +234,7 @@ export function SettingsLayoutView({
               </div>
             ))}
           </div>
-          <div className="mt-6 space-y-2 max-md:hidden border-t border-dashed border-[#d9d9d9] px-5 pt-4 dark:border-white/15">
-            {accountActions}
-          </div>
-          {ctrl.deletionScheduledAt && (
-            <p className="mt-3 px-5 text-[12px] text-[#e11d48]">
-              Your account will be deleted on {formatDate(ctrl.deletionScheduledAt)}.
-            </p>
-          )}
-          <p className="mt-6 px-5 text-[11px] text-slate-400 max-md:mx-[21px] max-md:mt-3 max-md:border-t max-md:border-dashed max-md:border-[#bdbdbd] max-md:pt-4 max-md:text-center max-md:text-[14px] max-md:font-medium max-md:text-black max-md:dark:border-white/15 max-md:dark:text-white">Version V.01</p>
+          <p className="mt-6 px-5 text-[11px] text-slate-400 md:hidden max-md:mx-[21px] max-md:mt-3 max-md:border-t max-md:border-dashed max-md:border-[#bdbdbd] max-md:pt-4 max-md:text-center max-md:text-[14px] max-md:font-medium max-md:text-black max-md:dark:border-white/15 max-md:dark:text-white">Version V.01</p>
         </aside>
 
         <ConfirmDialog
@@ -262,8 +271,8 @@ export function SettingsLayoutView({
           <SettingsPanels
             ctrl={ctrl}
             isDark={isDark}
-            onToggleTheme={onToggleTheme}
             onOpenProfile={onOpenProfile}
+            onDeleteAccount={() => setDeleteDialogOpen(true)}
           />
         </main>
       </div>

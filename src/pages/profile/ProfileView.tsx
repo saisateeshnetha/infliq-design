@@ -16,6 +16,7 @@ import tabShorts from '@/assets/figma/icons/profile-shorts.svg';
 import tabTagged from '@/assets/figma/icons/profile-tagged.svg';
 import logoSpark from '@/assets/logo-black.svg';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
+import { compactCount } from '@/utils/localeFormatter';
 import {
   useCreateHighlightMutation,
   useDeleteFeedPostMutation,
@@ -297,7 +298,7 @@ export function ProfileView({
               className={PROFILE_STAT}
             >
               <p className={PROFILE_STAT_VALUE}>
-                {userProfile.stats.following}
+                {compactCount(userProfile.stats.following)}
               </p>
               <p className={PROFILE_STAT_LABEL}>Following</p>
             </button>
@@ -310,7 +311,7 @@ export function ProfileView({
               className={PROFILE_STAT}
             >
               <p className={PROFILE_STAT_VALUE}>
-                {userProfile.stats.followers}
+                {compactCount(userProfile.stats.followers)}
               </p>
               <p className={PROFILE_STAT_LABEL}>Followers</p>
             </button>

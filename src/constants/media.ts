@@ -207,6 +207,7 @@ import trendGlyph1 from '@/assets/figma/icons/trend-glyph-1.svg';
 import trendGlyph2 from '@/assets/figma/icons/trend-glyph-2.svg';
 import typeGhost from '@/assets/figma/icons/type-ghost.svg';
 import typeLive from '@/assets/figma/icons/type-live.svg';
+import photoStack from '@/assets/figma/icons/photo-stack.svg';
 import typePost from '@/assets/figma/icons/type-post.svg';
 import typeShort from '@/assets/figma/icons/type-short.svg';
 import typeStory from '@/assets/figma/icons/type-story.svg';
@@ -293,6 +294,7 @@ export const FIGMA_ICONS = {
   trendGlyph2,
   typeGhost,
   typeLive,
+  photoStack,
   typePost,
   typeShort,
   typeStory,

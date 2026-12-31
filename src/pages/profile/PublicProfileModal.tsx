@@ -11,6 +11,7 @@ import tabPosts from '@/assets/figma/icons/profile-posts.svg';
 import tabShorts from '@/assets/figma/icons/profile-shorts.svg';
 import { asList, pick, runAction, toEngagementControls, toPerson, formatTimeAgo, type ApiRecord } from '@/utils/apiShapes';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
+import { compactCount } from '@/utils/localeFormatter';
 import {
   useBlockUserMutation,
   useGetCloseFriendsQuery,
@@ -453,7 +454,7 @@ export function PublicProfileModal({
                   className={PROFILE_STAT}
                 >
                   <p className={PROFILE_STAT_VALUE}>
-                    {statsData?.followingCount ?? 0}
+                    {compactCount(statsData?.followingCount ?? 0)}
                   </p>
                   <p className={PROFILE_STAT_LABEL}>Following</p>
                 </button>
@@ -463,7 +464,7 @@ export function PublicProfileModal({
                   className={PROFILE_STAT}
                 >
                   <p className={PROFILE_STAT_VALUE}>
-                    {statsData?.followersCount ?? 0}
+                    {compactCount(statsData?.followersCount ?? 0)}
                   </p>
                   <p className={PROFILE_STAT_LABEL}>Followers</p>
                 </button>

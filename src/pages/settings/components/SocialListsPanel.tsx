@@ -65,7 +65,14 @@ export function CloseFriendsPanel({
   );
 }
 
-export function LimitedAccountsPanel({ onOpenProfile }: { onOpenProfile?: OpenProfile }) {
+export function LimitedAccountsPanel({
+  only,
+  onOpenProfile,
+}: {
+  /** Show just this list. */
+  only?: 'Blocked' | 'Restricted' | 'Muted';
+  onOpenProfile?: OpenProfile;
+}) {
   const blocked = useGetBlockedUsersQuery();
   const restricted = useGetRestrictedUsersQuery();
   const muted = useGetMutedUsersQuery();
@@ -99,7 +106,7 @@ export function LimitedAccountsPanel({ onOpenProfile }: { onOpenProfile?: OpenPr
 
   return (
     <div className={PANEL_CLASS}>
-      {groups.map((g) => (
+      {groups.filter((g) => !only || g.title === only).map((g) => (
         <section key={g.title}>
           <h3 className="text-xs font-bold text-black dark:text-white">
             {g.title} · {g.people.length}

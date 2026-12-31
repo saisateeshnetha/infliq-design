@@ -2,7 +2,7 @@
  * @module pages/settings/sections/PersonalInfoSection.tsx
  * Personal information: photo, name, username, contact details and bio.
  */
-import { PhoneHead, SettingsHead } from '@/pages/settings/components/SettingsRows';
+import { PhoneFooter, PhoneHead, SettingsHead } from '@/pages/settings/components/SettingsRows';
 import toast from 'react-hot-toast';
 import { errorMessage } from '@/utils/apiShapes';
 import { CountryCode } from '@/components/common/CountryCode';
@@ -268,6 +268,9 @@ export function PersonalInfoSection({ panel }: { panel: SettingsPanelState }) {
         >
           Save changes
         </button>
+      </div>
+      <div className="md:hidden">
+        <PhoneFooter>Your email and phone number are never shown on your profile.</PhoneFooter>
       </div>
     </div>
   );

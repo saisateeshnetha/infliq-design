@@ -5,12 +5,12 @@
 export const VISION_CATEGORIES: string[] = [
   'All',
   'For you',
-  'Recently uploaded',
-  'Technology',
-  'Design',
-  'Travel',
-  'Food',
   'Music',
-  'Sports',
+  'Travel',
+  'Design',
+  'Technology',
+  'Cooking',
+  'Lifestyle',
   'Gaming',
+  'Podcasts',
 ];

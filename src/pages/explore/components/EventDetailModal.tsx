@@ -20,8 +20,8 @@ import {
   Star,
   Calendar,
   Search,
-  ChevronUp,
-  ChevronDown,
+  ArrowUp,
+  ArrowDown,
   Crosshair,
   Plus,
   Minus,
@@ -32,6 +32,13 @@ import { MEDIA } from '@/constants/media';
 import { useGetEventByIdQuery } from '@/services/api';
 import { useAppSelector } from '@/store/hooks';
 import type { ExplorePin } from '@/types';
+
+/** The cards behind the front one; the colour shows when there is no picture. */
+const DECK_PEEKS = [
+  { top: '-top-24 max-md:-top-12', fallback: 'bg-[#8fcbf0]' },
+  { top: '-top-16 max-md:-top-8', fallback: 'bg-[#a3b1c6]' },
+  { top: '-top-8 max-md:-top-4', fallback: 'bg-[#50a8e8]' },
+];
 
 interface EventDetailModalProps {
   event: ExplorePin | null;
@@ -107,7 +114,7 @@ export function EventDetailModal({
   return (
     <div className="animate-[infliq-fade-in_0.18s_ease-out] fixed inset-0 z-50 flex flex-col bg-white dark:bg-[#0b0f1a]">
       {/* Top Bar: Close X | Segmented Pill Filter | Avatar */}
-      <div className="relative z-20 flex items-center justify-between px-4 sm:px-6 pt-4 sm:pt-5 pb-2">
+      <div className="relative z-40 flex items-center justify-between px-4 sm:px-6 pt-4 sm:pt-5 pb-2 md:absolute md:inset-x-0 md:top-0">
         <button
           type="button"
           onClick={onClose}
@@ -117,16 +124,16 @@ export function EventDetailModal({
           <X className="h-5 w-5" />
         </button>
 
-        <div className="hidden sm:flex items-center divide-x divide-[#e4e4ec] rounded-[12px] border border-[#d0d5dd] bg-white px-2 py-1.5 shadow-sm dark:divide-white/10 dark:border-white/15 dark:bg-[#111827]">
-          <div className="flex items-center gap-2 px-3 py-1 text-[13px] font-medium text-black dark:text-white">
+        <div className="hidden h-[43px] items-center divide-x divide-[#e4e4ec] rounded-[10px] border border-[#d0d5dd] bg-white px-2 shadow-sm sm:flex lg:w-[604px] dark:divide-white/10 dark:border-white/15 dark:bg-[#111827]">
+          <div className="flex items-center flex-1 justify-between gap-2 px-3 py-1 text-[14px] font-medium whitespace-nowrap text-black dark:text-white">
             <span>San Francisco Bay Area</span>
-            <MapPin className="h-4 w-4 text-[#737373]" />
+            <MapPin className="h-4 w-4" />
           </div>
-          <div className="flex items-center gap-2 px-3 py-1 text-[13px] font-medium text-[#737373] dark:text-slate-300">
+          <div className="flex items-center flex-1 justify-between gap-2 px-3 py-1 text-[14px] font-medium whitespace-nowrap text-black dark:text-white">
             <span>Event type</span>
             <Star className="h-4 w-4" />
           </div>
-          <div className="flex items-center gap-2 px-3 py-1 text-[13px] font-medium text-[#737373] dark:text-slate-300">
+          <div className="flex items-center flex-1 justify-between gap-2 px-3 py-1 text-[14px] font-medium whitespace-nowrap text-black dark:text-white">
             {filterOpen ? (
               <input
                 type="text"
@@ -160,7 +167,7 @@ export function EventDetailModal({
       {/* Main Split Area */}
       <div className="relative flex flex-1 min-h-0 flex-col md:flex-row overflow-y-auto md:overflow-hidden">
         {/* Left: Faded Map Background + Stacked Card Deck */}
-        <div className="relative flex flex-1 flex-col items-center justify-center p-6 sm:p-8 border-b md:border-b-0 md:border-r border-dashed border-[#d9d9d9] dark:border-white/15">
+        <div className="relative flex flex-1 flex-col items-center justify-center p-6 sm:p-8 md:pt-[92px] border-b md:border-b-0 md:border-r border-dashed border-[#d9d9d9] dark:border-white/15">
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <img
               src={MEDIA.explore.map}
@@ -174,13 +181,22 @@ export function EventDetailModal({
             <div
               {...swipeHandlers}
               onWheel={handleWheelDeck}
-              className="relative w-[min(290px,calc(100vw-64px))] sm:w-[340px] select-none"
+              className="relative mt-12 w-[min(290px,calc(100vw-64px))] select-none sm:w-[340px] md:mt-24 md:w-[clamp(200px,min(36vw,(100dvh-300px)*0.75),400px)]"
             >
-              {/* Two deck layers peeking behind front card */}
-              <div className="pointer-events-none absolute -top-6 inset-x-0 h-16 rounded-t-[26px] border-t-[3px] border-x-[3px] border-white bg-[#a3b1c6] shadow transition-transform duration-300" />
-              <div className="pointer-events-none absolute -top-3 inset-x-0 h-16 rounded-t-[26px] border-t-[3px] border-x-[3px] border-white bg-[#50a8e8] shadow transition-transform duration-300" />
+              {/* The next cards of the deck, peeking behind front card */}
+              {DECK_PEEKS.map(({ top, fallback }, i) => {
+                const behind = stack.length > 1 ? stack[(deckIndex + DECK_PEEKS.length - i) % stack.length] : '';
+                return (
+                  <div
+                    key={top}
+                    className={`pointer-events-none absolute inset-x-0 h-24 overflow-hidden rounded-t-[36px] border-x-[5px] border-t-[5px] border-white shadow dark:border-[#1e293b] ${top} ${fallback}`}
+                  >
+                    {behind && <img src={behind} alt="" className="h-full w-full object-cover" />}
+                  </div>
+                );
+              })}
 
-              <div className="relative overflow-hidden rounded-[26px] border-[4px] border-white bg-white shadow-2xl dark:border-[#111827]">
+              <div className="relative overflow-hidden rounded-[36px] border-[5px] border-white bg-white shadow-[0_4px_10px_rgba(0,0,0,0.25)] dark:border-[#1e293b]">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
                     key={deckIndex}
@@ -211,47 +227,47 @@ export function EventDetailModal({
                     )}
                   </motion.div>
                 </AnimatePresence>
-                <div className="absolute top-4 left-4 -rotate-12 overflow-hidden rounded-[8px] bg-white text-center shadow-md">
-                  <div className="bg-[#f45b5b] px-2.5 py-0.5 text-[10px] font-bold text-white uppercase">
-                    {event.month}
-                  </div>
-                  <div className="px-2.5 py-0.5 text-[15px] font-extrabold text-black">
-                    {event.day}
-                  </div>
+              </div>
+              <div className="absolute -top-5 left-8 z-10 -rotate-[24deg] overflow-hidden rounded-[10px] bg-white text-center shadow-md md:-top-8">
+                <div className="bg-[#f45b5b] px-3.5 py-0.5 text-[15px] leading-5 font-bold text-white uppercase">
+                  {event.month}
+                </div>
+                <div className="px-3.5 py-1 text-[20px] leading-6 font-extrabold text-black">
+                  {event.day}
                 </div>
               </div>
             </div>
 
             {/* 4 overlapping attendee avatars */}
-            <div className="-mt-5 relative z-20 flex -space-x-2">
+            <div className="relative z-20 mt-6 flex -space-x-11">
               {event.avatars.slice(0, 4).map((av, i) => (
                 <img
                   key={i}
                   src={av}
                   alt=""
-                  className="h-11 w-11 rounded-full border-2 border-white object-cover shadow-sm"
+                  className="h-[72px] w-[72px] rounded-full border-[3px] border-white object-cover shadow-sm md:h-[86px] md:w-[86px] dark:border-[#1e293b]"
                 />
               ))}
             </div>
           </div>
 
           {/* Edge Deck Up/Down Buttons */}
-          <div className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-30 flex-col gap-2">
+          <div className="hidden md:flex absolute top-1/2 right-0 z-30 -translate-y-1/2 flex-col gap-[30px]">
             <button
               type="button"
               onClick={cycleUp}
               aria-label="Previous card in deck"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#e5e5ea] bg-white text-black shadow-sm hover:bg-neutral-50 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
+              className="inline-flex h-[54px] w-[54px] items-center justify-center rounded-l-[12px] bg-white text-black shadow-[0_0_5px_rgba(0,0,0,0.2)] hover:text-[#5f03ff] dark:bg-[#1e293b] dark:text-white cursor-pointer"
             >
-              <ChevronUp className="h-4 w-4" />
+              <ArrowUp className="h-5 w-5" />
             </button>
             <button
               type="button"
               onClick={cycleDown}
               aria-label="Next card in deck"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#e5e5ea] bg-white text-black shadow-sm hover:bg-neutral-50 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
+              className="inline-flex h-[54px] w-[54px] items-center justify-center rounded-l-[12px] bg-white text-black shadow-[0_0_5px_rgba(0,0,0,0.2)] hover:text-[#5f03ff] dark:bg-[#1e293b] dark:text-white cursor-pointer"
             >
-              <ChevronDown className="h-4 w-4" />
+              <ArrowDown className="h-5 w-5" />
             </button>
           </div>
 
@@ -285,18 +301,18 @@ export function EventDetailModal({
         </div>
 
         {/* Right: Event Metadata + Venue Card + Booking */}
-        <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-6 md:px-12 md:py-8">
-          <div className="mx-auto w-full max-w-[600px] space-y-6">
+        <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-6 md:pr-[52px] md:pb-8 md:pl-[46px] md:pt-[clamp(84px,14.5dvh,162px)]">
+          <div className="w-full max-w-[764px] space-y-6 max-md:mx-auto">
             <div>
               {currentImg && (
                 <img
                   src={currentImg}
                   alt=""
-                  className="mb-3 h-[42px] w-[42px] rounded-full object-cover shadow-xs"
+                  className="mb-4 h-14 w-14 rounded-full border-2 border-white object-cover shadow-md dark:border-[#1e293b]"
                 />
               )}
               <h2 className="text-[16px] font-bold text-black dark:text-white">About Event</h2>
-              <p className="mt-2 text-[14px] leading-relaxed text-[#737373] dark:text-slate-300">
+              <p className="mt-3 text-[15px] leading-[22px] text-[#737373] dark:text-slate-300">
                 {event.description}
                 {expandedAbout &&
                   ' Doors open with live creator sets, curated food stalls, and community photo walks throughout the venue.'}
@@ -304,17 +320,17 @@ export function EventDetailModal({
               <button
                 type="button"
                 onClick={() => setExpandedAbout((v) => !v)}
-                className="mt-2 text-[13px] font-semibold text-black hover:text-[#5f03ff] dark:text-white cursor-pointer"
+                className="mt-4 text-[15px] font-semibold text-black hover:text-[#5f03ff] dark:text-white cursor-pointer"
               >
                 {expandedAbout ? 'Show Less' : 'Read More'}
               </button>
             </div>
 
             <div>
-              <h3 className="mb-3.5 text-[15px] font-bold text-black dark:text-white">
+              <h3 className="mb-6 text-[16px] font-bold text-black dark:text-white">
                 Things to Know
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-[13px] text-[#333333] dark:text-slate-300">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-6 text-[15px] text-[#333333] dark:text-slate-300">
                 {(event.facts || [
                   { label: 'Duration 5 Hours', icon: 'clock' },
                   { label: 'Event will be in Hindi, English', icon: 'globe' },
@@ -325,15 +341,15 @@ export function EventDetailModal({
                   { label: 'Kid Friendly', icon: 'smile' },
                   { label: 'Pets not allowed', icon: 'shield' },
                 ]).map((f, idx) => (
-                  <div key={idx} className="flex items-center gap-2.5">
-                    {f.icon === 'clock' && <Clock className="h-4 w-4 shrink-0 text-[#8e8e93]" />}
-                    {f.icon === 'globe' && <Globe className="h-4 w-4 shrink-0 text-[#8e8e93]" />}
-                    {f.icon === 'ticket' && <Ticket className="h-4 w-4 shrink-0 text-[#8e8e93]" />}
-                    {f.icon === 'info' && <Info className="h-4 w-4 shrink-0 text-[#8e8e93]" />}
-                    {f.icon === 'map' && <MapPin className="h-4 w-4 shrink-0 text-[#8e8e93]" />}
-                    {f.icon === 'users' && <Users className="h-4 w-4 shrink-0 text-[#8e8e93]" />}
-                    {f.icon === 'smile' && <Smile className="h-4 w-4 shrink-0 text-[#8e8e93]" />}
-                    {f.icon === 'shield' && <Shield className="h-4 w-4 shrink-0 text-[#8e8e93]" />}
+                  <div key={idx} className="flex items-center gap-[22px]">
+                    {f.icon === 'clock' && <Clock className="h-[22px] w-[22px] shrink-0 text-[#8e8e93]" strokeWidth={1.5} />}
+                    {f.icon === 'globe' && <Globe className="h-[22px] w-[22px] shrink-0 text-[#8e8e93]" strokeWidth={1.5} />}
+                    {f.icon === 'ticket' && <Ticket className="h-[22px] w-[22px] shrink-0 text-[#8e8e93]" strokeWidth={1.5} />}
+                    {f.icon === 'info' && <Info className="h-[22px] w-[22px] shrink-0 text-[#8e8e93]" strokeWidth={1.5} />}
+                    {f.icon === 'map' && <MapPin className="h-[22px] w-[22px] shrink-0 text-[#8e8e93]" strokeWidth={1.5} />}
+                    {f.icon === 'users' && <Users className="h-[22px] w-[22px] shrink-0 text-[#8e8e93]" strokeWidth={1.5} />}
+                    {f.icon === 'smile' && <Smile className="h-[22px] w-[22px] shrink-0 text-[#8e8e93]" strokeWidth={1.5} />}
+                    {f.icon === 'shield' && <Shield className="h-[22px] w-[22px] shrink-0 text-[#8e8e93]" strokeWidth={1.5} />}
                     <span>{f.label}</span>
                   </div>
                 ))}
@@ -341,42 +357,42 @@ export function EventDetailModal({
             </div>
 
             <div>
-              <h3 className="mb-2.5 text-[15px] font-bold text-black dark:text-white">More</h3>
-              <div className="max-w-[300px] rounded-[12px] border border-[#e5e5ea] bg-white px-4 py-3 text-[13px] font-medium text-black dark:border-white/15 dark:bg-[#111827] dark:text-white">
+              <h3 className="mb-2.5 text-[16px] font-bold text-black dark:text-white">More</h3>
+              <div className="flex h-14 max-w-[404px] items-center rounded-[8px] border border-[#e5e5ea] bg-white px-[54px] text-[15px] font-medium text-black dark:border-white/15 dark:bg-[#111827] dark:text-white">
                 Terms and conditions
               </div>
             </div>
 
             {/* Bordered Venue & Booking Card */}
-            <div className="rounded-[20px] border border-[#e5e5ea] bg-white p-5 dark:border-white/15 dark:bg-[#111827]">
-              <div className="space-y-4">
-                <div className="flex items-center gap-3.5">
-                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-[#e5e5ea] dark:border-white/15">
-                    <MapPin className="h-4 w-4 text-black dark:text-white" />
+            <div className="rounded-[8px] border border-[#e5e5ea] bg-white p-3.5 dark:border-white/15 dark:bg-[#111827]">
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-[26px]">
+                  <span className="inline-flex h-[70px] w-[70px] shrink-0 items-center justify-center rounded-[10px] border border-[#e5e5ea] dark:border-white/15">
+                    <MapPin className="h-6 w-6 text-black dark:text-white" strokeWidth={1.5} />
                   </span>
-                  <p className="text-[13px] leading-snug font-semibold text-black dark:text-white">
+                  <p className="max-w-[220px] text-[15px] leading-[21px] font-semibold text-black dark:text-white">
                     {event.address}
                   </p>
                 </div>
-                <div className="flex items-center gap-3.5">
-                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-[#e5e5ea] dark:border-white/15">
-                    <DoorOpen className="h-4 w-4 text-black dark:text-white" />
+                <div className="flex items-center gap-[26px]">
+                  <span className="inline-flex h-[70px] w-[70px] shrink-0 items-center justify-center rounded-[10px] border border-[#e5e5ea] dark:border-white/15">
+                    <DoorOpen className="h-6 w-6 text-black dark:text-white" strokeWidth={1.5} />
                   </span>
                   <div>
-                    <p className="text-[13px] font-semibold text-black dark:text-white">
+                    <p className="text-[15px] font-semibold text-black dark:text-white">
                       {event.gatesOpen || 'Gates open at 4 AM'}
                     </p>
-                    <p className="text-[11.5px] text-[#8e8e93]">View full schedule &amp; timeline</p>
+                    <p className="text-[14px] text-[#8e8e93]">View full schedule &amp; timeline</p>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between border-t border-[#e5e5ea] pt-4 dark:border-white/10">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-[#e5e5ea] pt-6 dark:border-white/10">
                 <div>
-                  <span className="text-[26px] font-extrabold text-black dark:text-white">
+                  <span className="text-[32px] font-bold text-black dark:text-white">
                     {event.price}
                   </span>{' '}
-                  <span className="text-[12px] text-[#8e8e93]">onwards</span>
+                  <span className="text-[14px] text-[#8e8e93]">onwards</span>
                 </div>
 
                 {attendees && (
@@ -385,7 +401,7 @@ export function EventDetailModal({
                 <button
                   type="button"
                   onClick={() => onBookEvent(isBooked ? null : event.id)}
-                  className={`inline-flex h-[44px] items-center gap-2 rounded-[10px] px-7 text-[14px] font-semibold text-white transition cursor-pointer ${
+                  className={`inline-flex h-14 min-w-[154px] items-center justify-center gap-2 rounded-[10px] px-7 text-[14px] font-semibold text-white transition cursor-pointer ${
                     isBooked ? 'bg-emerald-600' : 'bg-[#5f03ff] hover:bg-[#4900cc]'
                   }`}
                 >

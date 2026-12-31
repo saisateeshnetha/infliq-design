@@ -29,7 +29,7 @@ export function SplashView({ onContinue }: SplashViewProps) {
         aria-label="Enter INFLIQ"
         className="flex flex-1 items-center justify-center cursor-pointer"
       >
-        <span className="scale-[1.2]">
+        <span className="scale-[1.2] [&>*]:rounded-[25px]">
           <BrandMark variant="app-icon" />
         </span>
       </button>

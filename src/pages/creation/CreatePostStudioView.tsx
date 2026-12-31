@@ -49,7 +49,6 @@ import {
 } from '@/hooks/controllers/useCreationController';
 import { BrandMark } from '@/components/common/BrandMark';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
-import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { UnreadDot } from '@/components/notifications/UnreadDot';
 import { SMALL_BTN } from '@/components/common/ui';
 import { AudioTrimmer } from '@/pages/creation/components/AudioTrimmer';
@@ -140,16 +139,13 @@ function StudioSelect({ label, value, options, onChange }: StudioSelectProps) {
 }
 
 interface StudioHeaderRightProps {
-  isDark: boolean;
-  onToggleTheme?: () => void;
   onOpenNotifications?: () => void;
 }
 
-function StudioHeaderRight({ isDark, onToggleTheme, onOpenNotifications }: StudioHeaderRightProps) {
+function StudioHeaderRight({ onOpenNotifications }: StudioHeaderRightProps) {
   const authUser = useAppSelector((s) => s.auth.user);
   return (
     <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-      {onToggleTheme && <ThemeToggle isDark={isDark} onToggle={onToggleTheme} compact />}
       <button
         type="button"
         onClick={onOpenNotifications}
@@ -171,7 +167,6 @@ function StudioHeaderRight({ isDark, onToggleTheme, onOpenNotifications }: Studi
 interface CreatePostStudioViewProps {
   creation: ReturnType<typeof useCreationController>;
   isDark?: boolean;
-  onToggleTheme?: () => void;
   onOpenNotifications?: () => void;
   onGoLive?: () => void;
   onClose: () => void;
@@ -180,7 +175,6 @@ interface CreatePostStudioViewProps {
 export function CreatePostStudioView({
   creation,
   isDark = false,
-  onToggleTheme,
   onOpenNotifications,
   onGoLive,
   onClose,
@@ -580,8 +574,6 @@ export function CreatePostStudioView({
             <BrandMark variant="header" isDark={isDark} />
           </button>
           <StudioHeaderRight
-            isDark={isDark}
-            onToggleTheme={onToggleTheme}
             onOpenNotifications={onOpenNotifications}
           />
         </header>
@@ -589,26 +581,23 @@ export function CreatePostStudioView({
         <div className="flex min-h-[calc(100vh-110px)] flex-col items-center justify-center gap-5 px-4 pb-12">
           <div
             {...getRootProps()}
-            className={`flex h-[500px] sm:h-[563px] w-full max-w-[563px] flex-col items-center justify-center rounded-[32px] border border-dashed p-10 text-center shadow-xs transition dark:bg-[#111827] ${
+            className={`flex h-[500px] sm:h-[563px] w-full max-w-[563px] flex-col items-center justify-center rounded-[32px] border-2 border-dashed p-10 text-center transition dark:bg-[#111827] ${
               isDragActive
                 ? 'border-[#5f03ff] bg-[#f2eefd]'
                 : 'border-[#c8c8cc] bg-white dark:border-white/15'
             }`}
           >
             <input {...getInputProps()} />
-            <img src={FIGMA_ICONS.typePost} alt="" className="h-[58px] w-[58px] object-contain" />
-            <p className="mt-3 text-xs font-bold uppercase tracking-wider text-[#5f03ff] dark:text-[#b794ff]">
-              {titleMap[creation.postKind] || 'Create a post'}
-            </p>
-            <p className="mt-2 text-[16px] font-medium text-black dark:text-white">
+            <img src={FIGMA_ICONS.photoStack} alt="" className="h-[63px] w-[66px] object-contain" />
+            <p className="mt-3 text-[18px] leading-[23px] font-medium text-black dark:text-white">
               {isDragActive ? 'Drop your media here' : 'Drag (or) Select photos & videos here'}
             </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-[35px] flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 disabled={isUploading}
                 onClick={openFilePicker}
-                className="inline-flex h-[46px] items-center gap-2.5 rounded-[12px] bg-black px-6 text-[14px] font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-60 dark:bg-[#5f03ff] dark:hover:bg-[#4900cc] cursor-pointer"
+                className="inline-flex h-[42px] items-center gap-1.5 rounded-[8px] bg-black px-3.5 text-[16px] font-medium text-white transition hover:bg-neutral-800 disabled:opacity-60 dark:bg-[#5f03ff] dark:hover:bg-[#4900cc] cursor-pointer"
               >
                 <FigmaIcon src={FIGMA_ICONS.cursorSelect} mode="mask" className="h-4 w-4 text-white" />
                 <span>
@@ -704,8 +693,6 @@ export function CreatePostStudioView({
         </div>
 
         <StudioHeaderRight
-          isDark={isDark}
-          onToggleTheme={onToggleTheme}
           onOpenNotifications={onOpenNotifications}
         />
       </header>

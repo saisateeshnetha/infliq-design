@@ -484,6 +484,9 @@ export function useProfileSettingsController() {
     whoCanTag,
     saveWhoCanTag: (value: string) =>
       runAction(updatePrivacy({ whoCanTag: value }), '', 'Could not save who can tag you'),
+    whoCanMessage: String(privData?.privacy?.whoCanMessage || 'everyone').replace('following', 'followers'),
+    saveWhoCanMessage: (value: string) =>
+      runAction(updatePrivacy({ whoCanMessage: value }), '', 'Could not save who can message you'),
     textSize: savedTextSize ?? 'medium',
     saveTextSize: (value: string) =>
       runAction(updateAccessibility({ textSize: value }), '', 'Could not save the text size'),

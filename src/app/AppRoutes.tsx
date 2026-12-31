@@ -131,7 +131,6 @@ export function AppRoutes({ app }: { app: AppController }) {
                 key={creation.composerId}
                 creation={creation}
                 isDark={isDark}
-                onToggleTheme={toggleTheme}
                 onOpenNotifications={() => nav.navigate(ROUTES.NOTIFICATIONS)}
                 onGoLive={() => nav.navigate(ROUTES.GO_LIVE)}
                 onClose={() => nav.navigate(ROUTES.FEED)}
@@ -209,8 +208,6 @@ export function AppRoutes({ app }: { app: AppController }) {
                 community.viewMode === 'directory' ? (
                   <CommunityDirectoryView
                     community={community}
-                    isDark={isDark}
-                    onToggleTheme={toggleTheme}
                     onOpenNotifications={() => nav.navigate(ROUTES.NOTIFICATIONS)}
                     onOpenMyProfile={() => nav.navigate(ROUTES.PROFILE)}
                     onOpenProfile={openUserProfile}

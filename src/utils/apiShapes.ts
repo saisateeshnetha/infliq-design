@@ -78,6 +78,17 @@ export function formatTimeAgo(value: unknown, now = Date.now()): string {
   return d.toLocaleDateString();
 }
 
+/** The caption without the closing hashtags that are already listed under the post. */
+export function captionWithoutTags(caption: string, hashtags: string[]): string {
+  const listed = new Set(hashtags.map((t) => t.replace(/^#/, '').toLowerCase()));
+  let text = caption.trimEnd();
+  for (;;) {
+    const last = /(?:^|\s)#([^\s#]+)$/.exec(text);
+    if (!last || !listed.has(last[1].toLowerCase())) return text;
+    text = text.slice(0, last.index).trimEnd();
+  }
+}
+
 export const NO_CONNECTION_MESSAGE = 'No connection. Please try again.';
 
 /** True when the request never got an answer, so nothing is known to be saved on the server. */

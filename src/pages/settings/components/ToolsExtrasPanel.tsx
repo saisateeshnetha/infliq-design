@@ -2,9 +2,8 @@
  * @module pages/settings/components/ToolsExtrasPanel.tsx
  * Time spent, creator insights, story archive, payment history, and data preferences.
  */
-import { useState, type ReactNode } from 'react';
-import { Archive, ChartNoAxesCombined, Clock, CreditCard, type LucideIcon } from 'lucide-react';
-import { ROW, ROW_TEXT, ROW_TITLE, RowChevron, RowIcon } from '@/pages/settings/components/SettingsRows';
+import { useState } from 'react';
+import { ROW, ROW_TEXT, ROW_TITLE } from '@/pages/settings/components/SettingsRows';
 import {
   useGetAnalyticsOverviewQuery,
   useGetArchivedStoriesQuery,
@@ -17,39 +16,7 @@ import {
 } from '@/services/api';
 import { formatDuration, asList, formatDate, pick, runAction, type ApiRecord } from '@/utils/apiShapes';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
-import { ListStatus, PANEL_CLASS } from '@/components/common/ui';
-
-function Section({
-  title,
-  subtitle,
-  icon,
-  children,
-}: {
-  title: string;
-  subtitle: string;
-  icon: LucideIcon;
-  children: () => ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className={`${ROW} transition hover:opacity-80 cursor-pointer`}
-      >
-        <RowIcon icon={icon} />
-        <span className="min-w-0 flex-1">
-          <span className={`${ROW_TITLE} text-black dark:text-white`}>{title}</span>
-          <span className={ROW_TEXT}>{subtitle}</span>
-        </span>
-        <RowChevron expanded={open} />
-      </button>
-      {open && <div className={PANEL_CLASS}>{children()}</div>}
-    </div>
-  );
-}
+import { ListStatus } from '@/components/common/ui';
 
 function Stats({ items }: { items: Array<[string, string | number]> }) {
   return (
@@ -64,7 +31,7 @@ function Stats({ items }: { items: Array<[string, string | number]> }) {
   );
 }
 
-function TimeSpent() {
+export function TimeSpent() {
   const { data, isLoading, isError } = useGetTimeSpentQuery();
   const daily = data?.daily ?? [];
   const max = Math.max(1, ...daily.map((d) => d.seconds));
@@ -95,7 +62,7 @@ function TimeSpent() {
   );
 }
 
-function Insights() {
+export function Insights() {
   const { data, isLoading, isError } = useGetAnalyticsOverviewQuery();
   const a = data?.analytics;
   const top = asList(a?.topPosts);
@@ -125,7 +92,7 @@ function Insights() {
   );
 }
 
-function StoryArchive() {
+export function StoryArchive() {
   const { data, isLoading, isError } = useGetArchivedStoriesQuery();
   const stories = asList(data?.stories);
   return (
@@ -174,7 +141,7 @@ function PaymentDetail({ id }: { id: string }) {
   );
 }
 
-function Payments() {
+export function Payments() {
   const { data, isLoading, isError } = useGetPaymentOrdersQuery();
   const [selected, setSelected] = useState<string | null>(null);
   const orders = asList(data?.orders);
@@ -230,62 +197,55 @@ function CheckRow({
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-[26px] w-[52px] shrink-0 cursor-pointer appearance-none rounded-full bg-[#d4d4d8] p-0.5 transition before:block before:h-[22px] before:w-[27px] before:rounded-full before:bg-white before:shadow before:transition-transform before:content-[''] checked:bg-[#5f03ff] checked:before:translate-x-[21px] disabled:opacity-60 dark:bg-slate-700 dark:checked:bg-[#5f03ff]"
+        className="h-[26px] w-[52px] shrink-0 cursor-pointer appearance-none rounded-full bg-[#d9d9d9] p-0.5 transition before:block before:h-[22px] before:w-[27px] before:rounded-full before:bg-white before:transition-transform before:content-[''] checked:bg-[#5f03ff] checked:before:translate-x-[21px] disabled:opacity-60 md:dark:bg-[#1e293b] dark:checked:bg-[#5f03ff]"
       />
     </label>
   );
 }
 
-export function ToolsExtrasPanel({ isVerified }: { isVerified: boolean }) {
+export function DataSaverRow({ hint = 'Use less data when loading photos and videos.' }: { hint?: string }) {
   const { data: prefs } = useGetPreferencesQuery();
-  const [updateDataSaver, { isLoading: savingData }] = useUpdateDataSaverPreferenceMutation();
-  const [updateVisibility, { isLoading: savingBadge }] = useUpdateVerificationVisibilityMutation();
-  const [badgeVisible, setBadgeVisible] = useState(true);
-  const dataSaver = Boolean((prefs?.preferences as ApiRecord | undefined)?.dataSaver);
-
+  const [updateDataSaver, { isLoading }] = useUpdateDataSaverPreferenceMutation();
   return (
-    <div>
-      <CheckRow
-        label="Data saver"
-        hint="Use less data when loading photos and videos."
-        checked={dataSaver}
-        disabled={savingData || !prefs}
-        onChange={(next) =>
-          void runAction(
-            updateDataSaver({ dataSaver: next }),
-            `Data saver ${next ? 'on' : 'off'}`,
-            'Could not update data saver'
-          )
-        }
-      />
-      {isVerified && (
-        <CheckRow
-          label="Show verified badge"
-          hint="Display your Verified badge on your profile."
-          checked={badgeVisible}
-          disabled={savingBadge}
-          onChange={async (next) => {
-            const ok = await runAction(
-              updateVisibility({ showVerifiedBadge: next }),
-              next ? 'Verified badge shown' : 'Verified badge hidden',
-              'Could not update badge visibility'
-            );
-            if (ok) setBadgeVisible(next);
-          }}
-        />
-      )}
-      <Section icon={Clock} title="Time spent" subtitle="Your daily time on INFLIQ">
-        {() => <TimeSpent />}
-      </Section>
-      <Section icon={ChartNoAxesCombined} title="Creator insights" subtitle="Views and reach across your posts and stories">
-        {() => <Insights />}
-      </Section>
-      <Section icon={Archive} title="Story archive" subtitle="Your expired stories, visible only to you">
-        {() => <StoryArchive />}
-      </Section>
-      <Section icon={CreditCard} title="Payment history" subtitle="Orders and payments on your account">
-        {() => <Payments />}
-      </Section>
-    </div>
+    <CheckRow
+      label="Data saver"
+      hint={hint}
+      checked={Boolean((prefs?.preferences as ApiRecord | undefined)?.dataSaver)}
+      disabled={isLoading || !prefs}
+      onChange={(next) =>
+        void runAction(
+          updateDataSaver({ dataSaver: next }),
+          `Data saver ${next ? 'on' : 'off'}`,
+          'Could not update data saver'
+        )
+      }
+    />
+  );
+}
+
+export function BadgeVisibilityRow({
+  label = 'Show verified badge',
+  hint = 'Display your Verified badge on your profile.',
+}: {
+  label?: string;
+  hint?: string;
+}) {
+  const [updateVisibility, { isLoading }] = useUpdateVerificationVisibilityMutation();
+  const [badgeVisible, setBadgeVisible] = useState(true);
+  return (
+    <CheckRow
+      label={label}
+      hint={hint}
+      checked={badgeVisible}
+      disabled={isLoading}
+      onChange={async (next) => {
+        const ok = await runAction(
+          updateVisibility({ showVerifiedBadge: next }),
+          next ? 'Verified badge shown' : 'Verified badge hidden',
+          'Could not update badge visibility'
+        );
+        if (ok) setBadgeVisible(next);
+      }}
+    />
   );
 }

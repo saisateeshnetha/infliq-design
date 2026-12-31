@@ -242,10 +242,7 @@ export function useFeedController() {
             count: '1 New',
             time:
               s.created_at || s.createdAt
-                ? new Date(String(s.created_at || s.createdAt)).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })
+                ? formatTimeAgo(s.created_at || s.createdAt)
                 : 'Just now',
             audio: toPostAudio(s),
             image: resolveMediaUrl(
@@ -322,7 +319,7 @@ export function useFeedController() {
             name: String(fromUser.name || fromUser.username || 'User'),
             avatar: resolveMediaUrl(String(fromUser.avatar || ''), true),
             subtitle: 'Requested to follow you',
-            action: 'Follow back',
+            action: 'wants to add you to friends',
           };
         })
       : [];
@@ -410,6 +407,7 @@ export function useFeedController() {
           avatar: resolveMediaUrl(String(u.avatar || ''), true),
           verified: Boolean(u.isVerified ?? u.verified ?? false),
           followers: u.username ? `@${u.username}` : 'Creator',
+          location: String(u.location || ''),
           following:
             u.id in followedOverrides
               ? Boolean(followedOverrides[u.id])

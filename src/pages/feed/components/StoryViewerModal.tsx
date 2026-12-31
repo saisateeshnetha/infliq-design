@@ -9,7 +9,7 @@ import { motion } from 'framer-motion';
 import { useSwipeable } from 'react-swipeable';
 import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
-import { X, ChevronLeft, ChevronRight, Plus, Trash2, Eye, MessageCircle, Heart, Pause, Play, Send, Volume2, VolumeX, MoreHorizontal, Link2, User } from 'lucide-react';
+import { X, ArrowLeft, ArrowRight, Plus, Trash2, Eye, MessageCircle, Heart, Pause, Play, Send, Volume2, VolumeX, MoreHorizontal, Link2, User } from 'lucide-react';
 import defaultAvatar from '@/assets/default-avatar.svg';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import { FIGMA_ICONS } from '@/constants/media';
@@ -140,6 +140,12 @@ export function StoryViewerModal({
       authUser?.username && current.name.trim().toLowerCase() === authUser.username.trim().toLowerCase()
     );
 
+  const openAuthor = () => {
+    if (!current.authorId) return;
+    onClose();
+    onOpenProfile?.(current.authorId, current.username || current.name);
+  };
+
   const handleDeleteCurrentStory = async () => {
     const targetId = current.slides?.[slideIndex]?.id || current.id;
     const ok = await runAction(
@@ -185,14 +191,14 @@ export function StoryViewerModal({
       </div>
 
       {/* Left Story Player */}
-      <div className="relative flex flex-1 items-center justify-center p-6">
+      <div className="relative flex min-w-0 flex-1 items-center justify-center p-6">
         <button
           type="button"
           onClick={prev}
           aria-label="Previous story"
-          className="absolute left-6 z-10 inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-sm transition hover:bg-neutral-50 dark:bg-[#111827] dark:text-white cursor-pointer"
+          className="absolute left-3 lg:left-6 z-[1030] inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:bg-neutral-50 lg:h-[54px] lg:w-[54px] dark:bg-[#1e293b] dark:text-white cursor-pointer"
         >
-          <ChevronLeft className="h-5 w-5" />
+          <ArrowLeft className="h-5 w-5" />
         </button>
 
         <motion.div
@@ -201,23 +207,36 @@ export function StoryViewerModal({
           initial={{ opacity: 0.7, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.18 }}
-          className="relative h-[66vh] md:h-[78vh] w-full max-w-[440px]"
+          className="relative h-[66vh] w-full max-w-[440px] md:aspect-[678/907] md:h-[81.2dvh] md:w-auto md:max-w-[calc(100%-110px)] lg:max-w-[calc(100%-200px)]"
         >
+          {/* The author, centred on the top edge of the picture (web) */}
+          <button
+            type="button"
+            onClick={openAuthor}
+            aria-label={`Open ${current.username || current.name}`}
+            className="absolute -top-10 left-1/2 z-[1010] hidden -translate-x-1/2 cursor-pointer md:block"
+          >
+            <img
+              src={current.avatar || defaultAvatar}
+              alt=""
+              className="h-[84px] w-[84px] rounded-full border-[6px] border-white bg-[#f2eefd] object-cover lg:h-[104px] lg:w-[104px] dark:border-[#1e293b]"
+            />
+            {current.verified && (
+              <span className="absolute right-0 bottom-1">
+                <VerifiedBadge size={24} />
+              </span>
+            )}
+          </button>
           {/* Instagram-style Top Overlay Header (below progress bars) */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className="pointer-events-none absolute inset-x-0 top-0 z-[1000] rounded-t-[28px] bg-gradient-to-b from-black/75 via-black/30 to-transparent px-4 pt-6 pb-8"
+            className="pointer-events-none absolute inset-x-1 top-1 z-[1000] rounded-t-[24px] md:inset-x-2 md:top-2 md:rounded-t-[20px] bg-gradient-to-b from-black/75 via-black/30 to-transparent px-4 pt-6 pb-8"
           >
-            <div className="pointer-events-auto flex items-center justify-between gap-2">
+            <div className="pointer-events-auto flex items-center justify-between gap-2 md:justify-end">
               <button
                 type="button"
-                onClick={() => {
-                  if (current.authorId) {
-                    onClose();
-                    onOpenProfile?.(current.authorId, current.username || current.name);
-                  }
-                }}
-                className="flex min-w-0 items-center gap-2.5 text-left transition hover:opacity-85 cursor-pointer"
+                onClick={openAuthor}
+                className="flex min-w-0 items-center gap-2.5 text-left transition hover:opacity-85 cursor-pointer md:hidden"
               >
                 <img
                   src={current.avatar || defaultAvatar}
@@ -315,7 +334,7 @@ export function StoryViewerModal({
           </div>
 
           {autoPlayStories || (current.slides && current.slides.length > 1) ? (
-            <div className="h-full w-full overflow-hidden rounded-[28px] border-[4px] border-white bg-black shadow-xl dark:border-[#111827]">
+            <div className="h-full w-full overflow-hidden rounded-[28px] border-[4px] border-white bg-black shadow-xl md:border-8 md:shadow-[0_3px_6px_rgba(0,0,0,0.25)] md:[&_div:has(>img)]:h-full! md:[&_div:has(>img)]:w-full! md:[&_img]:h-full! md:[&_img]:w-full! md:[&_img]:max-w-none! md:[&_img]:object-cover dark:border-[#111827] md:dark:border-[#1e293b]">
               <Stories
                 key={`${current.id}-${slideIndex}`}
                 currentIndex={Math.min(slideIndex, Math.max(0, (current.slides?.length || 1) - 1))}
@@ -348,7 +367,7 @@ export function StoryViewerModal({
               alt={current.name}
               onClick={() => setAutoPlayStories(true)}
               title="Click to play story sequence"
-              className="h-full w-full cursor-pointer rounded-[28px] border-[4px] border-white object-cover shadow-xl dark:border-[#111827]"
+              className="h-full w-full cursor-pointer rounded-[28px] border-[4px] border-white object-cover shadow-xl md:border-8 dark:border-[#111827] md:dark:border-[#1e293b]"
             />
           )}
           <span className="sr-only">{syncedAgo}</span>
@@ -596,30 +615,30 @@ export function StoryViewerModal({
           type="button"
           onClick={next}
           aria-label="Next story"
-          className="absolute right-6 z-10 inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-sm transition hover:bg-neutral-50 dark:bg-[#111827] dark:text-white cursor-pointer"
+          className="absolute right-3 lg:right-[34px] z-[1030] inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:bg-neutral-50 lg:h-[54px] lg:w-[54px] dark:bg-[#1e293b] dark:text-white cursor-pointer"
         >
-          <ChevronRight className="h-5 w-5" />
+          <ArrowRight className="h-5 w-5" />
         </button>
       </div>
 
       {/* Right Stories Drawer directly on dashed separator */}
-      <aside className="hidden md:flex w-[420px] lg:w-[460px] shrink-0 flex-col border-l border-dashed border-[#d9d9d9] px-10 pt-24 pb-8 dark:border-white/15">
-        <h2 className="text-[18px] font-bold text-black dark:text-white">Stories</h2>
+      <aside className="hidden md:flex w-[320px] lg:w-[38.4%] shrink-0 flex-col border-l border-dashed border-[#d9d9d9] pr-5 pl-[clamp(20px,6.6vw,115px)] pt-[clamp(84px,11.9dvh,133px)] pb-8 dark:border-white/15">
+        <h2 className="text-[22px] leading-[29px] font-bold text-black dark:text-white">Stories</h2>
 
         <button
           type="button"
           onClick={onOpenCreateStory}
-          className="mt-6 flex items-center gap-3.5 text-left cursor-pointer group"
+          className="mt-[26px] flex items-center gap-[26px] text-left cursor-pointer group"
         >
-          <span className="inline-flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[#5f03ff] text-[#5f03ff] transition group-hover:bg-[#f2eefd] dark:group-hover:bg-[#5f03ff]/15">
+          <span className="inline-flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[#5f03ff] bg-[#5f03ff]/10 text-[#5f03ff] dark:text-[#a78bfa] transition group-hover:bg-[#f2eefd] dark:group-hover:bg-[#5f03ff]/15">
             <Plus className="h-5 w-5" />
           </span>
-          <span className="text-[14.5px] font-medium text-black dark:text-white">
+          <span className="text-[16px] font-medium text-black dark:text-white">
             Add your story
           </span>
         </button>
 
-        <div className="mt-7 space-y-4 overflow-y-auto pr-2">
+        <div className="mt-[42px] space-y-2.5 overflow-y-auto pr-2">
           {stories.map((s, idx) => (
             <button
               key={s.id}
@@ -629,19 +648,21 @@ export function StoryViewerModal({
                 setViewersOpen(false);
                 onSelectIndex(idx);
               }}
-              className="flex w-full items-center justify-between gap-3 py-1 text-left transition hover:opacity-80 cursor-pointer"
+              className="flex w-full items-center gap-[clamp(10px,1.5vw,26px)] py-1 text-left transition hover:opacity-80 cursor-pointer"
             >
-              <div className="flex min-w-0 items-center gap-3.5">
+              <div className="flex min-w-0 items-center gap-[clamp(12px,1.5vw,26px)] 2xl:w-[190px]">
                 <div className="relative shrink-0">
-                  <img
-                    src={s.avatar || defaultAvatar}
-                    alt={s.name}
-                    className={`h-[50px] w-[50px] rounded-full border-2 object-cover bg-[#f2eefd] ${
-                      idx === activeIndex
-                        ? 'border-[#5f03ff]'
-                        : 'border-[#5f03ff]/75'
+                  <span
+                    className={`flex h-[50px] w-[50px] lg:h-[68px] lg:w-[68px] rounded-full bg-[linear-gradient(180deg,#e7fb05_0%,#7d7f80_50%,#1303fc_100%)] p-[2.5px] ${
+                      idx === activeIndex ? 'shadow-[0_0_0_2px_rgba(95,3,255,0.35)]' : ''
                     }`}
-                  />
+                  >
+                    <img
+                      src={s.avatar || defaultAvatar}
+                      alt={s.name}
+                      className="h-full w-full rounded-full border-[3px] border-[#f7f7f7] bg-[#f2eefd] object-cover dark:border-[#0b0f1a]"
+                    />
+                  </span>
                   {s.verified && (
                     <span className="absolute -right-0.5 -bottom-0.5">
                       <VerifiedBadge size={14} />
@@ -652,13 +673,13 @@ export function StoryViewerModal({
                   <p className="truncate text-[14px] font-semibold text-black dark:text-white">
                     {s.name}
                   </p>
-                  <p className="truncate text-[12px] text-[#737373] dark:text-slate-400">
+                  <p className="truncate text-[12px] leading-[15px] text-[#737373] dark:text-slate-400">
                     {s.location}
                   </p>
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-3 whitespace-nowrap border-l border-[#e4e4ec] pl-3 dark:border-white/15">
+              <div className="flex shrink-0 items-center gap-3 whitespace-nowrap border-l border-[#e4e4ec] pl-3 2xl:pl-5 dark:border-white/15">
                 <span className="text-[12px] font-medium text-[#5f03ff] dark:text-[#a78bfa]">
                   {s.count}{' '}
                   <span className="font-normal text-[#8e8e93]">{s.time}</span>

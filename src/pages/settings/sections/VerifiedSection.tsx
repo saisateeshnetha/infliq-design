@@ -2,17 +2,68 @@
  * @module pages/settings/sections/VerifiedSection.tsx
  * Verification request.
  */
-import { InfoCard, SettingsHead } from '@/pages/settings/components/SettingsRows';
+import {
+  GROUP_TITLE,
+  PRIMARY_BUTTON,
+  ROW_TEXT,
+  ROW_TITLE,
+  SECONDARY_BUTTON,
+  SettingsHead,
+} from '@/pages/settings/components/SettingsRows';
+import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { BadgeCheck } from 'lucide-react';
-import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { errorMessage } from '@/utils/apiShapes';
 import { FIGMA_ICONS } from '@/constants/media';
 import { validateWithSchema, verificationRequestSchema } from '@/schemas/validationSchemas';
 import { uploadFileToS3 } from '@/services/s3UploadService';
 import type { SettingsPanelState } from '@/pages/settings/useSettingsPanelState';
 
-export function VerifiedSection({ panel }: { panel: SettingsPanelState }) {
+/** What to do before applying; the first two open the page where it is done. */
+export function VerificationChecklist({ panel }: { panel: SettingsPanelState }) {
+  const { ctrl, setSettingsSection } = panel;
+  const done = ctrl.verificationStatus?.checklist;
+  const steps = [
+    {
+      title: 'Complete your profile',
+      text: done?.profileCompleted
+        ? 'Completed. Your name, photo and bio are set.'
+        : 'Use a clear profile photo, your name and an up-to-date bio.',
+      page: 'personal-info',
+    },
+    {
+      title: 'Keep your account secure',
+      text: done?.securityEnabled
+        ? 'Completed. Your account security is on.'
+        : 'Turn on two-factor authentication and confirm your contact details.',
+      page: 'password-security',
+    },
+    { title: 'Confirm your identity', text: 'Be ready to provide identification that matches your account.', page: '' },
+  ];
+  return (
+    <div>
+      {steps.map((step, i) => (
+        <button
+          key={step.title}
+          type="button"
+          disabled={!step.page}
+          onClick={() => setSettingsSection(step.page)}
+          className="flex w-full items-start border-b border-[#d9d9d9] py-3 text-left enabled:cursor-pointer md:pt-[23px] md:pb-6 dark:border-white/15"
+        >
+          <span className="w-12 shrink-0 text-[20px] leading-7 font-bold text-[#5f03ff] md:w-[72px] dark:text-[#b794ff]">
+            0{i + 1}
+          </span>
+          <span>
+            <span className={`${ROW_TITLE} text-black dark:text-white`}>{step.title}</span>
+            <span className={`${ROW_TEXT} md:mt-2`}>{step.text}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Name, category and proof of a verification request. */
+export function VerificationForm({ panel }: { panel: SettingsPanelState }) {
   const {
     proofInputRef,
     verFullName,
@@ -21,97 +72,17 @@ export function VerifiedSection({ panel }: { panel: SettingsPanelState }) {
     setVerCategory,
     verDocType,
     setVerDocType,
-    verDocUrl,
     setVerDocUrl,
     verDocName,
     setVerDocName,
     uploadingProof,
     setUploadingProof,
-    setSettingsSection,
     personalForm,
     showSaved,
-    ctrl,
   } = panel;
 
-  const isVerified = Boolean(ctrl.verificationStatus?.isVerified);
-  const { userProfile } = ctrl;
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col items-center gap-2 py-3 md:hidden">
-        <img src={userProfile.avatar} alt="" className="h-16 w-16 rounded-full object-cover" />
-        <p className="text-[18px] leading-6 font-bold text-black dark:text-white">{userProfile.name}</p>
-        <p className="flex items-center gap-1.5 text-[12px] leading-4 font-medium text-black dark:text-slate-300">
-          {isVerified && <VerifiedBadge size={14} />}
-          {isVerified ? 'Verified' : 'Not verified yet'}
-        </p>
-      </div>
-      <SettingsHead
-        title="Verified"
-        text="Help your community recognise your authentic account."
-        phoneTitle="Authentically you"
-        phoneText="Your verified badge helps people know they're connecting with the real you."
-      />
-
-      <div className="md:hidden">
-        <InfoCard
-          icon={BadgeCheck}
-          title={isVerified ? 'Your account is verified' : 'Stand out as yourself'}
-          text={
-            isVerified
-              ? 'Your badge is visible on your profile and posts.'
-              : 'A verified badge helps people identify the real account behind a creator, public figure or brand.'
-          }
-        />
-      </div>
-      <div className="flex flex-col sm:flex-row sm:items-center gap-6 max-md:hidden rounded-[18px] bg-[#f2eefd] p-7 dark:bg-[#5f03ff]/15">
-        <img
-          src={FIGMA_ICONS.verifiedBadgeBlue}
-          alt="Verified badge"
-          className="h-[64px] w-[64px] shrink-0 object-contain"
-        />
-        <div>
-          <p className="text-[17px] font-bold text-black dark:text-white">
-            Stand out as yourself.
-          </p>
-          <p className="mt-1.5 text-[13px] text-[#666666] dark:text-slate-300">
-            A verified badge helps people identify the real account behind a creator, public
-            figure or brand.
-          </p>
-        </div>
-      </div>
-
-      <h2 className="text-[16px] font-bold text-black dark:text-white">Before you apply</h2>
-
-      <div className="divide-y divide-[#ececf1] dark:divide-white/10">
-        {[
-          [
-            '01',
-            'Complete your profile',
-            ctrl.verificationStatus?.checklist?.profileCompleted
-              ? 'Completed — profile name, photo, and bio are set.'
-              : 'Use a clear profile photo, your name and an up-to-date bio.',
-          ],
-          [
-            '02',
-            'Keep your account secure',
-            ctrl.verificationStatus?.checklist?.securityEnabled
-              ? 'Completed — security verification is active.'
-              : 'Turn on two-factor authentication and confirm your contact details.',
-          ],
-          ['03', 'Confirm your identity', 'Upload a government-issued ID or official business proof below.'],
-        ].map(([num, title, desc]) => (
-          <div key={num} className="flex items-start gap-6 py-4">
-            <span className="text-[15px] font-bold text-[#5f03ff] dark:text-[#b794ff]">{num}</span>
-            <div>
-              <p className="text-[14px] font-semibold text-black dark:text-white">{title}</p>
-              <p className="mt-0.5 text-[12px] text-[#737373] dark:text-slate-400">{desc}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Proof Upload Application Form */}
+    <>
       <div className="space-y-4 rounded-[18px] border border-[#ececf1] bg-[#fafafa] p-5 dark:border-white/10 dark:bg-[#111827]">
         <h3 className="text-[15px] font-bold text-black dark:text-white">
           Submit Identity Proof
@@ -204,62 +175,113 @@ export function VerifiedSection({ panel }: { panel: SettingsPanelState }) {
           </div>
         </div>
       </div>
+    </>
+  );
+}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+/** Checks and sends the verification request. */
+export function RequestVerificationButton({ panel }: { panel: SettingsPanelState }) {
+  const {
+    verFullName,
+    setVerFullName,
+    verCategory,
+    setVerCategory,
+    verDocType,
+    setVerDocType,
+    verDocUrl,
+    setVerDocUrl,
+    setVerDocName,
+    uploadingProof,
+    personalForm,
+    showSaved,
+    ctrl,
+  } = panel;
+  const isVerified = Boolean(ctrl.verificationStatus?.isVerified);
+
+  return (
+    <>
+      <button
+        type="button"
+        disabled={isVerified || uploadingProof}
+        onClick={async () => {
+          const fullName = (verFullName ?? personalForm.name).trim();
+          const check = validateWithSchema(verificationRequestSchema, {
+            fullName,
+            documentUrl: verDocUrl,
+          });
+          if (!check.success) {
+            toast.error(check.error);
+            return;
+          }
+          try {
+            await ctrl
+              .submitVerification({
+                fullName: check.data.fullName,
+                category: verCategory,
+                documentType: verDocType,
+                documentUrl: check.data.documentUrl,
+              })
+              .unwrap();
+            setVerFullName(null);
+            setVerCategory('creator');
+            setVerDocType('national_id');
+            setVerDocUrl('');
+            setVerDocName('');
+            showSaved('Verification request submitted');
+          } catch (error) {
+            toast.error(errorMessage(error, 'Verification request failed'));
+          }
+        }}
+        className={PRIMARY_BUTTON}
+      >
+        {isVerified ? 'Verified' : 'Request verification'}
+      </button>
+    </>
+  );
+}
+
+export function VerifiedSection({ panel }: { panel: SettingsPanelState }) {
+  const { setSettingsSection, ctrl } = panel;
+  const [applying, setApplying] = useState(false);
+  const isVerified = Boolean(ctrl.verificationStatus?.isVerified);
+
+  return (
+    <div>
+      <SettingsHead title="Verified" text="Help your community recognise your authentic account." />
+      <div className="mt-[31px] flex min-h-[180px] items-start gap-10 rounded-[15px] bg-[#f2eefd] px-10 pt-10 pb-6 dark:bg-[#111827]">
+        <img src={FIGMA_ICONS.verifiedBadgeBlue} alt="" className="mt-2.5 h-16 w-16 shrink-0 object-contain" />
         <div>
-          <p className="text-[14px] font-bold text-black dark:text-white">
-            Every request is reviewed
-          </p>
-          <p className="mt-0.5 text-[12px] text-[#737373] dark:text-slate-400">
-            Submitting a request doesn’t guarantee verification. You’ll be notified when a
-            decision is available. Paid creator checkout &amp; subscriptions are coming soon in Phase 2.
+          <p className={GROUP_TITLE}>{isVerified ? 'Your account is verified.' : 'Stand out as yourself.'}</p>
+          <p className="mt-4 text-[14px] leading-6 text-[#595959] dark:text-slate-300">
+            A verified badge helps people identify the real account behind a creator, public figure or brand.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setSettingsSection('faq')}
-            className="h-[44px] rounded-full border border-[#d0d5dd] px-7 text-[13px] font-semibold text-black dark:border-white/20 dark:text-white cursor-pointer"
-          >
-            Learn more
-          </button>
-          <button
-            type="button"
-            disabled={isVerified || uploadingProof}
-            onClick={async () => {
-              const fullName = (verFullName ?? personalForm.name).trim();
-              const check = validateWithSchema(verificationRequestSchema, {
-                fullName,
-                documentUrl: verDocUrl,
-              });
-              if (!check.success) {
-                toast.error(check.error);
-                return;
-              }
-              try {
-                await ctrl
-                  .submitVerification({
-                    fullName: check.data.fullName,
-                    category: verCategory,
-                    documentType: verDocType,
-                    documentUrl: check.data.documentUrl,
-                  })
-                  .unwrap();
-                setVerFullName(null);
-                setVerCategory('creator');
-                setVerDocType('national_id');
-                setVerDocUrl('');
-                setVerDocName('');
-                showSaved('Verification request submitted');
-              } catch (error) {
-                toast.error(errorMessage(error, 'Verification request failed'));
-              }
-            }}
-            className="h-[44px] rounded-[12px] bg-[#5f03ff] px-7 text-[13px] font-semibold text-white hover:bg-[#4900cc] disabled:opacity-60 cursor-pointer"
-          >
-            {isVerified ? 'Verified' : 'Request verification'}
-          </button>
+      </div>
+
+      <h2 className={`mt-10 ${GROUP_TITLE}`}>Before you apply</h2>
+      <VerificationChecklist panel={panel} />
+
+      {applying && !isVerified && (
+        <div className="mt-8">
+          <VerificationForm panel={panel} />
         </div>
+      )}
+
+      <p className="mt-[51px] text-[16px] leading-6 font-medium text-black dark:text-white">Every request is reviewed</p>
+      <p className="mt-3 text-[14px] leading-6 text-[#595959] dark:text-slate-400">
+        Submitting a request doesn’t guarantee verification. You’ll be notified when a decision is available.
+      </p>
+      <div className="mt-7 flex flex-wrap justify-end gap-4">
+        <button type="button" onClick={() => setSettingsSection('help')} className={SECONDARY_BUTTON}>
+          Learn more
+        </button>
+        {applying || isVerified ? (
+          <RequestVerificationButton panel={panel} />
+        ) : (
+          <button type="button" onClick={() => setApplying(true)} className={PRIMARY_BUTTON}>
+            Request verification
+          </button>
+        )}
       </div>
     </div>
   );
