@@ -107,11 +107,20 @@ export interface NavItem {
   icon: string;
 }
 
-export interface FooterLink {
+/** A login footer entry that opens a part of the app (or a short text for visitors). */
+export interface FooterRouteLink {
   label: string;
   route: RouteId;
   section?: string;
 }
+
+/** A login footer entry that opens a public page of the website. */
+export interface FooterPageLink {
+  label: string;
+  href: string;
+}
+
+export type FooterLink = FooterRouteLink | FooterPageLink;
 
 export interface StoryItem {
   id: string;

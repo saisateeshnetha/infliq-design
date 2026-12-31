@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Connect, type Plugin } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 
 /**
@@ -20,8 +21,27 @@ const VENDOR_CHUNKS: Record<string, string[]> = {
   'vendor-forms': ['zod/'],
 };
 
+/** Serves /privacy-policy, /terms and the other public pages locally at the addresses vercel.json gives them. */
+function publicPages(): Plugin {
+  const { rewrites } = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
+    rewrites: Array<{ source: string; destination: string }>;
+  };
+  const pages = new Map(
+    rewrites.filter((r) => r.destination !== '/index.html').map((r) => [r.source, r.destination])
+  );
+  const usePage: Connect.NextHandleFunction = (req, _res, next) => {
+    req.url = pages.get(req.url?.split('?')[0] ?? '') ?? req.url;
+    next();
+  };
+  return {
+    name: 'public-pages',
+    configureServer: ({ middlewares }) => void middlewares.use(usePage),
+    configurePreviewServer: ({ middlewares }) => void middlewares.use(usePage),
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), publicPages()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

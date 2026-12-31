@@ -1,6 +1,6 @@
 /**
  * @module app/PublicDocumentDialog.tsx
- * Policy or help page opened from the login footer.
+ * About or help text opened from the login footer.
  */
 import { PublicDocument } from '@/components/common/PublicDocument';
 

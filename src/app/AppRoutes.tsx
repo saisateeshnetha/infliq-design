@@ -14,7 +14,7 @@ import { SplashView } from '@/pages/auth/SplashView';
 import { LoginView } from '@/pages/auth/LoginView';
 import { RegisterView } from '@/pages/auth/RegisterView';
 import { ForgotPasswordView } from '@/pages/auth/ForgotPasswordView';
-import type { FooterLink } from '@/types';
+import type { FooterRouteLink } from '@/types';
 import { uniqueById } from '@/utils/collections';
 import { AppLayout } from './AppLayout';
 import {
@@ -80,7 +80,7 @@ export function AppRoutes({ app }: { app: AppController }) {
                 onToggleTheme={toggleTheme}
                 onForgotPassword={() => nav.navigate(ROUTES.FORGOT_PASSWORD)}
                 onSignUp={() => nav.navigate(ROUTES.REGISTER)}
-                onFooterNavigate={(link: FooterLink) => {
+                onFooterNavigate={(link: FooterRouteLink) => {
                   if (!auth.isAuthenticated) {
                     setPublicDocTitle(link.label);
                     return;

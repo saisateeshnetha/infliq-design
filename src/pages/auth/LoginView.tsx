@@ -9,7 +9,7 @@ import iconMail from '@/assets/icon-mail.svg';
 import iconKey from '@/assets/icon-key.svg';
 import { BRAND_CONTENT, FOOTER_LINKS } from '@/constants/auth';
 import type { useAuthController } from '@/hooks/controllers/useAuthController';
-import type { FooterLink } from '@/types';
+import type { FooterRouteLink } from '@/types';
 import { CountryCode } from '@/components/common/CountryCode';
 import { BrandMark } from '@/components/common/BrandMark';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
@@ -22,7 +22,7 @@ interface LoginViewProps {
   onToggleTheme: () => void;
   onForgotPassword: () => void;
   onSignUp: () => void;
-  onFooterNavigate: (link: FooterLink) => void;
+  onFooterNavigate: (link: FooterRouteLink) => void;
 }
 
 export function LoginView({
@@ -80,17 +80,27 @@ export function LoginView({
           </div>
 
           <footer className="flex flex-col items-center gap-[9px] text-[13px] font-medium text-[#737373] dark:text-slate-400">
-            <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 xl:w-[581px] xl:justify-between xl:gap-x-0 xl:self-start xl:ml-[calc(50%-322px)]">
-              {FOOTER_LINKS.map((link) => (
-                <button
-                  key={link.label}
-                  type="button"
-                  onClick={() => onFooterNavigate(link)}
-                  className="transition hover:text-[#6d26f3] dark:hover:text-[#a78bfa] cursor-pointer"
-                >
-                  {link.label}
-                </button>
-              ))}
+            <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 xl:mr-[63px] xl:w-[calc(100%-63px)] xl:gap-x-[15px]">
+              {FOOTER_LINKS.map((link) =>
+                'href' in link ? (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    className="transition hover:text-[#6d26f3] dark:hover:text-[#a78bfa]"
+                  >
+                    {link.label}
+                  </a>
+                ) : (
+                  <button
+                    key={link.label}
+                    type="button"
+                    onClick={() => onFooterNavigate(link)}
+                    className="transition hover:text-[#6d26f3] dark:hover:text-[#a78bfa] cursor-pointer"
+                  >
+                    {link.label}
+                  </button>
+                )
+              )}
             </nav>
             <p className="text-[12.5px] text-[#737373] xl:mr-[42px] dark:text-slate-500">
               {BRAND_CONTENT.copyright}

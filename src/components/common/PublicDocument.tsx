@@ -1,6 +1,6 @@
 /**
  * @module components/common/PublicDocument.tsx
- * Published policy, about, and help content served by the content API.
+ * Published about and help content served by the content API.
  */
 import { useState } from 'react';
 import {
@@ -8,27 +8,14 @@ import {
   useGetPublicFaqsQuery,
   useGetPublicHelpTopicBySlugQuery,
   useGetPublicHelpTopicsQuery,
-  useGetPublicPolicyBySlugQuery,
 } from '@/services/api';
-import { asList, formatDate, pick, toPlainText, type ApiRecord } from '@/utils/apiShapes';
+import { asList, pick, toPlainText, type ApiRecord } from '@/utils/apiShapes';
 import { ListStatus } from './ui';
 
 const BODY = 'whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-300';
 
 const contentOf = (r: ApiRecord | undefined) =>
   toPlainText(pick(r, 'content', 'body', 'contentHtml', 'content_html', 'description', 'summary'));
-
-export function PolicyDocument({ slug }: { slug: string }) {
-  const { data, isLoading, isError } = useGetPublicPolicyBySlugQuery(slug);
-  const updated = formatDate(pick(data?.policy, 'updatedAt', 'updated_at', 'publishedAt', 'published_at'));
-  return (
-    <div>
-      <ListStatus loading={isLoading} error={isError} empty={!data?.policy} emptyText="This policy is not published yet." />
-      {updated && <p className="mb-3 text-xs text-slate-500">Last updated {updated}</p>}
-      <p className={BODY}>{contentOf(data?.policy)}</p>
-    </div>
-  );
-}
 
 function AboutDocument() {
   const { data, isLoading, isError } = useGetPublicAboutQuery();
@@ -92,8 +79,6 @@ function HelpDocument() {
 }
 
 export function PublicDocument({ title }: { title: string }) {
-  if (title === 'Terms') return <PolicyDocument slug="terms-of-use" />;
-  if (title === 'Privacy') return <PolicyDocument slug="privacy-policy" />;
   if (title === 'About') return <AboutDocument />;
   if (title === 'Help') return <HelpDocument />;
   return <p className={BODY}>For help, contact support@infliq.app or sign in to use Settings &amp; Support.</p>;

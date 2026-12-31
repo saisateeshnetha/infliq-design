@@ -19,8 +19,10 @@ export const FOOTER_LINKS: FooterLink[] = [
   { label: 'Jobs', route: 'settings', section: 'about' },
   { label: 'Help', route: 'settings', section: 'help' },
   { label: 'API', route: 'settings', section: 'help' },
-  { label: 'Privacy', route: 'settings', section: 'friends-social' },
-  { label: 'Terms', route: 'settings', section: 'about' },
+  { label: 'Privacy', href: '/privacy-policy' },
+  { label: 'Terms', href: '/terms' },
+  { label: 'Delete account', href: '/delete-account' },
+  { label: 'Child safety', href: '/child-safety' },
   { label: 'Contact', route: 'settings', section: 'help' },
   { label: 'Infliq Verified', route: 'settings', section: 'verified' },
 ];

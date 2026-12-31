@@ -508,7 +508,12 @@ export function AppShellView({
             {isVisionMode && (
               <div className="pt-4 pb-3 pl-3 text-[12px] text-[#595959] dark:text-[#9ca3af]">
                 <p>© 2026 INFLIQ</p>
-                <p className="mt-2">Privacy · Terms · Help</p>
+                <p className="mt-2">
+                  <a href="/privacy-policy" className="hover:text-[#5f03ff] dark:hover:text-[#a78bfa]">Privacy</a>
+                  {' · '}
+                  <a href="/terms" className="hover:text-[#5f03ff] dark:hover:text-[#a78bfa]">Terms</a>
+                  {' · Help'}
+                </p>
               </div>
             )}
           </aside>
