@@ -50,13 +50,13 @@ export function LoginView({
       </div>
 
       {/* ================= DESKTOP & TABLET VIEW (md+) ================= */}
-      <main className="hidden md:grid min-h-screen grid-cols-1 lg:grid-cols-[1.32fr_1px_0.92fr] items-stretch">
+      <main className="hidden md:grid min-h-screen grid-cols-1 lg:grid-cols-[1026fr_1px_701fr] items-stretch">
         {/* Figma Top soft ambient wash */}
-        <div className="pointer-events-none fixed inset-x-0 top-0 h-[260px] bg-gradient-to-b from-[#f1f1f1]/90 via-white/30 to-transparent dark:from-[#16132b]/80" />
+        <div className="pointer-events-none fixed inset-x-0 top-0 h-[260px] bg-gradient-to-b from-[#f1f1f1]/90 via-white/30 dark:via-transparent to-transparent dark:from-[#16132b]/80" />
 
         {/* Left Brand Hero */}
-        <section className="relative z-10 flex flex-col justify-between gap-5 px-8 pt-10 pb-7 lg:pl-12 lg:pr-10">
-          <div className="relative flex min-h-[260px] flex-1 lg:min-h-[540px] items-center overflow-hidden rounded-[26px] px-12 xl:px-[72px]">
+        <section className="relative z-10 flex flex-col justify-between gap-5 px-8 pt-10 pb-7 lg:px-12 xl:pl-[50px] [@media(min-height:1000px)]:gap-[22px] [@media(min-height:1000px)]:pt-[68px] [@media(min-height:1000px)]:pb-[31px]">
+          <div className="relative flex min-h-[260px] flex-1 lg:min-h-[540px] items-center overflow-hidden rounded-[26px] px-12 xl:px-[73px]">
             <img
               src={heroFriends}
               alt="Friends smiling together"
@@ -71,16 +71,16 @@ export function LoginView({
             />
             <div className="absolute inset-0 bg-gradient-to-r from-[#080638]/30 to-transparent" />
 
-            <h1 className="relative z-10 max-w-[515px] text-4xl xl:text-[62px] leading-[1.15] font-light tracking-[-0.02em] text-white drop-shadow-[0_4px_4px_rgba(0,0,0,0.25)]">
+            <h1 className="relative z-10 max-w-[515px] text-4xl xl:text-[66px] leading-[1.165] font-light xl:font-thin tracking-normal text-white drop-shadow-[0_4px_4px_rgba(0,0,0,0.25)]">
               {BRAND_CONTENT.taglinePrefix}
-              <strong className="font-bold">{BRAND_CONTENT.taglineHighlightPrimary}</strong>{' '}
-              <strong className="font-bold">{BRAND_CONTENT.taglineHighlightSecondary}</strong>
+              <strong className="font-medium tracking-[-0.02em]">{BRAND_CONTENT.taglineHighlightPrimary}</strong>{' '}
+              <strong className="font-medium tracking-[-0.02em]">{BRAND_CONTENT.taglineHighlightSecondary}</strong>
               {BRAND_CONTENT.taglineSuffix}
             </h1>
           </div>
 
-          <footer className="flex flex-col items-center gap-2.5 text-[13px] font-medium text-[#737373] dark:text-slate-400">
-            <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+          <footer className="flex flex-col items-center gap-[9px] text-[13px] font-medium text-[#737373] dark:text-slate-400">
+            <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 xl:w-[581px] xl:justify-between xl:gap-x-0 xl:self-start xl:ml-[calc(50%-322px)]">
               {FOOTER_LINKS.map((link) => (
                 <button
                   key={link.label}
@@ -92,7 +92,7 @@ export function LoginView({
                 </button>
               ))}
             </nav>
-            <p className="text-[12.5px] text-[#737373] dark:text-slate-500">
+            <p className="text-[12.5px] text-[#737373] xl:mr-[42px] dark:text-slate-500">
               {BRAND_CONTENT.copyright}
             </p>
           </footer>
@@ -102,25 +102,25 @@ export function LoginView({
         <div className="my-12 hidden lg:block border-l border-dashed border-[#c7c7c7] dark:border-white/15" />
 
         {/* Right Sign In Column */}
-        <section className="relative z-10 flex items-center justify-center px-8 py-12">
-          <div className="w-full max-w-[413px]">
-            <div className="mb-9">
+        <section className="relative z-10 flex items-center justify-center px-8 py-12 xl:pt-[55px] xl:pr-[38px]">
+          <div className="w-full max-w-[414px]">
+            <div className="mb-[33px]">
               <BrandMark variant="login-badge" isDark={isDark} />
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+            <form onSubmit={handleSubmit} className="space-y-[13px]" noValidate>
               <div>
                 <label
-                  className={`block min-h-[54px] rounded-[10px] border bg-[#fcfcfc] px-4 py-1.5 transition dark:bg-[#111827] ${
+                  className={`block h-[51px] rounded-[10px] border bg-[#fcfcfc] px-4 pt-2.5 transition dark:bg-[#111827] ${
                     hasIdErr
                       ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
                       : 'border-[#a9a9a9] focus-within:border-[#6d26f3] focus-within:ring-3 focus-within:ring-[#c7d2ff] dark:border-white/20 dark:focus-within:border-[#7c3aed] dark:focus-within:ring-[#5f03ff]/30'
                   }`}
                 >
-                  <span className="block text-[12px] font-normal text-[#8a8a8a] dark:text-slate-400">
+                  <span className="block text-[12px] leading-[13px] font-normal text-[#8a8a8a] dark:text-slate-400">
                     Username / Email / Mobile
                   </span>
-                  <span className="mt-0.5 flex items-center gap-1.5">
+                  <span className="flex h-[19px] items-center gap-1.5">
                     <CountryCode value={auth.identifier} />
                     <input
                       type="text"
@@ -137,16 +137,16 @@ export function LoginView({
 
               <div>
                 <label
-                  className={`block min-h-[54px] rounded-[10px] border bg-[#fcfcfc] px-4 py-1.5 transition dark:bg-[#111827] ${
+                  className={`block h-[51px] rounded-[10px] border bg-[#fcfcfc] px-4 pt-2.5 transition dark:bg-[#111827] ${
                     hasPwdErr
                       ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-3 focus-within:ring-rose-500/20'
                       : 'border-[#a9a9a9] focus-within:border-[#6d26f3] focus-within:ring-3 focus-within:ring-[#c7d2ff] dark:border-white/20 dark:focus-within:border-[#7c3aed] dark:focus-within:ring-[#5f03ff]/30'
                   }`}
                 >
-                  <span className="block text-[12px] font-normal text-[#8a8a8a] dark:text-slate-400">
+                  <span className="block text-[12px] leading-[13px] font-normal text-[#8a8a8a] dark:text-slate-400">
                     Password
                   </span>
-                  <div className="mt-0.5 flex items-center gap-2">
+                  <div className="flex h-[19px] items-center gap-2">
                     <input
                       type={auth.showPassword ? 'text' : 'password'}
                       value={auth.password}
@@ -167,7 +167,7 @@ export function LoginView({
                 {pwdErr && <p className="mt-1 text-xs font-medium text-rose-600">{pwdErr}</p>}
               </div>
 
-              <div className="flex items-center justify-between gap-3 pt-1">
+              <div className="flex items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={onForgotPassword}
@@ -184,7 +184,7 @@ export function LoginView({
                 </button>
               </div>
 
-              <div className="flex items-center justify-between py-1.5">
+              <div className="flex items-center mb-[18px] justify-between">
                 <span className="text-[15.5px] font-medium text-[#9f9f9f] dark:text-slate-400">
                   Remember sign in details
                 </span>
@@ -216,7 +216,7 @@ export function LoginView({
                 Sign in
               </button>
 
-              <div className="flex items-center gap-3 py-1.5 text-[15px] font-bold text-[#7f7f7f]">
+              <div className="flex items-center mb-[9px] gap-3 text-[15px] font-bold text-[#7f7f7f]">
                 <span className="h-px flex-1 bg-[#d9d9d9] dark:bg-white/15" />
                 <span>OR</span>
                 <span className="h-px flex-1 bg-[#d9d9d9] dark:bg-white/15" />

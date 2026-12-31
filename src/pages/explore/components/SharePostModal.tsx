@@ -180,7 +180,7 @@ export function SharePostModal({
         type="button"
         onClick={onClose}
         aria-label="Close share view"
-        className="absolute top-6 left-6 z-20 inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-black shadow-md transition hover:scale-105 dark:bg-[#1e293b] dark:text-white cursor-pointer"
+        className="absolute top-6 left-[22px] z-20 inline-flex h-[43px] w-[43px] items-center justify-center rounded-full bg-white text-black shadow-md transition hover:scale-105 dark:bg-[#1e293b] dark:text-white cursor-pointer"
       >
         <X className="h-5 w-5" />
       </button>
@@ -191,7 +191,7 @@ export function SharePostModal({
           type="button"
           onClick={() => (onPrevPin ? onPrevPin() : onClose())}
           aria-label="Previous post"
-          className="hidden sm:inline-flex absolute left-6 h-[54px] w-[54px] items-center justify-center rounded-[10px] bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:scale-105 dark:bg-[#1e293b] dark:text-white cursor-pointer"
+          className="hidden sm:inline-flex absolute left-[22px] h-[55px] w-[56px] items-center justify-center rounded-[10px] border border-[#e5e5e5] bg-white text-black shadow-[0_4px_4px_rgba(0,0,0,0.08)] dark:border-white/10 transition hover:scale-105 dark:bg-[#1e293b] dark:text-white cursor-pointer"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
@@ -212,20 +212,20 @@ export function SharePostModal({
           type="button"
           onClick={() => (onNextPin ? onNextPin() : onClose())}
           aria-label="Next post"
-          className="hidden sm:inline-flex absolute right-6 h-[54px] w-[54px] items-center justify-center rounded-[10px] bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:scale-105 dark:bg-[#1e293b] dark:text-white cursor-pointer"
+          className="hidden sm:inline-flex absolute right-[27px] h-[55px] w-[56px] items-center justify-center rounded-[10px] border border-[#e5e5e5] bg-white text-black shadow-[0_4px_4px_rgba(0,0,0,0.08)] dark:border-white/10 transition hover:scale-105 dark:bg-[#1e293b] dark:text-white cursor-pointer"
         >
           <ArrowRight className="h-5 w-5" />
         </button>
       </div>
 
       {/* Right Share to Friends Drawer */}
-      <aside className="flex w-full md:w-[clamp(340px,31vw,535px)] shrink-0 flex-col border-l border-black/10 bg-white dark:border-white/10 dark:bg-[#111827]">
-        <div className="px-5 pt-5 pb-4">
-          <div className="flex items-center gap-3">
+      <aside className="flex w-full md:w-[clamp(340px,31.54vw,545px)] shrink-0 flex-col border-l border-black/10 bg-white dark:border-white/10 dark:bg-[#111827]">
+        <div className="px-5 pt-[21px] pb-[21px]">
+          <div className="flex items-center gap-2.5">
             <img
               src={pin.avatar}
               alt={pin.author}
-              className="h-12 w-12 rounded-full object-cover"
+              className="h-[47px] w-[47px] rounded-full object-cover"
             />
             <span className="text-[18px] font-bold text-black dark:text-white">
               {pin.author}
@@ -233,14 +233,14 @@ export function SharePostModal({
             <VerifiedBadge size={18} />
           </div>
 
-          <p className="mt-3 text-[15px] leading-[21px] wrap-anywhere whitespace-pre-line text-black dark:text-slate-300">
+          <p className="mt-1.5 text-[16px] leading-[21px] wrap-anywhere whitespace-pre-line text-black dark:text-slate-300">
             {captionWithoutTags(pin.caption || pin.location || '', tags)}
           </p>
-          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+          <div className="mt-2.5 flex flex-wrap gap-x-[23px] gap-y-1 leading-[21px]">
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="text-[15px] font-medium text-[#5f03ff] dark:text-[#a78bfa]"
+                className="text-[16px] font-medium text-[#5f03ff] dark:text-[#a78bfa]"
               >
                 {tag}
               </span>
@@ -248,15 +248,15 @@ export function SharePostModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-between px-5 pt-1 pb-3">
-          <h3 className="text-[18px] font-bold text-black dark:text-white">
+        <div className="flex items-center justify-between px-5 pb-[17px]">
+          <h3 className="text-[20px] leading-6 font-bold text-black dark:text-white">
             Share to friends
           </h3>
           <button
             type="button"
             onClick={() => setFriendSearchOpen((s) => !s)}
             aria-label="Search friends"
-            className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full border border-[#e5e5ea] bg-white text-black hover:bg-black/5 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
+            className="inline-flex h-[43px] w-[43px] items-center justify-center rounded-full border border-[#e5e5ea] bg-white text-black hover:bg-black/5 dark:border-white/15 dark:bg-[#111827] dark:text-white cursor-pointer"
           >
             <Search className="h-4 w-4" />
           </button>
@@ -274,7 +274,7 @@ export function SharePostModal({
           </div>
         )}
 
-        <div className="flex-1 space-y-[11px] overflow-y-auto px-5 pb-4">
+        <div className="flex-1 space-y-[11px] overflow-y-auto pr-[21px] pl-5 pb-4 [scrollbar-width:none]">
           {visibleFriends.map((f) => {
             const checked = selectedFriends.includes(f.id);
             return (
@@ -282,20 +282,20 @@ export function SharePostModal({
                 key={f.id}
                 type="button"
                 onClick={() => onToggleFriend(f.id)}
-                className={`flex w-full items-center justify-between rounded-[8px] border px-3 min-h-[74px] text-left transition hover:border-[#5f03ff] cursor-pointer ${
+                className={`flex w-full items-center justify-between rounded-[8px] border px-2.5 min-h-[74px] text-left transition hover:border-[#5f03ff] cursor-pointer ${
                   checked
                     ? 'border-[#5f03ff]/40 bg-[#faf7ff] dark:border-[#5f03ff]/50 dark:bg-[#5f03ff]/10'
                     : 'border-[#e5e5ea] bg-[#fafafa] dark:border-white/10 dark:bg-[#0f172a]'
                 }`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-[18px]">
                   <img
                     src={f.avatar}
                     alt={f.name}
-                    className="h-12 w-12 rounded-full object-cover"
+                    className="h-[47px] w-[47px] rounded-full object-cover"
                   />
                   <div>
-                    <p className="text-[15px] font-semibold text-black dark:text-white">
+                    <p className="text-[15px] leading-[17px] font-semibold text-black dark:text-white">
                       {f.name}
                     </p>
                     <p className="text-[13px] leading-4 text-[#8e8e93]">{f.location}</p>
@@ -311,11 +311,11 @@ export function SharePostModal({
           })}
         </div>
 
-        <div className="flex items-center gap-3 border-t border-black/10 px-5 py-3 dark:border-white/10">
+        <div className="flex items-center gap-[17px] border-t border-black/10 pt-[21px] pr-[25px] pb-[22px] pl-5 dark:border-white/10">
           <img
             src={authUser?.avatar || defaultAvatar}
             alt=""
-            className="h-[50px] w-[50px] rounded-full object-cover"
+            className="h-[51px] w-[51px] rounded-full object-cover"
           />
           <input
             type="text"
@@ -329,7 +329,7 @@ export function SharePostModal({
             onClick={onSend}
             disabled={isSharing || shareSent || selectedFriends.length === 0}
             title={selectedFriends.length === 0 ? 'Pick at least one friend' : undefined}
-            className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex h-[40px] items-center gap-2 rounded-[10px] bg-[#5f03ff] px-4 text-[13.5px] font-semibold text-white transition hover:bg-[#4900cc] cursor-pointer"
+            className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex h-[42px] items-center gap-1.5 rounded-[10px] bg-[#5f03ff] pr-[18px] pl-3.5 text-[16px] font-medium text-white transition hover:bg-[#4900cc] cursor-pointer"
           >
             <FigmaIcon src={FIGMA_ICONS.sendFilled} mode="mask" className="h-4 w-4 text-white" />
             <span>{shareSent ? 'Sent!' : isSharing ? 'Sending…' : 'Send'}</span>

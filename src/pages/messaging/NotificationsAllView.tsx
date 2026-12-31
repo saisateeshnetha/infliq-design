@@ -76,22 +76,23 @@ export function NotificationsAllView({
         </button>
       }
     />
-    <div className="mx-auto w-full max-w-[776px] px-3 py-4 max-md:px-[23px] sm:px-5 xl:max-w-none xl:px-0 xl:pt-7">
+    <div className="max-md:mx-auto max-md:w-full max-md:px-[23px] max-md:py-4 md:fixed md:inset-0 md:z-[45] md:overflow-y-auto md:bg-[#efefef] md:bg-linear-to-b md:from-[#efefef] md:to-white md:to-[264px] md:px-[22px] md:pt-6 md:pb-[22px] md:dark:bg-[#0b0f1a] md:dark:bg-none">
+      <div className="mx-auto max-w-[1684px]">
       <div
-        className={`mb-4 flex flex-wrap items-center justify-between gap-3 max-md:justify-center ${
+        className={`mb-4 flex flex-wrap items-center justify-between gap-3 max-md:justify-center md:mb-[22px] md:min-h-[43px] ${
           filterOpen ? '' : 'max-md:hidden'
         }`}
       >
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-[22px] md:flex">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-black/10 dark:border-white/15 dark:bg-[#111827] cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-white border border-[#e5e5e5] dark:border-white/15 dark:bg-[#111827] cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <h1 className="text-xl font-bold text-black dark:text-white">Notifications</h1>
+          <h1 className="text-[20px] leading-6 font-medium text-[#3e3e3e] dark:text-white">Notifications</h1>
           {unread > 0 && (
             <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#ff0379] px-2 text-xs font-bold text-white">
               {String(unread).padStart(2, '0')}
@@ -129,7 +130,7 @@ export function NotificationsAllView({
         </div>
       </div>
 
-      <div className="space-y-6 md:rounded-3xl md:border md:border-black/5 md:bg-white md:p-5 md:shadow-xs md:dark:border-white/10 md:dark:bg-[#111827]">
+      <div className="space-y-6 md:min-h-[calc(100dvh-111px)] md:rounded-[12px] md:border md:border-[#eaecf0] md:bg-white md:px-6 md:py-5 md:shadow-xs md:dark:border-white/10 md:dark:bg-[#111827]">
         {visible.length === 0 && (
           <EmptyState
             title="No notifications"
@@ -166,6 +167,7 @@ export function NotificationsAllView({
             </section>
           );
         })}
+      </div>
       </div>
     </div>
     </>

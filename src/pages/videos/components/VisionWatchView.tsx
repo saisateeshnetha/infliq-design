@@ -406,7 +406,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
               className="flex min-w-0 items-center gap-3.5 text-left cursor-pointer transition hover:opacity-85 sm:gap-[30px] max-sm:gap-2.5"
             >
               <img src={v.avatar || defaultAvatar} alt={v.creator} className="h-8 w-8 shrink-0 self-start rounded-full object-cover bg-[#f2eefd] max-sm:h-[45px] max-sm:w-[45px]" />
-              <div>
+              <div className="xl:relative xl:-top-[5px]">
                 <p className="flex items-center gap-1.5 text-[14.5px] font-bold text-black sm:text-[18px] sm:leading-6 dark:text-white">
                   <span>{v.creator}</span>
                   {v.verified && <VerifiedBadge size={15} />}
@@ -428,7 +428,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 max-[359px]:gap-1.5">
+          <div className="flex flex-wrap items-center gap-2 max-[359px]:gap-1.5 xl:gap-3">
             <button
               type="button"
               onClick={() => {
@@ -440,13 +440,13 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                   'Could not update your like'
                 );
               }}
-              className={`${ACTION} transition ${
+              className={`${ACTION} transition xl:min-w-[111px] xl:gap-[7px]! xl:bg-transparent! xl:px-0! ${
                 likedVideo
                   ? 'bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff]'
                   : 'bg-[#efefef] max-sm:bg-[#f0f1f3] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white'
               }`}
             >
-              <ThumbsUp className={`h-4 w-4 max-sm:hidden ${likedVideo ? 'fill-[#5f03ff]' : 'fill-black dark:fill-white'}`} />
+              <ThumbsUp className={`h-4 w-4 max-sm:hidden xl:box-content xl:rounded-full xl:p-3.5 xl:dark:bg-[#111827] ${likedVideo ? 'fill-[#5f03ff]' : 'fill-black dark:fill-white'}`} />
               <Heart className={`h-[19px] w-[19px] sm:hidden ${likedVideo ? 'fill-[#5f03ff]' : ''}`} />{' '}
               {controls.hideLikeCount ? 'Like' : formatCompactNumber(displayedLikes)}
             </button>
@@ -459,7 +459,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                 toast.success('Video link copied');
                 window.setTimeout(() => setShareCopied(false), 2000);
               }}
-              className={`${ACTION} bg-[#efefef] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white`}
+              className={`${ACTION} xl:min-w-[107px] bg-[#efefef] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white`}
             >
               <FigmaIcon src={FIGMA_ICONS.visionShare} mode="mask" className="h-4 w-4" />{' '}
               {shareCopied ? 'Copied' : 'Share'}
@@ -467,7 +467,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
             <button
               type="button"
               onClick={() => videos.toggleSaveVideo(v.id)}
-              className={`${ACTION} ${
+              className={`${ACTION} xl:min-w-[103px] ${
                 isSaved
                   ? 'bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff]'
                   : 'bg-[#efefef] max-sm:bg-[#f0f1f3] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white'
@@ -481,7 +481,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                 type="button"
                 onClick={() => setMoreMenuOpen((o) => !o)}
                 aria-label="More options"
-                className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#efefef] sm:ml-3 sm:h-12 sm:w-12 max-sm:bg-[#f0f1f3] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white cursor-pointer"
+                className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#efefef] sm:ml-3 xl:ml-[21px] sm:h-12 sm:w-12 max-sm:bg-[#f0f1f3] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white cursor-pointer"
               >
                 <MoreVertical className="h-4 w-4" />
               </button>
@@ -564,7 +564,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
             <button
               type="button"
               onClick={() => setShowFullDesc((s) => !s)}
-              className="font-bold text-black hover:text-[#5f03ff] max-sm:font-normal dark:text-white cursor-pointer"
+              className="font-bold text-black xl:-mr-[3px] xl:w-[100px] xl:text-left hover:text-[#5f03ff] max-sm:font-normal dark:text-white cursor-pointer"
             >
               <span className="max-sm:hidden">{showFullDesc ? 'Show less' : 'Show more'}</span>
               <span className="sm:hidden">{showFullDesc ? 'less' : 'more'}</span>
@@ -597,7 +597,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
             <button
               type="button"
               onClick={() => setSortNewest((s) => !s)}
-              className="inline-flex items-center gap-1.5 text-[16px] leading-6 font-medium text-[#595959] hover:text-[#5f03ff] dark:text-slate-400 cursor-pointer"
+              className="inline-flex items-center gap-1.5 xl:w-[124px] text-[16px] leading-6 font-medium text-[#595959] hover:text-[#5f03ff] dark:text-slate-400 cursor-pointer"
             >
               {sortNewest ? 'Newest first' : 'Sort by'}
             </button>
@@ -687,8 +687,8 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
             <span className="max-sm:hidden">Up next</span>
             <span className="sm:hidden">More like this</span>
           </h3>
-          <div className="flex items-center gap-4 pr-3.5 text-[14px] leading-6 text-[#595959] max-sm:gap-2.5 max-sm:pr-0 dark:text-slate-400">
-            <span>Autoplay</span>
+          <div className="flex items-center gap-4 pr-3.5 xl:gap-3.5 xl:pr-3 text-[14px] leading-6 text-[#595959] max-sm:gap-2.5 max-sm:pr-0 dark:text-slate-400">
+            <span className="xl:w-[85px]">Autoplay</span>
             <button
               type="button"
               role="switch"

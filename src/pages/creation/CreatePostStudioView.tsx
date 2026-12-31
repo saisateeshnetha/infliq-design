@@ -578,7 +578,7 @@ export function CreatePostStudioView({
           />
         </header>
 
-        <div className="flex min-h-[calc(100vh-110px)] flex-col items-center justify-center gap-5 px-4 pb-12">
+        <div className="flex min-h-[calc(100vh-110px)] flex-col items-center justify-center gap-5 px-4 pb-12 [@media(min-height:1000px)]:md:min-h-[calc(100vh-92px)] [@media(min-height:1000px)]:md:pb-[76px]">
           <div
             {...getRootProps()}
             className={`flex h-[500px] sm:h-[563px] w-full max-w-[563px] flex-col items-center justify-center rounded-[32px] border-2 border-dashed p-10 text-center transition dark:bg-[#111827] ${

@@ -16,10 +16,13 @@ export const BRAND_CONTENT = {
 export const FOOTER_LINKS: FooterLink[] = [
   { label: 'About', route: 'settings', section: 'about' },
   { label: 'Blog', route: 'buzz' },
+  { label: 'Jobs', route: 'settings', section: 'about' },
   { label: 'Help', route: 'settings', section: 'help' },
+  { label: 'API', route: 'settings', section: 'help' },
   { label: 'Privacy', route: 'settings', section: 'friends-social' },
   { label: 'Terms', route: 'settings', section: 'about' },
   { label: 'Contact', route: 'settings', section: 'help' },
+  { label: 'Infliq Verified', route: 'settings', section: 'verified' },
 ];
 
 export const INITIAL_AUTH_STATE = {

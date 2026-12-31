@@ -261,15 +261,7 @@ export function AppRoutes({ app }: { app: AppController }) {
               path={ROUTE_PATHS.notifications}
               element={
                 <NotificationsAllView
-                  notifications={
-                    debouncedQuery
-                      ? messaging.notifications.filter(
-                          (n) =>
-                            n.name.toLowerCase().includes(debouncedQuery) ||
-                            n.text.toLowerCase().includes(debouncedQuery)
-                        )
-                      : messaging.notifications
-                  }
+                  notifications={messaging.notifications}
                   unreadCount={messaging.unreadNotificationsCount}
                   onAccept={messaging.acceptNotification}
                   onDecline={feed.declineRequest}

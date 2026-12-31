@@ -161,24 +161,24 @@ export function StoryViewerModal({
   return (
     <div role="dialog" aria-modal="true" aria-label="Story" className="animate-[infliq-fade-in_0.18s_ease-out] fixed inset-0 z-50 flex flex-col md:flex-row bg-[#f7f7f7] dark:bg-[#0b0f1a]">
       {/* Close Button */}
-      <div className="absolute top-6 left-6 z-20 flex items-center gap-2.5">
+      <div className="absolute top-6 left-[22px] z-20 flex items-center gap-2.5">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close story viewer"
-          className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-white text-black shadow-md transition hover:scale-105 dark:bg-[#111827] dark:text-white cursor-pointer"
+          className="inline-flex h-[43px] w-[43px] items-center justify-center rounded-full bg-white text-black shadow-md transition hover:scale-105 dark:bg-[#111827] dark:text-white cursor-pointer"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
       {/* Top Right Bell + Avatar Chrome matching Figma */}
-      <div className="hidden md:flex absolute top-6 right-8 z-20 items-center gap-3">
+      <div className="hidden md:flex absolute top-6 right-[22px] z-20 items-center gap-4">
         <button
           type="button"
           onClick={onClose}
           aria-label="Notifications"
-          className="relative inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[#efefef] text-black dark:bg-[#111827] dark:text-white cursor-pointer"
+          className="relative inline-flex h-[43px] w-[43px] items-center justify-center rounded-full bg-[#efefef] text-black dark:bg-[#111827] dark:text-white cursor-pointer"
         >
           <FigmaIcon src={FIGMA_ICONS.notifBell} mode="mask" className="h-[20px] w-[18px]" />
           <UnreadDot className="absolute top-[9px] right-[10px]" />
@@ -186,7 +186,7 @@ export function StoryViewerModal({
         <img
           src={authUser?.avatar || defaultAvatar}
           alt={authUser?.name || authUser?.username || 'Profile'}
-          className="h-[42px] w-[42px] rounded-full object-cover bg-[#f2eefd]"
+          className="h-[43px] w-[43px] rounded-full object-cover bg-[#f2eefd]"
         />
       </div>
 
@@ -196,7 +196,7 @@ export function StoryViewerModal({
           type="button"
           onClick={prev}
           aria-label="Previous story"
-          className="absolute left-3 lg:left-6 z-[1030] inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:bg-neutral-50 lg:h-[54px] lg:w-[54px] dark:bg-[#1e293b] dark:text-white cursor-pointer"
+          className="absolute left-3 lg:left-[22px] z-[1030] inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:bg-neutral-50 lg:h-[55px] lg:w-[56px] dark:bg-[#1e293b] dark:text-white cursor-pointer"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
@@ -207,7 +207,7 @@ export function StoryViewerModal({
           initial={{ opacity: 0.7, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.18 }}
-          className="relative h-[66vh] w-full max-w-[440px] md:aspect-[678/907] md:h-[81.2dvh] md:w-auto md:max-w-[calc(100%-110px)] lg:max-w-[calc(100%-200px)]"
+          className="relative h-[66vh] w-full max-w-[440px] md:aspect-[685/916] md:h-[82dvh] md:w-auto md:max-w-[calc(100%-110px)] lg:max-w-[calc(100%-200px)]"
         >
           {/* The author, centred on the top edge of the picture (web) */}
           <button
@@ -615,22 +615,22 @@ export function StoryViewerModal({
           type="button"
           onClick={next}
           aria-label="Next story"
-          className="absolute right-3 lg:right-[34px] z-[1030] inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:bg-neutral-50 lg:h-[54px] lg:w-[54px] dark:bg-[#1e293b] dark:text-white cursor-pointer"
+          className="absolute right-3 lg:right-[33px] z-[1030] inline-flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:bg-neutral-50 lg:h-[55px] lg:w-[56px] dark:bg-[#1e293b] dark:text-white cursor-pointer"
         >
           <ArrowRight className="h-5 w-5" />
         </button>
       </div>
 
       {/* Right Stories Drawer directly on dashed separator */}
-      <aside className="hidden md:flex w-[320px] lg:w-[38.4%] shrink-0 flex-col border-l border-dashed border-[#d9d9d9] pr-5 pl-[clamp(20px,6.6vw,115px)] pt-[clamp(84px,11.9dvh,133px)] pb-8 dark:border-white/15">
+      <aside className="hidden md:flex w-[320px] lg:w-[37.85%] shrink-0 flex-col border-l border-dashed border-[#d9d9d9] pr-5 pl-[clamp(20px,6.7vw,116px)] pt-[clamp(84px,11.8dvh,132px)] pb-8 dark:border-white/15">
         <h2 className="text-[22px] leading-[29px] font-bold text-black dark:text-white">Stories</h2>
 
         <button
           type="button"
           onClick={onOpenCreateStory}
-          className="mt-[26px] flex items-center gap-[26px] text-left cursor-pointer group"
+          className="mt-[30px] ml-0.5 flex items-center gap-7 text-left cursor-pointer group"
         >
-          <span className="inline-flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[#5f03ff] bg-[#5f03ff]/10 text-[#5f03ff] dark:text-[#a78bfa] transition group-hover:bg-[#f2eefd] dark:group-hover:bg-[#5f03ff]/15">
+          <span className="inline-flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[#5f03ff] bg-[#5f03ff]/10 text-[#5f03ff] dark:text-[#a78bfa] transition group-hover:bg-[#f2eefd] dark:group-hover:bg-[#5f03ff]/15">
             <Plus className="h-5 w-5" />
           </span>
           <span className="text-[16px] font-medium text-black dark:text-white">
@@ -638,7 +638,7 @@ export function StoryViewerModal({
           </span>
         </button>
 
-        <div className="mt-[42px] space-y-2.5 overflow-y-auto pr-2">
+        <div className="mt-[52px] ml-[5px] space-y-[23px] overflow-y-auto pr-2 [scrollbar-width:none]">
           {stories.map((s, idx) => (
             <button
               key={s.id}
@@ -648,12 +648,12 @@ export function StoryViewerModal({
                 setViewersOpen(false);
                 onSelectIndex(idx);
               }}
-              className="flex w-full items-center gap-[clamp(10px,1.5vw,26px)] py-1 text-left transition hover:opacity-80 cursor-pointer"
+              className="flex w-full items-center gap-[clamp(10px,1.5vw,26px)] text-left transition hover:opacity-80 cursor-pointer"
             >
-              <div className="flex min-w-0 items-center gap-[clamp(12px,1.5vw,26px)] 2xl:w-[190px]">
+              <div className="flex min-w-0 items-center gap-[clamp(12px,1.75vw,30px)] 2xl:w-[185px]">
                 <div className="relative shrink-0">
                   <span
-                    className={`flex h-[50px] w-[50px] lg:h-[68px] lg:w-[68px] rounded-full bg-[linear-gradient(180deg,#e7fb05_0%,#7d7f80_50%,#1303fc_100%)] p-[2.5px] ${
+                    className={`flex h-[50px] w-[50px] lg:h-16 lg:w-16 rounded-full bg-[linear-gradient(180deg,#e7fb05_0%,#7d7f80_50%,#1303fc_100%)] p-[2.5px] ${
                       idx === activeIndex ? 'shadow-[0_0_0_2px_rgba(95,3,255,0.35)]' : ''
                     }`}
                   >
