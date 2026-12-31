@@ -3,28 +3,11 @@
  * Shorts and Vision video hub view component (VideosHubView).
  */
 import type { useVideosController } from '@/hooks/controllers/useVideosController';
+import { FigmaIcon } from '@/components/common/FigmaIcon';
+import { FIGMA_ICONS } from '@/constants/media';
 import { ShortsView } from '@/pages/videos/components/ShortsView';
 import { VisionBrowseView } from '@/pages/videos/components/VisionBrowseView';
 import { VisionWatchView } from '@/pages/videos/components/VisionWatchView';
-
-function ShortsTabIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-[23px] w-[23px]" aria-hidden="true">
-      <path d="M6.5 2.75H13.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="10" cy="11.5" r="6.5" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M8.6 9.1L12.7 11.5L8.6 13.9V9.1Z" fill="currentColor" />
-    </svg>
-  );
-}
-
-function VisionTabIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-[23px] w-[23px]" aria-hidden="true">
-      <rect x="2.25" y="3.25" width="15.5" height="13.5" rx="3.2" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M8.3 7.5L13 10L8.3 12.5V7.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 const PHONE_TAB =
   'max-sm:pointer-events-auto max-sm:pb-0 max-sm:text-[25px] max-sm:leading-[29px] max-sm:font-semibold';
@@ -69,19 +52,19 @@ export function VideosHubView({ videos, onOpenProfile }: VideosHubViewProps) {
               videos.setMode('shorts');
             }}
             className={`relative inline-flex items-center text-[16px] font-medium transition cursor-pointer ${
-              isShorts ? 'gap-2 pb-[13px] leading-[21px] xl:-left-[27px]' : 'gap-3 leading-6 sm:pb-[22px]'
+              isShorts ? 'gap-[5px] pb-[13px] leading-[21px] xl:-left-[26px]' : 'gap-3 leading-6 sm:pb-[22px]'
             } ${
               isShorts
                 ? 'text-[#5f03ff] dark:text-[#b794ff]'
-                : 'text-[#8c8c8c] hover:text-black dark:text-slate-400 dark:hover:text-white'
+                : 'text-[#595959] hover:text-black dark:text-slate-400 dark:hover:text-white'
             } ${PHONE_TAB} ${isFullScreen ? 'max-sm:!text-white' : 'max-sm:!text-[#0d1117] dark:max-sm:!text-white'}`}
           >
-            <span className="max-sm:hidden">
-              <ShortsTabIcon />
+            <span className="-my-[1.5px] flex h-6 w-6 items-center justify-center max-sm:hidden">
+              <FigmaIcon src={FIGMA_ICONS.timerPlay} mode="mask" className="h-[22px] w-[19px]" />
             </span>
             <span className={isShorts ? undefined : 'max-sm:opacity-45'}>Shorts</span>
             {isShorts && (
-              <span className="max-sm:hidden absolute inset-x-[-14px] -bottom-px h-[3px] rounded-full bg-[#5f03ff] dark:bg-[#b794ff]" />
+              <span className="max-sm:hidden absolute inset-x-[-2px] -bottom-px h-[3px] rounded-t-full bg-[#5f03ff] dark:bg-[#b794ff]" />
             )}
           </button>
 
@@ -92,15 +75,15 @@ export function VideosHubView({ videos, onOpenProfile }: VideosHubViewProps) {
               videos.setMode('vision');
             }}
             className={`relative inline-flex items-center text-[16px] font-medium transition cursor-pointer ${
-              isShorts ? 'gap-2 pb-[13px] leading-[21px] xl:left-[18px]' : 'gap-3 leading-6 sm:pb-[22px]'
+              isShorts ? 'gap-[3px] pb-[13px] leading-[21px] xl:left-5' : 'gap-3 leading-6 sm:pb-[22px]'
             } ${
               !isShorts
                 ? 'text-[#5f03ff] dark:text-[#b794ff]'
-                : 'text-[#8c8c8c] hover:text-black dark:text-slate-400 dark:hover:text-white'
+                : 'text-black/40 hover:text-black dark:text-slate-400 dark:hover:text-white'
             } ${PHONE_TAB} ${isFullScreen ? 'max-sm:!text-white' : 'max-sm:!text-[#0d1117] dark:max-sm:!text-white'}`}
           >
-            <span className="max-sm:hidden">
-              <VisionTabIcon />
+            <span className="-my-[1.5px] flex h-6 w-6 items-center justify-center max-sm:hidden">
+              <FigmaIcon src={FIGMA_ICONS.playSquare} mode="mask" className="h-5 w-5" />
             </span>
             <span className={isShorts ? 'max-sm:opacity-50' : undefined}>Vision</span>
             {!isShorts && (

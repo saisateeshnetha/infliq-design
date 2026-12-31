@@ -3,13 +3,12 @@
  * Explore, global pulse map, and events view component (ExploreView).
  */
 import { useState } from 'react';
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ENV } from '@/config/env';
 import { EXPLORE_TABS } from '@/constants/explore';
 import { FIGMA_ICONS } from '@/constants/media';
 import type { ExplorePin, ExploreTabId, FeedPost, HashtagTrend, VerifiedPin } from '@/types';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
-import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { EmptyState } from '@/components/common/EmptyState';
 import { SMALL_BTN } from '@/components/common/ui';
 import { CreateEventModal } from '@/pages/explore/components/CreateEventModal';
@@ -29,29 +28,38 @@ import { isInRange, type DateRange } from '@/utils/dateRange';
 
 /** Where the design places each tab, a little left of an even spread. */
 const TAB_SHIFT: Partial<Record<ExploreTabId, string>> = {
-  verified: 'xl:-left-[14px]',
+  verified: 'xl:-left-[19px]',
   'global-pulse': 'xl:-left-[25px]',
-  hashtags: 'xl:-left-[32px]',
+  hashtags: 'xl:-left-[33px]',
+};
+
+/** How far the line under the open tab reaches past its text. */
+const TAB_LINE: Partial<Record<ExploreTabId, string>> = {
+  verified: 'left-0 -right-[9px]',
+  'global-pulse': '-left-0.5 -right-1.5',
+  hashtags: '-left-2.5 -right-6',
 };
 
 function TabIcon({ id, active }: { id: ExploreTabId; active: boolean }) {
   if (id === 'verified') {
-    return active ? (
-      <VerifiedBadge size={17} />
-    ) : (
-      <img src={FIGMA_ICONS.exploreVerifiedTab} alt="" className="h-[17px] w-[17px] opacity-70" />
+    return (
+      <img
+        src={active ? FIGMA_ICONS.exploreVerifiedTabActive : FIGMA_ICONS.exploreVerifiedTab}
+        alt=""
+        className="-mr-0.5 h-[25px] w-[25px]"
+      />
     );
   }
   if (id === 'global-pulse') {
     return (
       <span
-        className={`inline-flex h-[16px] w-[16px] items-center justify-center rounded-full border ${
-          active ? 'border-[#5f03ff] bg-[#f2eefd]' : 'border-[#a6a6a6]/60 bg-white dark:bg-[#111827]'
+        className={`inline-flex h-[19px] w-[19px] items-center justify-center rounded-full border ${
+          active ? 'border-[#b083ff]' : 'border-[#a6a6a6]/60'
         }`}
       >
         <span
-          className={`h-[7px] w-[7px] rounded-full ${
-            active ? 'bg-[#5f03ff]' : 'bg-[#a6a6a6]'
+          className={`h-[13px] w-[13px] rounded-full border bg-clip-content p-[2px] ${
+            active ? 'border-[#a069ff] bg-[#5f03ff]' : 'border-[#a6a6a6]/60 bg-[#a6a6a6]'
           }`}
         />
       </span>
@@ -61,7 +69,7 @@ function TabIcon({ id, active }: { id: ExploreTabId; active: boolean }) {
     <FigmaIcon
       src={FIGMA_ICONS.exploreHashtagTab}
       mode="mask"
-      className={`h-[15px] w-[15px] ${active ? 'text-[#5f03ff] dark:text-[#b794ff]' : 'text-[#a6a6a6]'}`}
+      className={`h-[17px] w-[17px] ${active ? 'text-[#5f03ff] dark:text-[#b794ff]' : 'text-[#a6a6a6]'}`}
     />
   );
 }
@@ -139,16 +147,16 @@ export function ExploreView({
               onClick={() => onSelectTab(tab.id)}
               className={`relative flex items-center gap-1.5 text-[15px] leading-[21px] min-[380px]:text-[18px] sm:pb-[13px] sm:text-[16px] font-semibold transition cursor-pointer ${TAB_SHIFT[tab.id] ?? ''} ${
                 active
-                  ? 'text-[#5f03ff] dark:text-[#b794ff]'
-                  : 'text-[#8c8c8c] hover:text-black dark:text-slate-400 dark:hover:text-white'
+                  ? 'text-[#5f03ff] sm:font-bold dark:text-[#b794ff]'
+                  : 'text-[#8c8c8c] sm:font-medium sm:text-black/40 hover:text-black dark:text-slate-400 dark:hover:text-white'
               }`}
             >
-              <span className="hidden sm:inline-flex">
+              <span className="hidden h-[21px] items-center sm:inline-flex">
                 <TabIcon id={tab.id} active={active} />
               </span>
               <span>{tab.label}</span>
               {active && (
-                <span className="hidden sm:block absolute inset-x-[-10px] -bottom-px h-[3px] rounded-full bg-[#5f03ff] dark:bg-[#b794ff]" />
+                <span className={`hidden sm:block absolute ${TAB_LINE[tab.id] ?? 'inset-x-0'} -bottom-px h-[3px] rounded-t-full bg-[#5f03ff] dark:bg-[#b794ff]`} />
               )}
             </button>
           );
@@ -179,7 +187,7 @@ export function ExploreView({
                   <option value="today">Today</option>
                   <option value="week">This week</option>
                 </select>
-                <Calendar className="h-4 w-4 text-black dark:text-slate-200" />
+                <CalendarDays className="h-[18px] w-[18px] text-black dark:text-slate-200" />
               </label>
             )}
 

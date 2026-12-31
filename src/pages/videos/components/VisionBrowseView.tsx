@@ -41,7 +41,7 @@ export function VisionBrowseView({ videos, onOpenProfile }: VisionBrowseViewProp
   return (
     <div className="md:pl-2">
       {/* Category Chips */}
-      <div className="no-scrollbar flex items-center gap-3 overflow-x-auto">
+      <div className="no-scrollbar flex items-center gap-3 overflow-x-auto md:h-9 md:items-start">
         {videos.visionCategories.map((cat) => {
           const active = videos.visionCategory === cat;
           return (
@@ -49,13 +49,13 @@ export function VisionBrowseView({ videos, onOpenProfile }: VisionBrowseViewProp
               key={cat}
               type="button"
               onClick={() => videos.setVisionCategory(cat)}
-              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] leading-6 transition cursor-pointer ${
+              className={`inline-flex h-9 shrink-0 md:h-6 items-center gap-1.5 rounded-full px-4 text-[14px] leading-6 transition cursor-pointer ${
                 active
                   ? 'bg-[#f2eefd] text-[#5f03ff] dark:bg-white dark:text-[#5f03ff]'
                   : 'bg-[#efefef] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-slate-200 dark:hover:bg-white/10'
               }`}
             >
-              {active && <Check className="h-3.5 w-3.5" />}
+              {active && <Check className="h-3.5 w-3.5 md:-mx-0.5 md:h-[18px] md:w-[18px]" strokeWidth={2.5} />}
               <span>{cat}</span>
             </button>
           );

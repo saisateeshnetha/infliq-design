@@ -15,6 +15,8 @@ import {
 import { ENV } from '@/config/env';
 
 let analyticsInstance: Analytics | null = null;
+/** Where the cookie box keeps the visitor's choice: 'all' or 'essential'. */
+export const CONSENT_KEY = 'infliq_privacy_consent';
 let initialized = false;
 
 export function getFirebaseApp(): FirebaseApp {
@@ -39,15 +41,27 @@ export function initFirebase(): FirebaseApp | null {
   const app = getFirebaseApp();
   if (!initialized) {
     initialized = true;
-    void isAnalyticsSupported()
-      .then((supported) => {
-        if (supported && !analyticsInstance) {
-          analyticsInstance = getAnalytics(app);
-        }
-      })
-      .catch(() => undefined);
+    if (hasAnalyticsConsent()) startAnalytics();
   }
   return app;
+}
+
+/** True only after "Accept all" in the cookie box. */
+function hasAnalyticsConsent(): boolean {
+  try {
+    return window.localStorage.getItem(CONSENT_KEY) === 'all';
+  } catch {
+    return false;
+  }
+}
+
+/** Starts Google Analytics; call it only once the visitor has agreed. */
+export function startAnalytics(): void {
+  void isAnalyticsSupported()
+    .then((supported) => {
+      if (supported && !analyticsInstance) analyticsInstance = getAnalytics(getFirebaseApp());
+    })
+    .catch(() => undefined);
 }
 
 export function logFirebaseEvent(eventName: string, params?: Record<string, unknown>): void {

@@ -8,7 +8,6 @@ import defaultAvatar from '@/assets/default-avatar.svg';
 import { FIGMA_ICONS, MEDIA } from '@/constants/media';
 import { asList, toPerson } from '@/utils/apiShapes';
 import {
-  useGetAnalyticsOverviewQuery,
   useGetFollowersListQuery,
   useGetSocialStatsQuery,
 } from '@/services/api';
@@ -32,16 +31,14 @@ function ConfettiAcceptedBadge() {
   );
 }
 
-/** The signed-in user's real follower count and post views; hidden until loaded. */
+/** The signed-in user's real follower count; hidden until loaded. */
 function AudienceCard() {
   const userId = useAppSelector((s) => s.auth.user?.id) ?? '';
   const { data: stats } = useGetSocialStatsQuery(userId, { skip: !userId });
   const { data: followersData } = useGetFollowersListQuery(userId, { skip: !userId });
-  const { data: overview } = useGetAnalyticsOverviewQuery(undefined, { skip: !userId });
   if (stats?.followersCount === undefined) return null;
   const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
   const followers = asList(followersData?.followers).slice(0, 8).map(toPerson);
-  const views = overview?.analytics?.totalViews as number | undefined;
   return (
     <section className="mt-[19px] h-[146px] rounded-[20px] bg-[#d9d9d9]/30 px-[18px] pt-[11px] dark:bg-[#0d121e]">
       {followers.length > 0 && (
@@ -64,11 +61,9 @@ function AudienceCard() {
           {stats.followersCount === 1 ? 'Follower' : 'Followers'}
         </span>
       </div>
-      {views !== undefined && (
-        <p className="-mt-px text-[16px] leading-[21px] font-semibold text-black dark:text-[#f8fafc]">
-          {compact.format(Number(views))} views on your content
-        </p>
-      )}
+      <p className="-mt-px text-[16px] leading-[21px] font-semibold text-black dark:text-[#f8fafc]">
+        Active now on your profile
+      </p>
     </section>
   );
 }
@@ -140,7 +135,7 @@ export function RightRailView({
                   <button
                     type="button"
                     onClick={() => onAcceptRequest(req.id)}
-                    className="h-[38px] rounded-[8px] border border-[#d0d5dd] bg-white px-[14px] text-[14px] font-semibold text-[#1d2939] shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition hover:border-[#5f03ff] hover:text-[#5f03ff] dark:border-[#374151] dark:bg-[#1e293b] dark:text-[#f8fafc] cursor-pointer"
+                    className="h-[36px] w-[77px] rounded-[8px] border border-[#d0d5dd] bg-white text-[14px] font-semibold text-[#1d2939] shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition hover:border-[#5f03ff] hover:text-[#5f03ff] dark:border-[#374151] dark:bg-[#1e293b] dark:text-[#f8fafc] cursor-pointer"
                   >
                     Accept
                   </button>
@@ -148,7 +143,7 @@ export function RightRailView({
                     type="button"
                     onClick={() => onDeclineRequest(req.id)}
                     aria-label="Decline request"
-                    className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-[8px] border border-[#d0d5dd] bg-white text-[#1d2939] shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition hover:bg-black/5 dark:border-[#374151] dark:bg-[#1e293b] dark:text-[#f8fafc] dark:hover:bg-white/10 cursor-pointer"
+                    className="inline-flex h-[36px] w-[36px] items-center justify-center rounded-[8px] border border-[#d0d5dd] bg-white text-[#1d2939] shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition hover:bg-black/5 dark:border-[#374151] dark:bg-[#1e293b] dark:text-[#f8fafc] dark:hover:bg-white/10 cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>

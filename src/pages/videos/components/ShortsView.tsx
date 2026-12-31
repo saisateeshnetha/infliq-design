@@ -403,7 +403,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
             />
             <div className="flex max-w-[160px] items-center gap-1 min-[1700px]:max-w-[190px]">
               <span className="truncate text-[13px] lg:text-[16px] font-black text-black dark:text-[#f8fafc]">{s.creator}</span>
-              {s.verified && <VerifiedBadge size={15} />}
+              {s.verified && <VerifiedBadge size={16} className="-mr-1 ml-0.5" />}
             </div>
           </button>
           {!isOwnShort && (
@@ -411,7 +411,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
               type="button"
               onClick={() => setFollowing(creatorId, !following)}
                 disabled={!creatorId || isFollowPending(creatorId)}
-              className={`inline-flex h-[27px] items-center gap-[3px] rounded-full px-[9px] text-[12px] font-bold transition disabled:opacity-60 cursor-pointer ${
+              className={`inline-flex h-[27px] items-center gap-[3px] rounded-full px-[9px] text-[12px] font-semibold transition disabled:opacity-60 cursor-pointer ${
                 following
                   ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-[#111827] dark:text-white'
                   : 'bg-[#5f03ff] text-white hover:bg-[#4900cc]'
@@ -423,7 +423,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
           )}
         </div>
 
-        <div className="[@media(min-height:1000px)]:mt-[102px] [@media(min-height:1000px)]:mb-auto [@media(min-height:1000px)]:[&>div]:gap-12">
+        <div className="[@media(min-height:1000px)]:mt-[115px] [@media(min-height:1000px)]:mb-auto [@media(min-height:1000px)]:[&>div]:gap-[45px]">
           <EngagementBar
             layout="vertical"
             likes={s.likes}
@@ -461,7 +461,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
           aria-label="Previous short"
           className="inline-flex h-14 w-[55px] items-center justify-center rounded-l-[14px] bg-white text-black shadow-[0_0_5px_rgba(0,0,0,0.2)] transition hover:text-[#5f03ff] dark:bg-[#1e293b] dark:text-[#f8fafc] cursor-pointer"
         >
-          <ArrowUp className="h-5 w-5" />
+          <ArrowUp className="h-6 w-6" />
         </button>
         <button
           type="button"
@@ -469,7 +469,7 @@ export function ShortsView({ videos, onOpenProfile }: ShortsViewProps) {
           aria-label="Next short"
           className="inline-flex h-14 w-[55px] items-center justify-center rounded-l-[14px] bg-white text-black shadow-[0_0_5px_rgba(0,0,0,0.2)] transition hover:text-[#5f03ff] dark:bg-[#1e293b] dark:text-[#f8fafc] cursor-pointer"
         >
-          <ArrowDown className="h-5 w-5" />
+          <ArrowDown className="h-6 w-6" />
         </button>
       </div>
 

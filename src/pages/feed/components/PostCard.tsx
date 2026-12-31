@@ -346,7 +346,9 @@ export function PostCard({
             >
               {post.author}
             </button>
-            {post.verified && <VerifiedBadge size={video ? 14 : 17} />}
+            {post.verified && (
+              <VerifiedBadge size={video ? 14 : 17} className={video ? '' : 'sm:ml-2.5 sm:h-[19px] sm:w-[19px]'} />
+            )}
             {video && <span className="shrink-0 text-[12.5px] whitespace-nowrap">• {post.timeAgo}</span>}
           </div>
           {post.audio &&
@@ -404,7 +406,7 @@ export function PostCard({
   );
 
   return (
-    <article className="-mx-3 bg-white max-sm:flex max-sm:flex-col px-6 dark:bg-[#0b0f1a] sm:mx-0 sm:rounded-[25px] sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] sm:px-[18px] sm:pt-[13px] sm:pb-[14px] sm:dark:bg-[#111827] dark:shadow-none">
+    <article className="-mx-3 bg-white max-sm:flex max-sm:flex-col px-6 dark:bg-[#0b0f1a] sm:mx-0 sm:rounded-[25px] sm:shadow-[0_0_4px_rgba(0,0,0,0.15)] sm:px-[18px] sm:pt-[13px] sm:pb-[23px] sm:dark:bg-[#111827] dark:shadow-none">
       {video ? (
         <div className="relative -mx-6 mb-[11px] sm:mx-auto sm:mb-4 sm:w-[min(100%,468px)]">
           <FeedVideo video={video} audio={post.audio} onDoubleTapLike={likeByDoubleTap} />

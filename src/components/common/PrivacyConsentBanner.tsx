@@ -4,8 +4,7 @@
  */
 import { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
-
-const CONSENT_KEY = 'infliq_privacy_consent';
+import { CONSENT_KEY, startAnalytics } from '@/lib/firebase';
 
 export function PrivacyConsentBanner() {
   const [choice, setChoice] = useState<string | null>(() => {
@@ -24,6 +23,7 @@ export function PrivacyConsentBanner() {
     } catch {
       // Ignore storage errors
     }
+    if (value === 'all') startAnalytics();
     setChoice(value);
   };
 

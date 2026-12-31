@@ -16,7 +16,6 @@ import {
   Settings,
   Maximize2,
   Heart,
-  ThumbsUp,
   MoreVertical,
   Mail,
   } from 'lucide-react';
@@ -449,7 +448,9 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                   : 'bg-[#efefef] max-sm:bg-[#f0f1f3] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white'
               }`}
             >
-              <ThumbsUp className={`h-4 w-4 max-sm:hidden xl:box-content xl:rounded-full xl:p-3.5 xl:dark:bg-[#111827] ${likedVideo ? 'fill-[#5f03ff]' : 'fill-black dark:fill-white'}`} />
+              <span className="inline-flex items-center justify-center max-sm:hidden xl:h-11 xl:w-11 xl:rounded-full xl:bg-white xl:shadow-[0_2px_4px_rgba(0,0,0,0.09)] xl:dark:bg-[#111827]">
+                <FigmaIcon src={FIGMA_ICONS.visionLike} mode="mask" className="h-[18px] w-5" />
+              </span>
               <Heart className={`h-[19px] w-[19px] sm:hidden ${likedVideo ? 'fill-[#5f03ff]' : ''}`} />{' '}
               {controls.hideLikeCount ? 'Like' : formatCompactNumber(displayedLikes)}
             </button>
@@ -462,21 +463,21 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                 toast.success('Video link copied');
                 window.setTimeout(() => setShareCopied(false), 2000);
               }}
-              className={`${ACTION} xl:min-w-[107px] bg-[#efefef] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white`}
+              className={`${ACTION} xl:min-w-[107px] xl:px-3.5 bg-[#efefef] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white`}
             >
-              <FigmaIcon src={FIGMA_ICONS.visionShare} mode="mask" className="h-4 w-4" />{' '}
+              <FigmaIcon src={FIGMA_ICONS.visionShare} mode="mask" className="h-4 w-4 sm:h-5 sm:w-5" />{' '}
               {shareCopied ? 'Copied' : 'Share'}
             </button>
             <button
               type="button"
               onClick={() => videos.toggleSaveVideo(v.id)}
-              className={`${ACTION} xl:min-w-[103px] ${
+              className={`${ACTION} xl:min-w-[103px] xl:px-[15px] ${
                 isSaved
                   ? 'bg-[#f2eefd] text-[#5f03ff] dark:bg-[#5f03ff]/25 dark:text-[#b794ff]'
                   : 'bg-[#efefef] max-sm:bg-[#f0f1f3] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white'
               }`}
             >
-              <FigmaIcon src={FIGMA_ICONS.visionSave} mode="mask" className="h-4 w-4" />{' '}
+              <FigmaIcon src={FIGMA_ICONS.visionSave} mode="mask" className="h-4 w-4 sm:h-[19px] sm:w-[19px]" />{' '}
               {isSaved ? 'Saved' : 'Save'}
             </button>
             <div className="relative">
@@ -486,7 +487,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
                 aria-label="More options"
                 className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#efefef] sm:ml-3 xl:ml-[21px] sm:h-12 sm:w-12 max-sm:bg-[#f0f1f3] text-black hover:bg-black/10 dark:bg-[#111827] dark:text-white cursor-pointer"
               >
-                <MoreVertical className="h-4 w-4" />
+                <MoreVertical className="h-4 w-4 sm:h-6 sm:w-6" />
               </button>
               {moreMenuOpen && (
                 <div className="animate-[infliq-pop-in_0.16s_ease-out] absolute right-0 top-[44px] z-20 w-44 rounded-[14px] border border-black/10 bg-white p-1.5 text-xs shadow-lg dark:border-white/15 dark:bg-[#111827]">

@@ -36,6 +36,9 @@ interface EngagementBarProps {
 /** One button of the row under a post: count beside the icon, or under it on a phone. */
 const ACTION =
   'flex flex-1 items-center justify-center gap-2.5 py-1 text-[14px] font-bold max-sm:h-[39px] max-sm:min-w-0 max-sm:flex-[0_1_auto] max-sm:flex-col max-sm:gap-0.5 max-sm:py-0 max-sm:text-[12px] max-sm:leading-3 max-sm:whitespace-nowrap max-sm:[&>span:first-child]:my-auto';
+/** Faint line between the Shorts buttons, only where they are spread out. */
+const SHORT_DIVIDER =
+  '[@media(min-height:1000px)]:relative [@media(min-height:1000px)]:after:absolute [@media(min-height:1000px)]:after:-bottom-[23px] [@media(min-height:1000px)]:after:h-px [@media(min-height:1000px)]:after:w-[51px] [@media(min-height:1000px)]:after:bg-linear-to-r [@media(min-height:1000px)]:after:from-transparent [@media(min-height:1000px)]:after:via-[#b3b3b3]/20 [@media(min-height:1000px)]:after:to-transparent';
 /** Phone widths of the four buttons, from the design. */
 const PHONE_COLUMNS =
   'max-sm:[&>button:nth-child(1)]:basis-[73px] max-sm:[&>button:nth-child(2)]:basis-[70px] max-sm:[&>button:nth-child(3)]:basis-[76px] max-sm:[&>button:nth-child(4)]:basis-[77px] max-sm:[&>button:nth-child(4)]:border-r-0';
@@ -190,13 +193,13 @@ export function EngagementBar({
           type="button"
           onClick={onLike}
           aria-label="Like"
-          className={`flex flex-col items-center gap-2 transition active:scale-95 hover:text-[#5f03ff] cursor-pointer ${tone}`}
+          className={`${SHORT_DIVIDER} flex flex-col items-center gap-0.5 transition active:scale-95 hover:text-[#5f03ff] cursor-pointer ${tone}`}
         >
-          <span className={liked ? 'text-[#ff049f]' : ''}>
+          <span className={`flex h-9 items-center ${liked ? 'text-[#ff049f]' : ''}`}>
             <FigmaIcon
               src={liked ? FIGMA_ICONS.fingerLoveActive : FIGMA_ICONS.fingerLove}
               mode="mask"
-              className="h-[33px] w-[25px]"
+              className="h-[32px] w-[23px]"
             />
           </span>
           {!hideLikes && <span className="text-[16px] leading-[21px] font-bold">{formattedLikes}</span>}
@@ -205,9 +208,11 @@ export function EngagementBar({
           type="button"
           onClick={onComment}
           aria-label="Comments"
-          className={`flex flex-col items-center gap-2 transition active:scale-95 hover:text-[#5f03ff] cursor-pointer ${tone}`}
+          className={`${SHORT_DIVIDER} flex flex-col items-center gap-0.5 transition active:scale-95 hover:text-[#5f03ff] cursor-pointer ${tone}`}
         >
-          <FigmaIcon src={FIGMA_ICONS.commentsOutline} mode="mask" className="h-[30px] w-[30px]" />
+          <span className="flex h-9 items-start">
+            <FigmaIcon src={FIGMA_ICONS.commentsOutline} mode="mask" className="h-[32px] w-[32px]" />
+          </span>
           {!hideComments && <span className="text-[16px] leading-[21px] font-bold">{commentsCount}</span>}
         </button>
         <button
@@ -215,29 +220,31 @@ export function EngagementBar({
           onClick={onRepost}
           aria-pressed={reposted}
           aria-label="Repost"
-          className={`flex flex-col items-center gap-2 transition active:scale-95 cursor-pointer ${
+          className={`${SHORT_DIVIDER} flex flex-col items-center gap-0.5 transition active:scale-95 cursor-pointer ${
             reposted
               ? 'text-[#5f03ff] dark:text-[#b794ff]'
               : `hover:text-[#5f03ff] ${tone}`
           }`}
         >
-          <FigmaIcon src={FIGMA_ICONS.splitRepost} mode="mask" className="h-[26px] w-[26px]" />
+          <span className="flex h-9 items-center">
+            <FigmaIcon src={FIGMA_ICONS.repostBold} mode="mask" className="h-[23px] w-[23px]" />
+          </span>
           <span className="text-[16px] leading-[21px] font-bold">{reposts}</span>
         </button>
         <button
           type="button"
           onClick={onShare}
           aria-label="Share"
-          className={`flex flex-col items-center gap-2 transition active:scale-95 cursor-pointer hover:text-[#5f03ff] ${tone}`}
+          className={`flex flex-col items-center gap-0.5 transition active:scale-95 cursor-pointer hover:text-[#5f03ff] ${tone}`}
         >
-          <FigmaIcon src={FIGMA_ICONS.reshare} mode="mask" className="h-[26px] w-[26px]" />
+          <FigmaIcon src={FIGMA_ICONS.reshare} mode="mask" className="h-9 w-9" />
           {!hideShares && <span className="text-[16px] leading-[21px] font-bold">{shares}</span>}
         </button>
         <button
           type="button"
           onClick={onMore}
           aria-label="More options"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-black transition hover:bg-black/5 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full [@media(min-height:1000px)]:mt-[17px] text-black transition hover:bg-black/5 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
         >
           <MoreHorizontal className="h-7 w-7" strokeWidth={2.5} />
         </button>
@@ -250,21 +257,21 @@ export function EngagementBar({
       className={`flex items-center ${PHONE_COLUMNS} ${
         iconsOnly
           ? 'divide-x divide-[#d0d0d0] md:justify-between md:divide-x-0 md:[&>button]:h-[50px] md:[&>button]:w-[50px] md:[&>button]:flex-none md:[&>button>span:nth-child(2)]:hidden md:[&>button:first-child]:rounded-full md:[&>button:first-child]:bg-[#f7f7f7] dark:divide-white/10 md:dark:[&>button:first-child]:bg-white/10'
-          : 'divide-x divide-[#d0d0d0] max-sm:-mx-6 sm:grid sm:grid-cols-[162fr_210fr_190fr_163fr] sm:[&>button]:h-[37px] xl:[&>button:nth-child(4)]:pl-[38px] dark:divide-white/10'
+          : 'divide-x divide-[#d0d0d0] max-sm:-mx-6 sm:grid sm:grid-cols-[162fr_210fr_190fr_163fr] sm:[&>button]:h-[37px] sm:[&>button]:[border-image:linear-gradient(transparent,#b3b3b3_55%,transparent)_1] xl:[&>button:nth-child(4)]:pl-[38px] dark:divide-white/10'
       }`}
     >
       <button
         type="button"
         onClick={onLike}
         aria-label="Like"
-        className={`${ACTION} transition active:scale-95 cursor-pointer ${
+        className={`${ACTION} sm:gap-[13px] transition active:scale-95 cursor-pointer ${
           liked
             ? 'text-[#ff049f]'
             : 'text-black hover:text-[#5f03ff] dark:text-slate-100 dark:hover:text-[#a78bfa]'
         }`}
       >
         <FigmaIcon
-          src={liked ? FIGMA_ICONS.fingerLoveActive : FIGMA_ICONS.fingerLove}
+          src={liked ? FIGMA_ICONS.fingerLoveActive : FIGMA_ICONS.fingerLoveLine}
           mode="mask"
           className="h-[31px] w-[22px] max-sm:h-6 max-sm:w-[17px]"
         />
@@ -292,7 +299,7 @@ export function EngagementBar({
             : 'text-black hover:text-[#5f03ff] dark:text-slate-100 dark:hover:text-[#a78bfa]'
         }`}
       >
-        <FigmaIcon src={FIGMA_ICONS.splitRepost} mode="mask" className="h-[21px] w-[21px] max-sm:h-[18px] max-sm:w-[18px]" />
+        <FigmaIcon src={FIGMA_ICONS.splitRepost} mode="mask" className="h-[21px] w-[23px] max-sm:h-[18px] max-sm:w-[18px]" />
         <span>{reposts}</span>
       </button>
 
@@ -300,9 +307,9 @@ export function EngagementBar({
         type="button"
         onClick={onShare}
         aria-label="Share"
-        className={`${ACTION} transition active:scale-95 cursor-pointer text-black hover:text-[#5f03ff] dark:text-slate-100 dark:hover:text-[#a78bfa]`}
+        className={`${ACTION} sm:gap-[5px] transition active:scale-95 cursor-pointer text-black hover:text-[#5f03ff] dark:text-slate-100 dark:hover:text-[#a78bfa]`}
       >
-        <FigmaIcon src={FIGMA_ICONS.reshare} mode="mask" className="h-[21px] w-[21px]" />
+        <FigmaIcon src={FIGMA_ICONS.reshare} mode="mask" className="h-[21px] w-[21px] sm:h-[29px] sm:w-[29px]" />
         {!hideShares && <span>{shares}</span>}
       </button>
 

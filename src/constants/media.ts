@@ -153,10 +153,16 @@ import exploreHashtagSparkle from '@/assets/figma/icons/explore-hashtag-sparkle.
 import exploreHashtagTab from '@/assets/figma/icons/explore-hashtag-tab.svg';
 import explorePulseInner from '@/assets/figma/icons/explore-pulse-inner.svg';
 import explorePulseOuter from '@/assets/figma/icons/explore-pulse-outer.svg';
+import playSquare from '@/assets/figma/icons/play-square.svg';
+import repostBold from '@/assets/figma/icons/repost-bold.svg';
+import timerPlay from '@/assets/figma/icons/timer-play.svg';
+import visionLike from '@/assets/figma/icons/vision-like.svg';
+import exploreVerifiedTabActive from '@/assets/figma/icons/explore-verified-tab-active.svg';
 import exploreVerifiedTab from '@/assets/figma/icons/explore-verified-tab.svg';
 import eyeLogin from '@/assets/figma/icons/eye-login.svg';
 import filterLines from '@/assets/figma/icons/filter-lines.svg';
 import filterList from '@/assets/figma/icons/filter-list.svg';
+import fingerLoveLine from '@/assets/figma/icons/finger-love-line.svg';
 import fingerLove from '@/assets/figma/icons/finger-love.svg';
 import fingerLoveActive from '@/assets/figma/icons/finger-love-active.svg';
 import fingerLoveLive from '@/assets/figma/icons/finger-love-live.svg';
@@ -241,10 +247,16 @@ export const FIGMA_ICONS = {
   explorePulseInner,
   explorePulseOuter,
   exploreVerifiedTab,
+  exploreVerifiedTabActive,
+  playSquare,
+  repostBold,
+  timerPlay,
+  visionLike,
   eyeLogin,
   filterLines,
   filterList,
   fingerLove,
+  fingerLoveLine,
   fingerLoveActive,
   fingerLoveLive,
   heartFilledPink,
