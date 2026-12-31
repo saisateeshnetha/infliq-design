@@ -25,7 +25,6 @@ const KINDS = [
   ['live', 'LIVE'],
   ['story', 'STORY'],
   ['short', 'SHORT'],
-  ['hashtag', 'GHOST NOTE'],
   ['verified-voice', 'VERIFIED'],
 ] as const;
 

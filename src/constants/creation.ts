@@ -10,7 +10,6 @@ export const NEW_POST_TYPES: PostTypeOption[] = [
   { id: 'short', label: 'Create a short' },
   { id: 'story', label: 'Create a story' },
   { id: 'live', label: 'Go live' },
-  { id: 'hashtag', label: 'Ghost note' },
   { id: 'verified-voice', label: 'Verified voice' },
 ];
 
