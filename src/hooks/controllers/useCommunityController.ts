@@ -62,6 +62,7 @@ export function mapApiCommunity(
     extraCount: more > 0 ? `${more}+` : String(count ?? '0'),
     image: resolveMediaUrl(String(raw.coverUrl || raw.cover_url || raw.coverImage || raw.image || ''), false),
     iconSrc: resolveMediaUrl(String(raw.iconUrl || raw.icon_url || ''), false) || undefined,
+    fullIcon: true,
     joined: Boolean(raw.isMember ?? raw.joined ?? joinedIds.has(id)),
     requested: raw.joinStatus === 'pending',
     bookmarked: Boolean(raw.isBookmarked ?? raw.bookmarked) || bookmarkedSet.has(id),

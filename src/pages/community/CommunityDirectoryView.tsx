@@ -32,7 +32,7 @@ function CategoryBadge({ item }: { item: CommunityItem }) {
   if (item.iconSrc && item.fullIcon) {
     return (
       <div className="flex h-[86px] w-[86px] items-center justify-center rounded-full border-[3px] border-white bg-white dark:border-[#111827]">
-        <img src={item.iconSrc} alt="" className="h-full w-full rounded-full object-contain" />
+        <img src={item.iconSrc} alt="" className="h-full w-full rounded-full object-cover" />
       </div>
     );
   }
