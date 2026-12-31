@@ -81,5 +81,5 @@ function HelpDocument() {
 export function PublicDocument({ title }: { title: string }) {
   if (title === 'About') return <AboutDocument />;
   if (title === 'Help') return <HelpDocument />;
-  return <p className={BODY}>For help, contact support@infliq.app or sign in to use Settings &amp; Support.</p>;
+  return <p className={BODY}>For help, email contact@infliq.in or sign in to use Settings &amp; Support.</p>;
 }

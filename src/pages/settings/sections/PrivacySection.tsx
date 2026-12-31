@@ -10,7 +10,7 @@ export function PrivacySection() {
     <div className="space-y-6">
       <SettingsHead
         title="Privacy Policy"
-        text="Last updated: December 2026 · privacy@infliq.com"
+        text="Last updated: December 2026 · contact@infliq.in"
       />
       {[
         {
@@ -31,7 +31,7 @@ export function PrivacySection() {
         },
         {
           title: '5. Your Rights & Controls',
-          body: 'You can update your profile details, change notification preferences, or request account deletion at any time through Settings or by contacting privacy@infliq.com.',
+          body: 'You can update your profile details, change notification preferences, or request account deletion at any time through Settings or by contacting contact@infliq.in.',
         },
       ].map((sec) => (
         <div key={sec.title} className="space-y-1.5 border-b border-[#f0f0f5] pb-4 dark:border-white/10">
