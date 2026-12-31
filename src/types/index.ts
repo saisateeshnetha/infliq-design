@@ -358,7 +358,6 @@ export interface VisionVideo extends EngagementControls {
 }
 
 export interface CommunityItem {
-  creatorId?: string;
   isPrivate?: boolean;
   id: string;
   name: string;
