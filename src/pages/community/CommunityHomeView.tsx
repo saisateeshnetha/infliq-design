@@ -87,7 +87,7 @@ export function CommunityHomeView({
                     }}
                     className="w-full rounded-lg px-3 py-2 text-left text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
                   >
-                    {group.joined ? 'Leave group' : 'Join group'}
+                    {group.joined ? 'Leave group' : group.requested ? 'Cancel request' : 'Join group'}
                   </button>
                   <button
                     type="button"
@@ -142,7 +142,9 @@ export function CommunityHomeView({
           <div className="mt-6 flex items-center justify-between">
             <div className="flex items-center -space-x-[13px]">
               {group.members.map((m, i) => {
-                const matched = suggestedProfiles[i % Math.max(1, suggestedProfiles.length)];
+                const matched = group.memberPeople?.length
+                  ? group.memberPeople[i]
+                  : suggestedProfiles[i % Math.max(1, suggestedProfiles.length)];
                 return (
                   <button
                     key={i}
@@ -173,12 +175,12 @@ export function CommunityHomeView({
               type="button"
               onClick={() => community.toggleJoinFeatured(group.id)}
               className={`h-[37px] min-w-[96px] rounded-full px-6 text-[14px] font-medium transition cursor-pointer ${
-                group.joined
+                group.joined || group.requested
                   ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-white/10 dark:text-white'
                   : 'bg-black text-white hover:bg-neutral-800 dark:bg-[#5f03ff] dark:hover:bg-[#4900cc]'
               }`}
             >
-              {group.joined ? 'Joined' : group.isPrivate ? 'Request to join' : 'Join'}
+              {group.joined ? 'Joined' : group.requested ? 'Requested' : group.isPrivate ? 'Request to join' : 'Join'}
             </button>
           </div>
         </article>

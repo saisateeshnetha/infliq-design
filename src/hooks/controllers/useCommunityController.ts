@@ -3,13 +3,15 @@
  * Controller hook managing Community state, live API hydration, and join/leave/bookmark actions.
  */
 import { useCallback, useMemo } from 'react';
-import { runAction, runOrUndo } from '@/utils/apiShapes';
+import { asList, pick, runAction, runOrUndo, toPerson } from '@/utils/apiShapes';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import {
   useBookmarkCommunityMutation,
+  useCancelCommunityRequestMutation,
   useCreateCommunityMutation,
   useGetBookmarkedCommunitiesQuery,
   useGetCommunitiesQuery,
+  useGetCommunityFiltersQuery,
   useGetMyCommunitiesQuery,
   useGlobalSearchQuery,
   useRequestCommunityJoinMutation,
@@ -25,15 +27,23 @@ import {
 } from '@/store/slices/communitySlice';
 import type { CommunityItem } from '@/types';
 
-function mapApiCommunity(
+/** "IN" as "India"; anything that is not a country code is returned as it is. */
+export function countryName(code: string): string {
+  if (!/^[A-Za-z]{2}$/.test(code)) return code;
+  return new Intl.DisplayNames(['en'], { type: 'region' }).of(code.toUpperCase()) || code;
+}
+
+export function mapApiCommunity(
   raw: Record<string, unknown>,
   joinedIds: Set<string>,
   bookmarkedSet: Set<string>
 ): CommunityItem {
   const id = String(raw.id || '');
   const count = raw.members_count ?? raw.membersCount;
+  const more = Number(raw.moreMembersCount) || 0;
+  const preview = asList(raw.memberPreview).map(toPerson);
   const rawMembers = Array.isArray(raw.members) ? raw.members : [];
-  const members = rawMembers
+  const members = preview.length ? preview.map((p) => p.avatar) : rawMembers
     .map((m) => {
       if (typeof m === 'string') return resolveMediaUrl(m, false);
       if (m && typeof m === 'object') {
@@ -46,13 +56,15 @@ function mapApiCommunity(
   return {
     id,
     name: String(raw.name || 'Community'),
-    country: String(raw.country || raw.region || 'Global'),
+    country: countryName(pick(raw, 'countryCode', 'country_code', 'country', 'region')) || 'Global',
     members,
-    extraCount: String(count !== undefined ? `${count}+` : '0'),
+    memberPeople: preview.map((p) => ({ id: p.id, name: p.name })),
+    extraCount: more > 0 ? `${more}+` : String(count ?? '0'),
     image: resolveMediaUrl(String(raw.coverUrl || raw.cover_url || raw.coverImage || raw.image || ''), false),
     iconSrc: resolveMediaUrl(String(raw.iconUrl || raw.icon_url || ''), false) || undefined,
     joined: Boolean(raw.isMember ?? raw.joined ?? joinedIds.has(id)),
-    bookmarked: Boolean(raw.bookmarked ?? false) || bookmarkedSet.has(id),
+    requested: raw.joinStatus === 'pending',
+    bookmarked: Boolean(raw.isBookmarked ?? raw.bookmarked) || bookmarkedSet.has(id),
     description: String(raw.description || ''),
     category: String(raw.category || ''),
     membersCount: count === undefined ? undefined : Number(count),
@@ -68,6 +80,7 @@ export function useCommunityController() {
 
   const trimmedSearch = searchTerm.trim();
   const { data: communitiesData } = useGetCommunitiesQuery(undefined, { skip: !isAuthenticated });
+  const { data: filtersData } = useGetCommunityFiltersQuery(undefined, { skip: !isAuthenticated });
   const { data: myCommunitiesData } = useGetMyCommunitiesQuery(undefined, { skip: !isAuthenticated });
   const { data: bookmarkedCommunitiesData } = useGetBookmarkedCommunitiesQuery(undefined, {
     skip: !isAuthenticated,
@@ -79,6 +92,7 @@ export function useCommunityController() {
 
   const [syncJoin] = useSyncJoinCommunityMutation();
   const [requestJoin] = useRequestCommunityJoinMutation();
+  const [cancelJoinRequest] = useCancelCommunityRequestMutation();
   const [bookmarkCommunity] = useBookmarkCommunityMutation();
   const [createCommunityMutation, { isLoading: isCreatingCommunity }] = useCreateCommunityMutation();
 
@@ -139,11 +153,31 @@ export function useCommunityController() {
     });
   }, [countryFilter, mergedDirectory, searchTerm]);
 
+  const regions = useMemo(
+    () => [
+      'All Regions',
+      ...new Set([
+        ...(filtersData?.countries ?? []).map((c) => countryName(c.code || '')).filter(Boolean),
+        ...mergedDirectory.map((c) => c.country),
+      ]),
+    ],
+    [filtersData, mergedDirectory]
+  );
+
+  /** Private communities are joined by request; pressing again while waiting takes the request back. */
+  const toggleJoinRequest = useCallback(
+    (target: CommunityItem) =>
+      target.requested
+        ? runAction(cancelJoinRequest({ communityId: target.id }), 'Join request cancelled', 'Could not cancel the request')
+        : runAction(requestJoin({ communityId: target.id }), 'Join request sent', 'Could not send join request'),
+    [cancelJoinRequest, requestJoin]
+  );
+
   const handleJoinFeatured = useCallback(
     (id: string) => {
       const target = mergedFeatured.find((c) => c.id === id);
       if (target?.isPrivate && !target.joined) {
-        void runAction(requestJoin({ communityId: id }), 'Join request sent', 'Could not send join request');
+        void toggleJoinRequest(target);
         return;
       }
       dispatch(toggleJoinFeatured(id));
@@ -153,14 +187,14 @@ export function useCommunityController() {
         target?.joined ? 'Could not leave this community' : 'Could not join this community'
       );
     },
-    [dispatch, mergedFeatured, requestJoin, syncJoin]
+    [dispatch, mergedFeatured, syncJoin, toggleJoinRequest]
   );
 
   const handleJoinDirectory = useCallback(
     (id: string) => {
       const target = mergedDirectory.find((c) => c.id === id);
       if (target?.isPrivate && !target.joined) {
-        void runAction(requestJoin({ communityId: id }), 'Join request sent', 'Could not send join request');
+        void toggleJoinRequest(target);
         return;
       }
       dispatch(toggleJoinDirectory(id));
@@ -170,7 +204,7 @@ export function useCommunityController() {
         target?.joined ? 'Could not leave this community' : 'Could not join this community'
       );
     },
-    [dispatch, mergedDirectory, requestJoin, syncJoin]
+    [dispatch, mergedDirectory, syncJoin, toggleJoinRequest]
   );
 
   const handleBookmarkDirectory = useCallback(
@@ -191,6 +225,7 @@ export function useCommunityController() {
     setViewMode: (next: 'home' | 'directory') => dispatch(setCommunityViewMode(next)),
     featured: mergedFeatured,
     directory: mergedDirectory,
+    regions,
     filteredDirectory,
     countryFilter,
     setCountryFilter: (region: string) => dispatch(setCountryFilter(region)),

@@ -7,6 +7,7 @@ import {
   useApproveCommunityRequestMutation,
   useGetCommunityMembersQuery,
   useGetCommunityRequestsQuery,
+  useRejectCommunityRequestMutation,
   useRemoveCommunityMemberMutation,
   useUpdateCommunityMemberRoleMutation,
 } from '@/services/api';
@@ -34,6 +35,7 @@ export function CommunityMembersModal({ community, onClose, onOpenProfile }: Com
   const requests = useGetCommunityRequestsQuery(community.id, { skip: !canModerate });
   const pending = asList(requests.data?.requests);
   const [approve] = useApproveCommunityRequestMutation();
+  const [reject] = useRejectCommunityRequestMutation();
   const [updateRole] = useUpdateCommunityMemberRoleMutation();
   const [removeMember] = useRemoveCommunityMemberMutation();
 
@@ -66,6 +68,19 @@ export function CommunityMembersModal({ community, onClose, onOpenProfile }: Com
                   className={SMALL_BTN}
                 >
                   Approve
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void runAction(
+                      reject({ communityId: community.id, reqId }),
+                      `${person.name} declined`,
+                      'Could not decline request'
+                    )
+                  }
+                  className={SMALL_BTN}
+                >
+                  Decline
                 </button>
               </PersonRow>
             );

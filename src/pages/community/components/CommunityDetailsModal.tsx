@@ -42,8 +42,8 @@ export function CommunityDetailsModal({
         {community.description || 'No description yet.'}
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={onToggleJoin} className={community.joined ? SMALL_BTN : PRIMARY_BTN}>
-          {community.joined ? 'Leave community' : community.isPrivate ? 'Request to join' : 'Join'}
+        <button type="button" onClick={onToggleJoin} className={community.joined || community.requested ? SMALL_BTN : PRIMARY_BTN}>
+          {community.joined ? 'Leave community' : community.requested ? 'Cancel request' : community.isPrivate ? 'Request to join' : 'Join'}
         </button>
         <button type="button" onClick={onShowMembers} className={SMALL_BTN}>
           View members

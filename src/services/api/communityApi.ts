@@ -8,7 +8,11 @@ import { API_ENDPOINTS } from './endpoints';
 const communityApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getCommunities: builder.query<{ success?: boolean; communities?: unknown[] }, void>({
-      query: () => API_ENDPOINTS.COMMUNITY.LIST,
+      query: () => ({ url: API_ENDPOINTS.COMMUNITY.LIST, params: { limit: 100 } }),
+      providesTags: ['Community'],
+    }),
+    getCommunityFilters: builder.query<{ countries?: Array<{ code?: string; count?: number }> }, void>({
+      query: () => API_ENDPOINTS.COMMUNITY.FILTERS,
       providesTags: ['Community'],
     }),
     getMyCommunities: builder.query<{ success?: boolean; communities?: unknown[] }, void>({
@@ -66,6 +70,20 @@ const communityApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Community'],
     }),
+    rejectCommunityRequest: builder.mutation<unknown, { communityId: string; reqId: string }>({
+      query: ({ communityId, reqId }) => ({
+        url: API_ENDPOINTS.COMMUNITY.REQUEST_REJECT(communityId, reqId),
+        method: 'POST',
+      }),
+      invalidatesTags: ['Community'],
+    }),
+    cancelCommunityRequest: builder.mutation<unknown, { communityId: string }>({
+      query: ({ communityId }) => ({
+        url: API_ENDPOINTS.COMMUNITY.REQUEST_MINE(communityId),
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Community'],
+    }),
     updateCommunityMemberRole: builder.mutation<
       unknown,
       { communityId: string; userId: string; role: string }
@@ -98,6 +116,9 @@ export const {
   useRequestCommunityJoinMutation,
   useGetCommunityRequestsQuery,
   useApproveCommunityRequestMutation,
+  useRejectCommunityRequestMutation,
+  useCancelCommunityRequestMutation,
+  useGetCommunityFiltersQuery,
   useUpdateCommunityMemberRoleMutation,
   useRemoveCommunityMemberMutation,
 } = communityApi;

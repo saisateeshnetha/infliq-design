@@ -371,10 +371,14 @@ export interface CommunityItem {
   lucideIcon?: string;
   badgeBg?: string;
   members: string[];
+  /** The people behind the member pictures, in the same order. */
+  memberPeople?: Array<{ id: string; name: string }>;
   extraCount: string;
   category?: string;
   membersCount?: number;
   joined: boolean;
+  /** The viewer asked to join this private community and is waiting for an answer. */
+  requested?: boolean;
   bookmarked: boolean;
 }
 

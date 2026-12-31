@@ -88,7 +88,6 @@ export function CommunityDirectoryView({
   const [membersTarget, setMembersTarget] = useState<{ id: string; name: string } | null>(null);
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const details = community.directory.find((c) => c.id === detailsId);
-  const regions = ['All Regions', ...new Set(community.directory.map((c) => c.country))];
   const [quickFilter, setQuickFilter] = useState<'default' | 'joined' | 'bookmarked'>('default');
   const visibleDirectory = community.filteredDirectory.filter((c) => {
     if (quickFilter === 'joined') return c.joined;
@@ -121,7 +120,7 @@ export function CommunityDirectoryView({
               onChange={(e) => community.setCountryFilter(e.target.value)}
               className="h-full w-full cursor-pointer appearance-none truncate bg-transparent pr-10 pl-[19px] outline-none dark:[&>option]:bg-[#111827]"
             >
-              {regions.map((region) => (
+              {community.regions.map((region) => (
                 <option key={region}>{region}</option>
               ))}
             </select>
@@ -247,7 +246,9 @@ export function CommunityDirectoryView({
                 <div className="flex shrink-0 flex-col items-end gap-[13px]">
                   <div className="flex items-center -space-x-3.5">
                     {c.members.map((m, idx) => {
-                      const matched = suggestedProfiles[idx % Math.max(1, suggestedProfiles.length)];
+                      const matched = c.memberPeople?.length
+                        ? c.memberPeople[idx]
+                        : suggestedProfiles[idx % Math.max(1, suggestedProfiles.length)];
                       return (
                         <button
                           key={idx}
@@ -278,12 +279,12 @@ export function CommunityDirectoryView({
                     type="button"
                     onClick={() => community.toggleJoinDirectory(c.id)}
                     className={`h-[34px] w-24 rounded-full text-[14px] font-medium transition cursor-pointer ${
-                      c.joined
+                      c.joined || c.requested
                         ? 'border border-black/15 bg-black/5 text-black dark:border-white/15 dark:bg-white/10 dark:text-white'
                         : 'bg-black text-white hover:bg-neutral-800 dark:bg-[#5f03ff] dark:hover:bg-[#4900cc]'
                     }`}
                   >
-                    {c.joined ? 'Joined' : 'Join'}
+                    {c.joined ? 'Joined' : c.requested ? 'Requested' : 'Join'}
                   </button>
                 </div>
               </div>

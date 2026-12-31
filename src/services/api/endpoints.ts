@@ -91,6 +91,7 @@ export const API_ENDPOINTS = {
   },
   COMMUNITY: {
     LIST: '/api/social/communities',
+    FILTERS: '/api/social/communities/filters',
     MINE: '/api/social/communities/mine',
     BOOKMARKED: '/api/social/communities/bookmarked',
     BY_ID: (communityId: string) => `/api/social/communities/${communityId}`,
@@ -105,6 +106,9 @@ export const API_ENDPOINTS = {
     REQUESTS: (communityId: string) => `/api/social/communities/${communityId}/requests`,
     REQUEST_APPROVE: (communityId: string, reqId: string) =>
       `/api/social/communities/${communityId}/requests/${reqId}/approve`,
+    REQUEST_REJECT: (communityId: string, reqId: string) =>
+      `/api/social/communities/${communityId}/requests/${reqId}/reject`,
+    REQUEST_MINE: (communityId: string) => `/api/social/communities/${communityId}/requests/me`,
   },
   MEDIA: {
     PRESIGN: '/api/media/presign',
