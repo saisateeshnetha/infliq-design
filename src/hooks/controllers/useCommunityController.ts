@@ -45,6 +45,7 @@ function mapApiCommunity(
     .filter(Boolean);
   return {
     id,
+    creatorId: String(raw.creator_id || raw.creatorId || '') || undefined,
     name: String(raw.name || 'Community'),
     country: String(raw.country || raw.region || 'Global'),
     members,

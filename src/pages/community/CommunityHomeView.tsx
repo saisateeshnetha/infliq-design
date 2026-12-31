@@ -10,6 +10,7 @@ import defaultAvatar from '@/assets/default-avatar.svg';
 import type { useCommunityController } from '@/hooks/controllers/useCommunityController';
 import { EmptyState } from '@/components/common';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { CommunityCreator } from '@/pages/community/components/CommunityCreator';
 import { CommunityDetailsModal } from '@/pages/community/components/CommunityDetailsModal';
 import { CommunityMembersModal } from '@/pages/community/components/CommunityMembersModal';
 
@@ -49,20 +50,30 @@ export function CommunityHomeView({
           className="rounded-[25px] bg-white px-[18px] pt-[18px] pb-[35px] shadow-[0_0_4px_rgba(0,0,0,0.15)] dark:bg-[#111827] dark:shadow-none"
         >
           <div className="mb-2 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setDetailsId(group.id)}
-              className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
-            >
-              {group.iconSrc ? (
-                <img src={group.iconSrc} alt="" className="h-[49px] w-[49px] shrink-0 rounded-full object-contain" />
-              ) : (
-                <span className="inline-flex h-[49px] w-[49px] shrink-0 items-center justify-center rounded-full bg-[#b8dffd] text-[#1d4ed8]">
-                  <Orbit className="h-5 w-5" />
-                </span>
-              )}
-              <h2 className="text-[14px] font-extrabold text-black dark:text-[#f8fafc]">{group.name}</h2>
-            </button>
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setDetailsId(group.id)}
+                aria-label={`Open ${group.name}`}
+                className="shrink-0 cursor-pointer"
+              >
+                {group.iconSrc ? (
+                  <img src={group.iconSrc} alt="" className="h-[49px] w-[49px] shrink-0 rounded-full object-contain" />
+                ) : (
+                  <span className="inline-flex h-[49px] w-[49px] shrink-0 items-center justify-center rounded-full bg-[#b8dffd] text-[#1d4ed8]">
+                    <Orbit className="h-5 w-5" />
+                  </span>
+                )}
+              </button>
+              <div className="min-w-0">
+                <h2 className="text-[14px] font-extrabold text-black dark:text-[#f8fafc]">
+                  <button type="button" onClick={() => setDetailsId(group.id)} className="text-left cursor-pointer">
+                    {group.name}
+                  </button>
+                </h2>
+                {group.creatorId && <CommunityCreator userId={group.creatorId} onOpenProfile={onOpenProfile} />}
+              </div>
+            </div>
             <div className="relative">
               <button
                 type="button"
