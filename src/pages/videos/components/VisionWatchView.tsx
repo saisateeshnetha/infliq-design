@@ -24,8 +24,9 @@ import defaultAvatar from '@/assets/default-avatar.svg';
 import { useEngagementControls } from '@/hooks/useEngagementControls';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import { mapApiComments } from '@/utils/comments';
+import { PrivateAccountModal } from '@/components/common/PrivateAccountModal';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { asList, pick, toEngagementControls, type ApiRecord, runOrUndo, runAction } from '@/utils/apiShapes';
+import { asList, pick, privatePostFrom, toEngagementControls, type ApiRecord, runOrUndo, runAction } from '@/utils/apiShapes';
 import { formatCompactNumber } from '@/utils/localeFormatter';
 import { EngagementControlItems } from '@/components/engagement/EngagementControlItems';
 import { FIGMA_ICONS } from '@/constants/media';
@@ -89,7 +90,7 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const baseVideo = videos.watchingVideo;
-  const { data: detailData } = useGetVisionVideoByIdQuery(baseVideo?.id || '', { skip: !baseVideo?.id });
+  const { data: detailData, error: detailError } = useGetVisionVideoByIdQuery(baseVideo?.id || '', { skip: !baseVideo?.id });
   const detail = detailData?.video;
   const v = useMemo(() => {
     if (!baseVideo || !detail) return baseVideo;
@@ -146,6 +147,8 @@ export function VisionWatchView({ videos, onOpenProfile }: VisionWatchViewProps)
   }, [isPlaying, playbackRate, v?.streamUrl]);
 
   if (!v) return null;
+  const hiddenPost = privatePostFrom(detailError);
+  if (hiddenPost) return <PrivateAccountModal post={hiddenPost} onClose={() => videos.setWatchingVideo(null)} />;
 
   const creatorId = v.creatorId ?? '';
   const isSubscribed = isFollowing(creatorId);

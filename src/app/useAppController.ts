@@ -2,7 +2,7 @@
  * @module app/useAppController.ts
  * Joins the page controllers and holds what several pages share: open pop-ups, search, titles and navigation.
  */
-import { apiFailure, loadErrorText, privateAccountOwner, type ApiPerson } from '@/utils/apiShapes';
+import { loadErrorText, privatePostFrom, type PrivatePost } from '@/utils/apiShapes';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -59,7 +59,7 @@ export function useAppController() {
   const routerNavigate = useNavigate();
   const location = useLocation();
   /** Set when a post turned out to belong to a private account. */
-  const [privatePost, setPrivatePost] = useState<{ owner: ApiPerson | null } | null>(null);
+  const [privatePost, setPrivatePost] = useState<PrivatePost | null>(null);
   const [showVisionUpload, setShowVisionUpload] = useState(false);
   useRealtimeSync(auth.isAuthenticated, auth.accessToken);
   useTimeSpentTracker(auth.isAuthenticated);
@@ -92,7 +92,8 @@ export function useAppController() {
       if (!post?.id) throw new Error('missing post');
       openPost(mapApiPost({ ...post, ...counts, viewerHasLiked: counts?.isLiked }));
     } catch (error) {
-      if (apiFailure(error).code === 'PRIVATE_ACCOUNT') setPrivatePost({ owner: privateAccountOwner(error) });
+      const hidden = privatePostFrom(error);
+      if (hidden) setPrivatePost(hidden);
       else toast.error(error instanceof Error ? 'This post is no longer available' : loadErrorText(error));
     }
   };

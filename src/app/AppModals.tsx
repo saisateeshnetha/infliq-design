@@ -148,7 +148,7 @@ export function AppModals({ app }: { app: AppController }) {
       />
 
       {showVisionUpload && <VisionUploadModal onClose={() => setShowVisionUpload(false)} />}
-      {privatePost && <PrivateAccountModal owner={privatePost.owner} onClose={() => setPrivatePost(null)} />}
+      {privatePost && <PrivateAccountModal post={privatePost} onClose={() => setPrivatePost(null)} />}
       <PrivacyConsentBanner />
       <NetworkStatusBanner />
       <AnnouncementBanner />

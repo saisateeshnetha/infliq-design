@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { errorMessage, leftOutPosts, loadErrorText, privateAccountOwner } from '@/utils/apiShapes';
+import { errorMessage, leftOutPosts, loadErrorText, privateAccountOwner, privatePostFrom } from '@/utils/apiShapes';
 
 const privateError = {
   status: 403,
@@ -18,6 +18,17 @@ describe('private accounts and busy-server answers', () => {
   it('finds the owner to follow only when the answer names one', () => {
     expect(privateAccountOwner(privateError)?.id).toBe('u1');
     expect(privateAccountOwner({ status: 403, data: { code: 'PRIVATE_ACCOUNT' } })).toBeNull();
+  });
+
+  it('asks to join a private community and never offers a Follow button there', () => {
+    const error = { status: 403, data: { code: 'PRIVATE_COMMUNITY' } };
+    const message = 'Join this community to see this post';
+    expect(loadErrorText(error)).toBe(message);
+    expect(errorMessage(error, 'x')).toBe(message);
+    expect(privatePostFrom(error)).toEqual({ message, owner: null });
+    expect(privatePostFrom(privateError)?.owner?.id).toBe('u1');
+    expect(privatePostFrom({ status: 403, data: { code: 'PRIVATE_ACCOUNT', author: null } })?.owner).toBeNull();
+    expect(privatePostFrom({ status: 403, data: { code: 'BLOCKED' } })).toBeNull();
   });
 
   it('never calls a timed-out or refused change a success', () => {

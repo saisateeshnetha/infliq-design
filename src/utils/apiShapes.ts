@@ -110,6 +110,7 @@ export function apiFailure(error: unknown): { status?: unknown; code?: string; d
 }
 
 export const PRIVATE_ACCOUNT_MESSAGE = 'This account is private';
+export const PRIVATE_COMMUNITY_MESSAGE = 'Join this community to see this post';
 
 /** Why a post or its lists could not be shown; an empty string when there was no error. */
 export function loadErrorText(error: unknown): string {
@@ -117,6 +118,7 @@ export function loadErrorText(error: unknown): string {
   if (isConnectionError(error)) return NO_CONNECTION_MESSAGE;
   const { status, code } = apiFailure(error);
   if (code === 'PRIVATE_ACCOUNT') return PRIVATE_ACCOUNT_MESSAGE;
+  if (code === 'PRIVATE_COMMUNITY') return PRIVATE_COMMUNITY_MESSAGE;
   if (status === 403) return 'You cannot see this post';
   if (status === 404) return 'This post is no longer available';
   return 'Please try again';
@@ -130,6 +132,19 @@ export function privateAccountOwner(error: unknown): ApiPerson | null {
   return person?.id ? person : null;
 }
 
+export interface PrivatePost {
+  message: string;
+  owner: ApiPerson | null;
+}
+
+/** What to show when a post is hidden by a private account or community; null for any other error. */
+export function privatePostFrom(error: unknown): PrivatePost | null {
+  const { code } = apiFailure(error);
+  if (code === 'PRIVATE_ACCOUNT') return { message: PRIVATE_ACCOUNT_MESSAGE, owner: privateAccountOwner(error) };
+  if (code === 'PRIVATE_COMMUNITY') return { message: PRIVATE_COMMUNITY_MESSAGE, owner: null };
+  return null;
+}
+
 /** Ids asked for but missing from a metrics answer. An empty answer hides nothing. */
 export function leftOutPosts(asked: string[], metrics: object): string[] {
   return Object.keys(metrics).length === 0 ? [] : asked.filter((id) => !(id in metrics));
@@ -139,6 +154,7 @@ export function errorMessage(error: unknown, fallback: string): string {
   if (isConnectionError(error)) return NO_CONNECTION_MESSAGE;
   const { status, code } = apiFailure(error);
   if (code === 'PRIVATE_ACCOUNT') return PRIVATE_ACCOUNT_MESSAGE;
+  if (code === 'PRIVATE_COMMUNITY') return PRIVATE_COMMUNITY_MESSAGE;
   if (status === 503) return 'Please try again';
   if (status === 504) return 'This is taking too long. Check if it worked before trying again.';
   const data = (error as { data?: { message?: unknown; error?: unknown } } | undefined)?.data;
