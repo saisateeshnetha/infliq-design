@@ -249,6 +249,7 @@ export const {
   useSearchPostsQuery,
   useLazySearchPostsQuery,
   useGetFeedPostsQuery,
+  useGetPostByIdQuery,
   useLazyGetPostByIdQuery,
   useCreateFeedPostMutation,
   useUpdateFeedPostMutation,

@@ -18,6 +18,7 @@ import {
   useDeleteDraftMutation,
   useGetAudioTracksQuery,
   useGetTrendingAudioTracksQuery,
+  useLazyGetPublicUserQuery,
   usePublishStudioPostMutation,
   useUpdateDraftMutation,
 } from '@/services/api';
@@ -83,6 +84,8 @@ function mapAudioTrack(raw: ApiRecord): AudioTrack {
   };
 }
 
+const UNNAMED = 'Tagged person';
+
 /** The people tagged in a draft; the server may send only their ids. */
 function taggedPeople(draft: ApiRecord): ApiPerson[] {
   const people = asList(draft.taggedUsers ?? draft.tagged_users).map(toPerson);
@@ -90,7 +93,7 @@ function taggedPeople(draft: ApiRecord): ApiPerson[] {
   const ids = draft.tagged_user_ids ?? draft.taggedUserIds;
   return (Array.isArray(ids) ? ids : []).map((id) => ({
     ...toPerson({ id: String(id) }),
-    name: 'Tagged person',
+    name: UNNAMED,
   }));
 }
 
@@ -103,6 +106,7 @@ export function useCreationController() {
   const [createDraft, { isLoading: isCreatingDraft }] = useCreateDraftMutation();
   const [updateDraft, { isLoading: isUpdatingDraft }] = useUpdateDraftMutation();
   const [deleteDraft] = useDeleteDraftMutation();
+  const [fetchUser] = useLazyGetPublicUserQuery();
   const [createScheduled, { isLoading: isScheduling }] = useCreateScheduledPostMutation();
   const [draftId, setDraftId] = useState<string | null>(null);
   const [captionError, setCaptionError] = useState('');
@@ -263,10 +267,17 @@ export function useCreationController() {
       const end = Number(pick(audio ?? undefined, 'endSeconds', 'end')) || 0;
       dispatch(setSelectedAudio(audio && pick(audio, 'id') ? mapAudioTrack(audio) : null));
       setAudioTrim(end > start ? { start, end } : null);
-      setTagged(taggedPeople(draft));
+      const people = taggedPeople(draft);
+      setTagged(people);
+      for (const { id } of people.filter((p) => p.name === UNNAMED)) {
+        void fetchUser(id, true).then(({ data }) => {
+          const user = data?.user as ApiRecord | undefined;
+          if (user) setTagged((prev) => prev.map((p) => (p.id === id ? { ...toPerson(user), id } : p)));
+        });
+      }
       dispatch(setCreationStep('details'));
     },
-    [dispatch]
+    [dispatch, fetchUser]
   );
 
   const publishPost = useCallback(async (prepare?: PrepareMedia): Promise<boolean> => {

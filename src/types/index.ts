@@ -201,6 +201,7 @@ export interface FeedPost extends EngagementControls {
   reposted?: boolean;
   shares: number;
   audio?: PostAudio;
+  hasTaggedPeople?: boolean;
   comments: FeedComment[];
 }
 

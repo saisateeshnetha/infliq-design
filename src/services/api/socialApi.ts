@@ -144,6 +144,7 @@ const socialApi = baseApi.injectEndpoints({
 
 export const {
   useGetPublicUserQuery,
+  useLazyGetPublicUserQuery,
   useGetUserByUsernameQuery,
   useLazyGetUserByUsernameQuery,
   useSearchUsersQuery,

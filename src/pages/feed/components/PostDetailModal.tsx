@@ -24,6 +24,7 @@ import type { FeedPost } from '@/types';
 import { EngagementBar } from '@/components/engagement/EngagementBar';
 import { FigmaIcon } from '@/components/common/FigmaIcon';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+import { TaggedPeople } from '@/pages/feed/components/TaggedPeople';
 
 interface PostDetailModalProps {
   post: FeedPost | null;
@@ -317,9 +318,10 @@ export function PostDetailModal({
             </button>
           </div>
 
-          {(post.caption || post.audio || post.hashtags.length > 0) && (
+          {(post.caption || post.audio || post.hasTaggedPeople || post.hashtags.length > 0) && (
             <div className="max-h-[26dvh] shrink-0 overflow-y-auto px-5 pt-3 wrap-anywhere text-[13px] leading-[17px] text-black dark:text-slate-200">
               <p className="whitespace-pre-line">{post.caption}</p>
+              {post.hasTaggedPeople && <TaggedPeople postId={post.id} onOpenProfile={onOpenProfile} />}
               {post.audio && (
                 <div className="mt-2">
                   <PostMusic audio={post.audio} />

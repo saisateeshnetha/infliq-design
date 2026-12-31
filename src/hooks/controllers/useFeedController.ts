@@ -99,6 +99,7 @@ export function mapApiPost(raw: Record<string, unknown>): FeedPost {
     reposts: Number(raw.repostsCount ?? raw.reposts ?? 0),
     reposted: Boolean(raw.viewerHasReposted ?? raw.isReposted),
     audio: toPostAudio(raw),
+    hasTaggedPeople: Array.isArray(raw.tagged_user_ids) && raw.tagged_user_ids.length > 0,
     shares: Number(raw.sharesCount ?? raw.shares ?? 0),
     comments: Array.isArray(raw.comments) ? (raw.comments as FeedPost['comments']) : [],
     ...toEngagementControls(raw),
